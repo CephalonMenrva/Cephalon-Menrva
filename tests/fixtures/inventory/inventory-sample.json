@@ -1,0 +1,70 @@
+{
+  "Inventory": [
+    {
+      "ItemId": { "$oid": "5f0000000000000000000001" },
+      "ItemType": { "$oid": "4ccef53b57f5730884f0a178" },
+      "ItemTypeId": "/Lotus/Powersuits/Ninja/Ninja",
+      "ItemCount": 1,
+      "Expiry": null
+    },
+    {
+      "ItemTypeId": "/Lotus/Powersuits/Ninja/AshPrime",
+      "ItemCount": 1
+    },
+    {
+      "ItemTypeId": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeChassisComponent",
+      "ItemCount": 1
+    },
+    {
+      "ItemTypeId": "/Lotus/Types/Items/MiscItems/OrokinCell",
+      "ItemCount": 42
+    },
+    {
+      "ItemTypeId": "/Lotus/Weapons/Tenno/Pistols/DexFuris/DexFuris",
+      "ItemCount": 1
+    },
+    {
+      "ItemTypeId": "/Lotus/Weapons/Tenno/Pistol/AutoPistol",
+      "ItemCount": 1
+    },
+    {
+      "ItemTypeId": "/Lotus/Weapons/Tenno/Pistol/AutoPistol",
+      "ItemCount": 2
+    },
+    {
+      "ItemTypeId": "/Lotus/Types/Items/MiscItems/PolicyNote",
+      "ItemCount": 0
+    },
+    {
+      "ItemCount": 5
+    }
+  ],
+  "ItemLevels": [
+    {
+      "ItemTypeSA": "/Lotus/Powersuits/Ninja/Ninja",
+      "Level": 30
+    },
+    {
+      "ItemTypeSA": "/Lotus/Powersuits/Ninja/AshPrime",
+      "Level": 12
+    },
+    {
+      "ItemTypeSA": "/Lotus/Weapons/Tenno/Pistol/AutoPistol",
+      "Level": 30
+    },
+    {
+      "ItemTypeSA": "/Lotus/Weapons/Tenno/Pistol/AutoPistol",
+      "Level": 7
+    },
+    {
+      "ItemTypeSA": "/Lotus/Weapons/Tenno/Melee/Galettes/Galettes",
+      "Level": 0
+    },
+    {
+      "Level": 3
+    }
+  ],
+  "Profiles": [{ "ItemGuid": "abc", "Current": true }],
+  "ActiveBoosters": [],
+  "Session": {}
+}
