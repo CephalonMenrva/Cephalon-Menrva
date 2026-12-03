@@ -1,0 +1,39 @@
+@import "tailwindcss";
+@import "./styles/tokens.css";
+
+/* Token bridge: expose CSS custom properties as Tailwind utilities
+   (bg-surface, text-primary, border-accent, …). */
+@theme {
+  --color-bg-deep: var(--bg-deep);
+  --color-bg-base: var(--bg-base);
+  --color-bg-surface: var(--bg-surface);
+  --color-bg-raised: var(--bg-raised);
+  --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
+  --color-primary: var(--text-primary);
+  --color-muted: var(--text-muted);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+  --color-stage-missing: var(--stage-missing);
+  --color-stage-owned: var(--stage-owned);
+  --color-stage-mastered: var(--stage-mastered);
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font-family: var(--font-body), "Segoe UI", system-ui, sans-serif;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display), "Segoe UI", system-ui, sans-serif;
+}

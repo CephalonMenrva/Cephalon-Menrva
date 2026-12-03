@@ -14,25 +14,29 @@ export default function App(): React.ReactElement {
       setState({ status: "no-bridge" });
       return;
     }
-    void window.api
-      .ping()
-      .then((info) => setState({ status: "ok", name: info.name, version: info.version }));
+    void window.api.ping().then((info) =>
+      setState({ status: "ok", name: info.name, version: info.version }),
+    );
   }, []);
 
   return (
-    <main className="shell">
-      <header className="header">
-        <h1>WFCompletionist</h1>
-        <span className="tagline">100% completion tracker — Warframes &amp; weapons</span>
-      </header>
-      <section className="placeholder">
-        <p>
-          M0 scaffold. IPC bridge: {state.status === "loading" && "connecting…"}
+    <main className="p-8">
+      <h1 className="font-display text-3xl text-primary">WFCompletionist</h1>
+      <p className="text-muted">
+        100% completion tracker — Warframes &amp; weapons
+      </p>
+      <section className="mt-8 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-5">
+        <p className="text-primary">
+          M1 skin. IPC bridge:{" "}
+          {state.status === "loading" && "connecting…"}
           {state.status === "ok" && `ok (${state.name} v${state.version})`}
           {state.status === "no-bridge" && "not available (browser preview)"}
         </p>
-        <p className="muted">
-          M1 will bring the WFHelper skin: sidebar, titlebar, status bar and Orokin theme tokens.
+        <p className="mt-2 text-muted">
+          Token check: stage badges render in{" "}
+          <span className="text-stage-missing">missing-red</span>,{" "}
+          <span className="text-stage-owned">owned-gold</span>,{" "}
+          <span className="text-stage-mastered">mastered-green</span>.
         </p>
       </section>
     </main>
