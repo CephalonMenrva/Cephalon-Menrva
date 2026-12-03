@@ -7,7 +7,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { flattenDropData } from "../main/data/dropData";
 import { loadDropData } from "../main/data/dropFetch";
-import { buildItemDb } from "./item-db-source";
+import { buildItemDb, buildRelicDb } from "./item-db-source";
 
 async function main(): Promise<void> {
   const db = buildItemDb();
@@ -38,13 +38,22 @@ async function main(): Promise<void> {
   const rows = flattenDropData(data);
   await writeFile(path.join(process.cwd(), "resources", "drop-rows.json"), JSON.stringify(rows));
 
+  const relicDb = buildRelicDb(rows);
+  await writeFile(path.join(process.cwd(), "resources", "relics.json"), JSON.stringify(relicDb));
+
   console.log(
     `item-db.json: ${db.entries.length} entries ` +
-      `(${Object.entries(counts).map(([k, v]) => `${k}=${v}`).join(", ")}, ` +
+      `(${Object.entries(counts)
+        .map(([k, v]) => `${k}=${v}`)
+        .join(", ")}, ` +
       `${primes} prime, ${multiPart} multi-part) from ` +
       `PEP ${db.sources.pep} + @wfcd/items ${db.sources.wfcdItems}`,
   );
   console.log(`drop-rows.json: ${rows.length} rows (${fromCache ? "cached" : "fetched"})`);
+  const withVariants = relicDb.tables.filter((t) => t.variants.length > 0).length;
+  console.log(
+    `relics.json: ${relicDb.tables.length} relic tables (${withVariants} with inventory variants)`,
+  );
 }
 
 main().catch((err) => {

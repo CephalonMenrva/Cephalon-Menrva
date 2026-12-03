@@ -6,6 +6,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { mergeItemDb, type PepRow, type WfcdRow } from "../main/data/itemDb/merge";
 import type { ItemCategory, ItemDb, ItemDbEntry } from "../main/data/itemDb/types";
+import type { DropRow } from "../main/data/dropData";
+import { buildRelicTables, type PepRelicEntry, type RelicDb } from "../main/data/relicData";
 
 const ROOT = process.cwd();
 const PEP_DIR = "node_modules/warframe-public-export-plus";
@@ -50,5 +52,18 @@ export function buildItemDb(): ItemDb {
       wfcdItems: readJson(`${WFCD_DIR}/package.json`).version,
     },
     entries: buildItemDbEntries(),
+  };
+}
+
+export function buildRelicDb(dropRows: DropRow[]): RelicDb {
+  const pepRelics: Record<string, PepRelicEntry> = readJson(`${PEP_DIR}/ExportRelics.json`);
+  return {
+    schema: 1,
+    builtAt: new Date().toISOString(),
+    sources: {
+      pep: readJson(`${PEP_DIR}/package.json`).version,
+      drops: "drops.warframestat.us",
+    },
+    tables: buildRelicTables(pepRelics, dropRows),
   };
 }

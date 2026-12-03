@@ -75,7 +75,9 @@ async function main(): Promise<void> {
   console.log("\nbest farm sources:");
   for (const name of demo) {
     const rows = bestFarmSources(index, name);
-    console.log(`  ${name.padEnd(24)} → ${rows.length ? rows.map(fmt).join("  |  ") : "(no drop data)"}`);
+    console.log(
+      `  ${name.padEnd(24)} → ${rows.length ? rows.map(fmt).join("  |  ") : "(no drop data)"}`,
+    );
   }
 }
 
