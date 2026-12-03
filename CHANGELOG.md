@@ -3,6 +3,18 @@
 All notable changes to WFCompletionist are documented here.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased] (M6 — V2 features in progress)
+
+### Added
+
+- **Relic tracking view (M6.1)**: every relic table with drop data
+  (~800, bundled as `resources/relics.json` from PEP `ExportRelics` +
+  drop rows), tier-colored ids, owned Exceptional/Intact/Flawless/Radiant
+  counts joined via projection uniqueNames, and a "still needed" reward
+  list per relic filtered against unmastered checklist items. Search +
+  needed/owned/missing filters, virtualized grid. Settings and DB status
+  now report the relic catalog too.
+
 ## [0.1.0] - 2026-12-03
 
 First shippable release (SPEC milestone M5).

@@ -40,9 +40,19 @@ test("boot -> seeded inventory -> dashboard, warframes, settings", async () => {
     await expect(ashRow).toContainText("Ash");
     await expect(ashRow).toContainText("Mastered");
 
+    // Relic grid (SPEC M6): seeded projections show their owned states.
+    await page.getByTestId("nav-relics").click();
+    await expect(page.getByTestId("relics-summary")).toContainText("relic tables owned");
+    await page.getByTestId("relics-search").fill("Axi A1");
+    await expect(page.getByTestId("relic-Axi A1")).toBeVisible();
+    await expect(page.getByTestId("relic-own-Axi A1")).toContainText("E1 · I3");
+    await page.getByTestId("relics-filter-needed").click();
+    await expect(page.getByTestId("relic-Axi A1")).toBeVisible();
+
     // Settings shows bundled data stamp + app version.
     await page.getByTestId("nav-settings").click();
     await expect(page.getByTestId("data-status")).toContainText("704 items");
+    await expect(page.getByTestId("data-status")).toContainText("Relic tables:");
     await expect(page.getByTestId("data-status")).toContainText("App v");
   } finally {
     await app.close();
