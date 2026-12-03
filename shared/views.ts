@@ -1,7 +1,7 @@
 // View names + sidebar order (SPEC §6). No router library — the shell
 // switches views from a state store, like WFHelper's currentView.
 
-export const VIEW_NAMES = ["dashboard", "warframes", "weapons", "settings"] as const;
+export const VIEW_NAMES = ["dashboard", "warframes", "weapons", "relics", "settings"] as const;
 
 export type ViewName = (typeof VIEW_NAMES)[number];
 
@@ -11,6 +11,7 @@ export const VIEW_LABELS: Record<ViewName, string> = {
   dashboard: "Dashboard",
   warframes: "Warframes",
   weapons: "Weapons",
+  relics: "Relics",
   settings: "Settings",
 };
 

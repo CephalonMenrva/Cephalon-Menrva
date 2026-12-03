@@ -9,10 +9,10 @@ import type {
 } from "../main/completion/types";
 import type { DropRow } from "../main/data/dropData";
 import type { ItemDb } from "../main/data/itemDb/types";
-import type { RelicView } from "../main/relics/engine";
+import type { RelicEntry, RelicFilter, RelicTierStat, RelicView } from "../main/relics/engine";
 
 export type { ChecklistEntry, ChecklistPart, CompletionOverrides, CompletionSummary, Stage };
-export type { DropRow, ItemDb, RelicView };
+export type { DropRow, ItemDb, RelicEntry, RelicFilter, RelicTierStat, RelicView };
 
 export interface AppInfo {
   name: string;

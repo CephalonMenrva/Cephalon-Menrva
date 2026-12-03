@@ -30,6 +30,7 @@ describe("mergeSidebarOrder", () => {
       "weapons",
       "dashboard",
       "warframes",
+      "relics",
       "settings",
     ]);
   });
@@ -59,7 +60,8 @@ describe("load/save round trip", () => {
     expect(loadSidebarState()).toEqual({
       width: 250,
       collapsed: true,
-      order: ["settings", "dashboard", "warframes", "weapons"],
+      // "relics" was added after this order was stored -> appended on load
+      order: ["settings", "dashboard", "warframes", "weapons", "relics"],
     });
   });
 

@@ -20,6 +20,12 @@
   --color-stage-missing: var(--stage-missing);
   --color-stage-owned: var(--stage-owned);
   --color-stage-mastered: var(--stage-mastered);
+  --color-relic-lith: var(--relic-lith);
+  --color-relic-meso: var(--relic-meso);
+  --color-relic-neo: var(--relic-neo);
+  --color-relic-axi: var(--relic-axi);
+  --color-relic-requiem: var(--relic-requiem);
+  --color-relic-vanguard: var(--relic-vanguard);
   --font-display: var(--font-display);
   --font-body: var(--font-body);
 }

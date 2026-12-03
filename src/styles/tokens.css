@@ -29,6 +29,7 @@
   --relic-neo: #60a5fa;
   --relic-axi: #ef4444;
   --relic-requiem: #a855f7;
+  --relic-vanguard: #2dd4bf;
 
   /* Completion stage badges (SPEC §1 progress stages) */
   --stage-missing: #f87171; /* red = not owned */

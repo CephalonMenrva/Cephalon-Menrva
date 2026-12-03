@@ -8,6 +8,7 @@ import { loadSidebarState, saveSidebarState, type SidebarState } from "./app/sid
 import DashboardView from "./views/DashboardView";
 import WarframesView from "./views/WarframesView";
 import WeaponsView from "./views/WeaponsView";
+import RelicsView from "./views/RelicsView";
 import SettingsView from "./views/SettingsView";
 import { initTheme } from "./lib/theme";
 
@@ -15,6 +16,7 @@ const VIEWS: Record<ViewName, React.ComponentType> = {
   dashboard: DashboardView,
   warframes: WarframesView,
   weapons: WeaponsView,
+  relics: RelicsView,
   settings: SettingsView,
 };
 
