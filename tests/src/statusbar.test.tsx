@@ -24,4 +24,20 @@ describe("StatusBar", () => {
     expect(screen.getByTestId("status-inventory").textContent).toContain("not connected");
     expect(screen.getByTestId("status-data").textContent).toContain("not loaded");
   });
+
+  it("shows imported / failed inventory status", () => {
+    render(
+      <StatusBar
+        bridge="ok"
+        inventory={{ kind: "imported", items: 8, path: "x.json", at: "2026-12-03T00:00:00Z" }}
+      />,
+    );
+    expect(screen.getByTestId("status-inventory").textContent).toBe("inventory: 8 items");
+    cleanup();
+    render(<StatusBar bridge="ok" inventory={{ kind: "error", message: "bad" }} />);
+    expect(screen.getByTestId("status-inventory").textContent).toBe("inventory: import failed");
+    cleanup();
+    render(<StatusBar bridge="ok" inventory={{ kind: "canceled" }} />);
+    expect(screen.getByTestId("status-inventory").textContent).toContain("not connected");
+  });
 });

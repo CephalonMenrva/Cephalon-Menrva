@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { InventoryStatus } from "../shared/api";
 import type { ViewName } from "../shared/views";
 import TitleBar from "./app/TitleBar";
 import Sidebar from "./app/Sidebar";
@@ -22,6 +23,7 @@ export default function App(): React.ReactElement {
   const [sidebar, setSidebar] = useState<SidebarState>(() => loadSidebarState());
   const [bridge, setBridge] = useState<BridgeStatus>("loading");
   const [version, setVersion] = useState<string | undefined>(undefined);
+  const [inventory, setInventory] = useState<InventoryStatus | undefined>(undefined);
 
   useEffect(() => {
     initTheme(); // paint the persisted theme before first paint of content
@@ -36,6 +38,8 @@ export default function App(): React.ReactElement {
       setVersion(info.version);
       setBridge("ok");
     });
+    void window.api.getInventoryStatus().then(setInventory);
+    return window.api.onInventoryStatus(setInventory);
   }, []);
 
   const onSidebarChange = (next: SidebarState): void => {
@@ -59,7 +63,7 @@ export default function App(): React.ReactElement {
           <ActiveView />
         </main>
       </div>
-      <StatusBar bridge={bridge} version={version} />
+      <StatusBar bridge={bridge} version={version} inventory={inventory} />
     </div>
   );
 }
