@@ -2,13 +2,15 @@
 
 import type {
   ChecklistEntry,
+  ChecklistPart,
   CompletionOverrides,
   CompletionSummary,
+  Stage,
 } from "../main/completion/types";
 import type { DropRow } from "../main/data/dropData";
 import type { ItemDb } from "../main/data/itemDb/types";
 
-export type { ChecklistEntry, CompletionOverrides, CompletionSummary };
+export type { ChecklistEntry, ChecklistPart, CompletionOverrides, CompletionSummary, Stage };
 export type { DropRow, ItemDb };
 
 export interface AppInfo {

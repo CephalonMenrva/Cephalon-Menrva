@@ -49,6 +49,8 @@ export interface CompletionSummary {
   percent: number;
   counts: StageCounts;
   byCategory: CategorySummary[];
+  /** Top-10 easiest unmastered targets (dashboard "next targets" widget). */
+  easiest: ChecklistEntry[];
 }
 
 /** User overrides (SPEC §5 completion-overrides.json). uniqueName lists. */

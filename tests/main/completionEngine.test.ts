@@ -130,6 +130,7 @@ describe("summarize", () => {
     expect(s.percent).toBe(33.3);
     expect(s.hasInventory).toBe(true);
     expect(s.inventoryFetchedAt).toBe("2026-12-02T00:00:00Z");
+    expect(s.easiest.map((e) => e.name)).toEqual(["Skana", "Ash Prime"]);
   });
 
   it("per-category breakdown in stable order, empty categories omitted", () => {

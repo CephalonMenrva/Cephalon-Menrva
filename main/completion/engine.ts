@@ -106,6 +106,7 @@ export function summarize(
     percent: overall.percent,
     counts: overall.counts,
     byCategory,
+    easiest: rankEasiest(entries, 10),
   };
 }
 

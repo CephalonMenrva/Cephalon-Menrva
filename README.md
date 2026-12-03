@@ -87,6 +87,29 @@ verify it by hand:
 5. Linux: run under the same privileges as the game (Proton); if the scan
    finds nothing, check `ptrace_scope` (`sudo sysctl kernel.yama.ptrace_scope=0`).
 
+## Completion checklist (M4)
+
+The Dashboard, Warframes and Weapons views track every craftable item through
+`Missing → Parts → Unmastered → Mastered` (level 30 = mastered). Prime/Dex
+variants are separate rows; Zaw components are excluded from the checklist.
+Pins and exclusions persist in `completion-overrides.json` next to the saves.
+
+### Manual acceptance walkthrough
+
+1. Get an inventory in without the game: Settings → Inventory → **Import JSON**
+   and pick any fixture, e.g. `tests/fixtures/inventory/inventory-sample.json`
+   (or use a real export).
+2. Dashboard: headline percentage, per-category bars, “Next easiest targets”
+   and “Pinned targets” should all be populated.
+3. Warframes: search **“Ash Prime”** → open the row. The detail panel lists
+   its three parts with ✔/✘ and, for every missing part, a “Where to farm”
+   list ranked from the bundled drop data (relic tier / rotation / chance).
+4. Pin the item (★ appears, it also shows on the Dashboard); Exclude it and
+   the row disappears — reopen Settings or toggle from the overrides file to
+   bring it back.
+5. Weapons: the list is virtualized; scrolling a ~600-row checklist stays
+   smooth.
+
 ## Packaging
 
 ```bash
