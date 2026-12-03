@@ -1,0 +1,40 @@
+// Single source of truth for IPC channel names (SPEC §2).
+// Grouped by domain; preload + main + renderer all import from here.
+
+export const IPC = {
+  // App/system
+  APP_PING: "app:ping",
+  APP_GET_VERSION: "app:get-version",
+  WINDOW_MINIMIZE: "window:minimize",
+  WINDOW_MAXIMIZE: "window:maximize",
+  WINDOW_CLOSE: "window:close",
+  OPEN_EXTERNAL: "app:open-external",
+
+  // Inventory (implemented in M3)
+  INVENTORY_GET: "inventory:get",
+  INVENTORY_GET_STATUS: "inventory:get-status",
+  INVENTORY_UPDATED: "inventory:updated",
+  INVENTORY_STATUS_UPDATED: "inventory:status-updated",
+  INVENTORY_SET_SOURCE: "inventory:set-source",
+  INVENTORY_IMPORT_FILE: "inventory:import-file",
+  INVENTORY_EXPORT: "inventory:export",
+
+  // Databases (implemented in M2)
+  DB_GET_ITEM_DATABASE: "db:get-item-database",
+  DB_GET_DROP_SOURCES: "db:get-drop-sources",
+  DB_STATUS: "db:status",
+
+  // Completion engine (implemented in M4)
+  COMPLETION_GET_SUMMARY: "completion:get-summary",
+  COMPLETION_GET_CHECKLIST: "completion:get-checklist",
+  COMPLETION_SET_PIN: "completion:set-pin",
+
+  // Settings
+  SETTINGS_GET: "settings:get",
+  SETTINGS_SET: "settings:set",
+} as const;
+
+export type IpcChannel = (typeof IPC)[keyof typeof IPC];
+
+// Allow-list of channels the renderer may invoke (preload guards).
+export const RENDERER_CHANNELS = Object.values(IPC) as IpcChannel[];
