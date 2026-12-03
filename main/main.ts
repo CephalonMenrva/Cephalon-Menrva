@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain } from "electron";
+import { app, BrowserWindow, ipcMain, shell } from "electron";
 import path from "node:path";
 import { IPC } from "../shared/ipcChannels";
 
@@ -11,6 +11,9 @@ function createWindow(): BrowserWindow {
     height: 800,
     show: false,
     title: "WFCompletionist",
+    // Custom titlebar in the renderer (SPEC §3).
+    frame: false,
+    titleBarStyle: "hidden",
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
@@ -23,8 +26,18 @@ function createWindow(): BrowserWindow {
 
   if (SMOKE) {
     win.webContents.on("did-finish-load", () => {
-      console.log("[smoke] renderer loaded");
-      setTimeout(() => app.quit(), 500);
+      // Assert the shell actually mounted, not just that the page loaded.
+      void win.webContents
+        .executeJavaScript(
+          "!!document.querySelector('[data-testid=\"titlebar\"]') && " +
+            "!!document.querySelector('[data-testid=\"sidebar\"]') && " +
+            "!!document.querySelector('[data-testid=\"statusbar\"]')",
+        )
+        .then((shellMounted: boolean) => {
+          console.log(`[smoke] renderer loaded, shell mounted: ${shellMounted}`);
+          setTimeout(() => (shellMounted ? app.quit() : app.exit(1)), 500);
+        })
+        .catch(() => app.exit(1));
     });
     win.webContents.on("did-fail-load", (_e, code, desc) => {
       console.error(`[smoke] load failed: ${code} ${desc}`);
@@ -45,6 +58,20 @@ function registerIpcHandlers(): void {
     name: app.getName(),
     version: app.getVersion(),
   }));
+
+  ipcMain.on(IPC.WINDOW_MINIMIZE, (e) => BrowserWindow.fromWebContents(e.sender)?.minimize());
+  ipcMain.on(IPC.WINDOW_MAXIMIZE, (e) => {
+    const win = BrowserWindow.fromWebContents(e.sender);
+    if (!win) return;
+    if (win.isMaximized()) win.unmaximize();
+    else win.maximize();
+  });
+  ipcMain.on(IPC.WINDOW_CLOSE, (e) => BrowserWindow.fromWebContents(e.sender)?.close());
+
+  ipcMain.handle(IPC.OPEN_EXTERNAL, (_e, url: string) => {
+    if (/^https?:\/\//.test(url)) return shell.openExternal(url);
+    return Promise.reject(new Error("only http(s) URLs may be opened"));
+  });
 }
 
 app.whenReady().then(() => {

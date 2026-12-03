@@ -1,44 +1,65 @@
 import { useEffect, useState } from "react";
+import type { ViewName } from "../shared/views";
+import TitleBar from "./app/TitleBar";
+import Sidebar from "./app/Sidebar";
+import StatusBar, { type BridgeStatus } from "./app/StatusBar";
+import { loadSidebarState, saveSidebarState, type SidebarState } from "./app/sidebarState";
+import DashboardView from "./views/DashboardView";
+import WarframesView from "./views/WarframesView";
+import WeaponsView from "./views/WeaponsView";
+import SettingsView from "./views/SettingsView";
+import { initTheme } from "./lib/theme";
 
-interface State {
-  status: "loading" | "ok" | "no-bridge";
-  name?: string;
-  version?: string;
-}
+const VIEWS: Record<ViewName, React.ComponentType> = {
+  dashboard: DashboardView,
+  warframes: WarframesView,
+  weapons: WeaponsView,
+  settings: SettingsView,
+};
 
 export default function App(): React.ReactElement {
-  const [state, setState] = useState<State>({ status: "loading" });
+  const [view, setView] = useState<ViewName>("dashboard");
+  const [sidebar, setSidebar] = useState<SidebarState>(() => loadSidebarState());
+  const [bridge, setBridge] = useState<BridgeStatus>("loading");
+  const [version, setVersion] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    initTheme(); // paint the persisted theme before first paint of content
+  }, []);
 
   useEffect(() => {
     if (!window.api) {
-      setState({ status: "no-bridge" });
+      setBridge("no-bridge");
       return;
     }
-    void window.api.ping().then((info) =>
-      setState({ status: "ok", name: info.name, version: info.version }),
-    );
+    void window.api.ping().then((info) => {
+      setVersion(info.version);
+      setBridge("ok");
+    });
   }, []);
 
+  const onSidebarChange = (next: SidebarState): void => {
+    setSidebar(next);
+    saveSidebarState(next); // persisted immediately: survives restart (SPEC §3)
+  };
+
+  const ActiveView = VIEWS[view];
+
   return (
-    <main className="p-8">
-      <h1 className="font-display text-3xl text-primary">WFCompletionist</h1>
-      <p className="text-muted">
-        100% completion tracker — Warframes &amp; weapons
-      </p>
-      <section className="mt-8 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-5">
-        <p className="text-primary">
-          M1 skin. IPC bridge:{" "}
-          {state.status === "loading" && "connecting…"}
-          {state.status === "ok" && `ok (${state.name} v${state.version})`}
-          {state.status === "no-bridge" && "not available (browser preview)"}
-        </p>
-        <p className="mt-2 text-muted">
-          Token check: stage badges render in{" "}
-          <span className="text-stage-missing">missing-red</span>,{" "}
-          <span className="text-stage-owned">owned-gold</span>,{" "}
-          <span className="text-stage-mastered">mastered-green</span>.
-        </p>
-      </section>
-    </main>
+    <div className="flex h-screen flex-col overflow-hidden">
+      <TitleBar />
+      <div className="flex min-h-0 flex-1">
+        <Sidebar
+          current={view}
+          onSelect={setView}
+          state={sidebar}
+          onStateChange={onSidebarChange}
+        />
+        <main className="min-w-0 flex-1 overflow-y-auto bg-bg-base p-6">
+          <ActiveView />
+        </main>
+      </div>
+      <StatusBar bridge={bridge} version={version} />
+    </div>
   );
 }

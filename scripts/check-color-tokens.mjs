@@ -10,11 +10,8 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 const SCAN_DIRS = ["src"];
 
 // Files allowed to contain raw color literals.
-const ALLOWED = new Set([
-  path.join("src", "styles", "tokens.css"),
-  path.join("src", "app.css"),
-]);
-const ALLOWED_DIRS = ["src/lib/theme", "src/config"];
+const ALLOWED = new Set([path.join("src", "styles", "tokens.css"), path.join("src", "app.css")]);
+const ALLOWED_DIRS = ["src/lib/theme", "src/config"].map((d) => d.split("/").join(path.sep));
 
 const PATTERNS = [
   [/#[0-9a-fA-F]{3,8}\b/g, "raw hex color"],
@@ -59,9 +56,7 @@ for (const dir of SCAN_DIRS) {
 if (problems.length) {
   console.error("Color token violations (use var(--token) / token utilities):");
   for (const p of problems) console.error("  " + p);
-  console.error(
-    `Allowed files: ${[...ALLOWED].join(", ")} + ${ALLOWED_DIRS.join(", ")}`,
-  );
+  console.error(`Allowed files: ${[...ALLOWED].join(", ")} + ${ALLOWED_DIRS.join(", ")}`);
   process.exit(1);
 }
 console.log("check-color-tokens: OK");

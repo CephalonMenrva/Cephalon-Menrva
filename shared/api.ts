@@ -7,4 +7,7 @@ export interface AppInfo {
 
 export interface WfcApi {
   ping(): Promise<AppInfo>;
+  windowMinimize(): void;
+  windowMaximize(): void;
+  windowClose(): void;
 }

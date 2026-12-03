@@ -10,21 +10,16 @@ const OUT_DIR = path.resolve(import.meta.dirname, "../src/assets/fonts");
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36";
 
-const FAMILY =
-  "family=Barlow:wght@300;400;500;600&family=Rajdhani:wght@400;500;600;700";
+const FAMILY = "family=Barlow:wght@300;400;500;600&family=Rajdhani:wght@400;500;600;700";
 const CSS_URL = `https://fonts.googleapis.com/css2?${FAMILY}&display=swap`;
 
 async function main() {
   mkdirSync(OUT_DIR, { recursive: true });
 
-  const css = await (
-    await fetch(CSS_URL, { headers: { "User-Agent": UA } })
-  ).text();
+  const css = await (await fetch(CSS_URL, { headers: { "User-Agent": UA } })).text();
 
   // Keep only latin blocks: each @font-face follows a /* latin */ comment.
-  const blocks = css.matchAll(
-    /\/\* ([a-z-]+) \*\/\s*@font-face\s*{([^}]+)}/g,
-  );
+  const blocks = css.matchAll(/\/\* ([a-z-]+) \*\/\s*@font-face\s*{([^}]+)}/g);
 
   const outLines = [];
   let count = 0;
