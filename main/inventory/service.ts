@@ -46,6 +46,8 @@ export interface ScanDeps {
   /** M6.3 relic picker events observed on the same EE.log tail (overlay hook). */
   onPickerOpen?: (tier: string | null) => void;
   onPickerClose?: () => void;
+  /** M6.3: fired after startup load and after every SETTINGS_SET (overlay toggle). */
+  onSettings?: (settings: AppSettings) => void;
 }
 
 /* v8 ignore start */ // production wiring to the FFI/fetch layer (excluded dirs);
@@ -119,6 +121,10 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
               ? merged.scanConsent
               : DEFAULT_SETTINGS.scanConsent,
           refreshMinutes: sanitizeRefreshMinutes(merged.refreshMinutes),
+          relicOverlay:
+            typeof merged.relicOverlay === "boolean"
+              ? merged.relicOverlay
+              : DEFAULT_SETTINGS.relicOverlay,
         };
       })();
     }
@@ -330,10 +336,13 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
       scanConsent:
         typeof patch.scanConsent === "boolean" ? patch.scanConsent : settings.scanConsent,
       refreshMinutes: sanitizeRefreshMinutes(patch.refreshMinutes ?? settings.refreshMinutes),
+      relicOverlay:
+        typeof patch.relicOverlay === "boolean" ? patch.relicOverlay : settings.relicOverlay,
     };
     await saveJsonAtomic(pdeps, settingsPath(), settings);
     armAutoRefresh();
     armLoginWatcher();
+    deps.onSettings?.(settings);
     return settings;
   });
 
@@ -341,6 +350,7 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
   void loadSettings().then(() => {
     armAutoRefresh();
     armLoginWatcher();
+    deps.onSettings?.(settings);
   });
 
   const stop = (): void => {

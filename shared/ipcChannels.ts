@@ -34,6 +34,9 @@ export const IPC = {
   // Relic tracking (implemented in M6)
   RELICS_GET_VIEW: "relics:get-view",
 
+  // Relic-picker overlay window (implemented in M6.3)
+  OVERLAY_EVENT: "overlay:event",
+
   // Settings
   SETTINGS_GET: "settings:get",
   SETTINGS_SET: "settings:set",

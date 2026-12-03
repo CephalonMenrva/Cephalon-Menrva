@@ -1,0 +1,110 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { OVERLAY_AUTO_HIDE_MS, registerOverlay, type OverlayWin } from "../../main/overlay/service";
+import type { OverlayEvent } from "../../shared/api";
+
+class FakeWin implements OverlayWin {
+  shown = 0;
+  hidden = 0;
+  dead = false;
+  events: OverlayEvent[] = [];
+  show(): void {
+    this.shown++;
+  }
+  hide(): void {
+    this.hidden++;
+  }
+  destroyed(): boolean {
+    return this.dead;
+  }
+  destroy(): void {
+    this.dead = true;
+  }
+  send(ev: OverlayEvent): void {
+    this.events.push(ev);
+  }
+}
+
+function harness() {
+  const made: FakeWin[] = [];
+  const access = registerOverlay({
+    createWindow: () => {
+      const w = new FakeWin();
+      made.push(w);
+      return w;
+    },
+  });
+  return { access, made, last: () => made[made.length - 1] };
+}
+
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => vi.useRealTimers());
+
+describe("relic overlay service (M6.3b)", () => {
+  it("open shows the window with the tier event; auto-hide closes it", () => {
+    const h = harness();
+    h.access.onOpen("Axi");
+    expect(h.made).toHaveLength(1);
+    expect(h.last().events).toEqual([{ kind: "open", tier: "Axi" }]);
+    expect(h.last().shown).toBe(1);
+    vi.advanceTimersByTime(OVERLAY_AUTO_HIDE_MS - 1);
+    expect(h.last().hidden).toBe(0);
+    vi.advanceTimersByTime(1);
+    expect(h.last().hidden).toBe(1); // safety net when the close line is missed
+  });
+
+  it("explicit close hides; the auto-hide timer is cancelled", () => {
+    const h = harness();
+    h.access.onOpen(null);
+    h.access.onClose();
+    expect(h.last().hidden).toBe(1);
+    vi.advanceTimersByTime(OVERLAY_AUTO_HIDE_MS);
+    expect(h.last().hidden).toBe(1); // no double hide
+  });
+
+  it("the window is reused; destroyed windows are rebuilt", () => {
+    const h = harness();
+    h.access.onOpen("Lith");
+    h.access.onClose();
+    h.access.onOpen("Meso"); // same window
+    expect(h.made).toHaveLength(1);
+    h.last().dead = true;
+    h.access.onOpen("Neo"); // rebuilt
+    expect(h.made).toHaveLength(2);
+    expect(h.last().shown).toBe(1);
+  });
+
+  it("toggle off hides a visible window and suppresses future opens", () => {
+    const h = harness();
+    h.access.onOpen("Axi");
+    h.access.setEnabled(false);
+    expect(h.last().hidden).toBe(1);
+    h.access.onOpen("Axi");
+    expect(h.made).toHaveLength(1); // no new window, no re-show
+    expect(h.last().shown).toBe(1);
+    h.access.setEnabled(true);
+    h.access.onOpen("Axi");
+    expect(h.last().shown).toBe(2);
+  });
+
+  it("close/stop with no window (or a destroyed one) are no-ops", () => {
+    const h = harness();
+    h.access.onClose(); // never opened
+    h.access.stop(); // never created
+    h.access.onOpen("Axi");
+    h.last().dead = true;
+    h.access.onClose(); // destroyed: hide skipped
+    expect(h.last().hidden).toBe(0);
+    h.access.stop(); // already destroyed: destroy skipped, timer cleared
+    vi.advanceTimersByTime(OVERLAY_AUTO_HIDE_MS);
+    expect(h.last().hidden).toBe(0);
+  });
+
+  it("stop destroys a live window and the next open rebuilds it", () => {
+    const h = harness();
+    h.access.onOpen("Requiem");
+    h.access.stop();
+    expect(h.last().dead).toBe(true);
+    h.access.onOpen("Requiem");
+    expect(h.made).toHaveLength(2);
+  });
+});

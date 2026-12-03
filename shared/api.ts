@@ -39,12 +39,18 @@ export type ExportResult =
 export interface AppSettings {
   scanConsent: boolean;
   refreshMinutes: RefreshMinutes;
+  /** M6.3: show the "what do I still need" overlay when the in-game relic picker opens. */
+  relicOverlay: boolean;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
   scanConsent: false,
   refreshMinutes: 10,
+  relicOverlay: true,
 };
+
+/** Main -> overlay window push (SPEC M6.3). `tier` = active void mission era. */
+export type OverlayEvent = { kind: "open"; tier: string | null } | { kind: "close" };
 
 /** Bundled-data readiness for the status bar (SPEC §6 "data:" segment). */
 export interface DatabaseStatus {
@@ -79,4 +85,6 @@ export interface WfcApi {
   setCompletionExclude(uniqueName: string): Promise<CompletionOverrides>;
   /** Relic grid data: tables + ownership + "still helps" rewards (SPEC M6). */
   getRelicView(): Promise<RelicView>;
+  /** Overlay window lifecycle pushes (SPEC M6.3); returns unsubscribe. */
+  onOverlayEvent(cb: (ev: OverlayEvent) => void): () => void;
 }

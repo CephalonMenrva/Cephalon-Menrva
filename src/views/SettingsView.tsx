@@ -236,6 +236,28 @@ export default function SettingsView(): React.ReactElement {
         )}
       </div>
       <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
+        <h2 className="font-display text-sm tracking-wide text-accent">Relic helper overlay</h2>
+        <p className="mt-2 text-sm text-muted">
+          Shows a small always-on-top list of what the in-game relic picker can still yield for your
+          account. Uses the same EE.log game detection as auto-refresh.
+        </p>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={settings?.relicOverlay ?? false}
+          data-testid="overlay-toggle"
+          disabled={!window.api || !settings}
+          onClick={() => void patchSettings({ relicOverlay: !(settings?.relicOverlay ?? false) })}
+          className={`mt-2 rounded-lg border px-3 py-2 text-sm ${
+            settings?.relicOverlay
+              ? "border-accent text-accent"
+              : "border-bg-raised text-muted hover:text-primary"
+          } disabled:opacity-50`}
+        >
+          {settings?.relicOverlay ? "On" : "Off"}
+        </button>
+      </div>
+      <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
         <h2 className="font-display text-sm tracking-wide text-accent">Bundled data</h2>
         <p className="mt-2 text-xs text-muted" data-testid="data-status">
           {dataStatusLine(db, appVersion)}

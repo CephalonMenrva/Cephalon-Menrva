@@ -19,7 +19,7 @@ let dbStatus: DatabaseStatus;
 const calls: string[] = [];
 
 function installApi() {
-  settings = { scanConsent: false, refreshMinutes: 10 };
+  settings = { scanConsent: false, refreshMinutes: 10, relicOverlay: true };
   refreshQueue = [];
   exportQueue = [];
   dbStatus = {
@@ -85,7 +85,7 @@ describe("SettingsView inventory controls (M3.3)", () => {
   });
 
   it("interval picker persists the choice; revoke drops consent", async () => {
-    settings = { scanConsent: true, refreshMinutes: 10 }; // settings mock is read live
+    settings = { scanConsent: true, refreshMinutes: 10, relicOverlay: true }; // read live
     render(<SettingsView />);
     await waitFor(() =>
       expect(screen.getByTestId("consent-state").textContent).toContain("granted"),
@@ -94,6 +94,15 @@ describe("SettingsView inventory controls (M3.3)", () => {
     await waitFor(() => expect(calls).toContain('set:{"refreshMinutes":30}'));
     fireEvent.click(screen.getByTestId("consent-revoke"));
     await waitFor(() => expect(calls).toContain('set:{"scanConsent":false}'));
+  });
+
+  it("relic overlay toggle flips the setting", async () => {
+    render(<SettingsView />);
+    const toggle = await screen.findByTestId("overlay-toggle");
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(toggle);
+    await waitFor(() => expect(calls).toContain('set:{"relicOverlay":false}'));
+    expect(screen.getByTestId("overlay-toggle").textContent).toBe("Off");
   });
 });
 

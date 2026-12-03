@@ -19,6 +19,15 @@ This project follows [Semantic Versioning](https://semver.org/).
   `MainMenu::LoginDone result=true`, deduped to one refresh per 30 s and
   gated by the same memory-scan consent toggle. Concurrent refreshes
   (button, timer, login) now share a single in-flight run.
+- **Relic-picker overlay (M6.3)**: the same EE.log tail now detects the
+  in-game relic picker opening/closing (open-line state machine with
+  entry-echo + cooldown guards, `activeMissionTag` void-tier mapping).
+  Opens a frameless always-on-top overlay window (no taskbar, never takes
+  focus) listing only still-needed relics for that tier: tier header,
+  search box, owned-state + needed-reward rows — ownership only, no price
+  OCR. Auto-hide safety timer (2 min); Settings → Relic helper overlay
+  toggle; consent-gated like M6.2. Covered by unit tests + E2E through a
+  fixture EE.log.
 
 ## [0.1.0] - 2026-12-03
 

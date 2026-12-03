@@ -29,6 +29,12 @@ const api: WfcApi = {
     ipcRenderer.on(IPC.INVENTORY_STATUS_UPDATED, listener);
     return () => ipcRenderer.removeListener(IPC.INVENTORY_STATUS_UPDATED, listener);
   },
+  onOverlayEvent: (cb) => {
+    const listener = (_e: Electron.IpcRendererEvent, ev: unknown) =>
+      cb(ev as Parameters<typeof cb>[0]);
+    ipcRenderer.on(IPC.OVERLAY_EVENT, listener);
+    return () => ipcRenderer.removeListener(IPC.OVERLAY_EVENT, listener);
+  },
 };
 
 contextBridge.exposeInMainWorld("api", api);

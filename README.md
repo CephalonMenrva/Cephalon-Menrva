@@ -173,6 +173,27 @@ Details:
 Manual check: enable consent, start the game — within a second of reaching
 the orbiter/market, the status bar inventory timestamp updates.
 
+## Relic-picker overlay (M6.3)
+
+When the in-game **relic picker** opens (Void Fissure mission setup, or the
+orbiter projection screen), the app shows a small frameless always-on-top
+window listing what those relics can **still yield for your account** —
+ownership counts plus the unmastered prime parts each relic can drop.
+Ownership only: no prices, no screen OCR (SPEC §9 scope).
+
+- Detection rides the same EE.log tail as M6.2, so it needs memory-scan
+  consent. The toggle is Settings → Relic helper overlay (on by default).
+- Mission tier comes from the `activeMissionTag` log line
+  (`VOIDT1`–`VOIDT5` → Lith/Meso/Neo/Axi/Requiem, `VOIDT6` → Omnia = every
+  era). Non-void contexts (orbiter) show the full needed-relic list with a
+  "tier unknown" header.
+- The window hides when the picker closes (input-map line in the log), if
+  the toggle goes off, or after 2 minutes as a safety net when the close
+  line is missing. It never steals focus and isn't in the taskbar.
+
+Manual check: follow manualTestPlan.md §7.5 (OV-1 … OV-10). Headless check:
+`npm run test:e2e` drives it through a fixture EE.log via `WFC_EE_LOG`.
+
 ## Packaging
 
 ```bash

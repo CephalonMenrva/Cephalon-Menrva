@@ -5,6 +5,7 @@ import { registerInventoryIpc } from "./inventory/service";
 import { registerDataService } from "./data/service";
 import { registerCompletionIpc } from "./completion/service";
 import { registerRelicIpc } from "./relics/service";
+import { makeOverlayWindow, registerOverlay } from "./overlay/service";
 import { IPC } from "../shared/ipcChannels";
 
 const DEV_SERVER_URL = process.env.VITE_DEV_SERVER_URL;
@@ -83,7 +84,12 @@ function registerIpcHandlers(): void {
 app.whenReady().then(async () => {
   registerIpcHandlers();
   const data = registerDataService();
-  const inventory = registerInventoryIpc();
+  const overlay = registerOverlay({ createWindow: makeOverlayWindow });
+  const inventory = registerInventoryIpc({
+    onPickerOpen: (tier) => overlay.onOpen(tier),
+    onPickerClose: () => overlay.onClose(),
+    onSettings: (s) => overlay.setEnabled(s.relicOverlay),
+  });
   const completion = registerCompletionIpc({
     getItemDb: data.getItemDb,
     getInventory: inventory.getInventory,

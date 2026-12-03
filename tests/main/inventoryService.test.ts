@@ -1,5 +1,6 @@
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { AppSettings } from "../../shared/api";
 
 const handlers = new Map<string, (args?: unknown) => unknown>();
 const sends: Array<{ channel: string; payload: unknown }> = [];
@@ -349,11 +350,15 @@ describe("settings IPC (M3.3)", () => {
   });
 
   it("defaults when nothing is stored", async () => {
-    expect(await call(IPC.SETTINGS_GET)).toEqual({ scanConsent: false, refreshMinutes: 10 });
+    expect(await call(IPC.SETTINGS_GET)).toEqual({
+      scanConsent: false,
+      refreshMinutes: 10,
+      relicOverlay: true,
+    });
   });
 
   it("persists updates and survives a fresh registration", async () => {
-    await call(IPC.SETTINGS_SET, { scanConsent: true, refreshMinutes: 30 });
+    await call(IPC.SETTINGS_SET, { scanConsent: true, refreshMinutes: 30, relicOverlay: false });
     handlers.clear();
     registerInventoryIpc({
       loadBackend: () => null,
@@ -361,7 +366,11 @@ describe("settings IPC (M3.3)", () => {
       readProfile: async () => null,
       eePath: () => null,
     });
-    expect(await call(IPC.SETTINGS_GET)).toEqual({ scanConsent: true, refreshMinutes: 30 });
+    expect(await call(IPC.SETTINGS_GET)).toEqual({
+      scanConsent: true,
+      refreshMinutes: 30,
+      relicOverlay: false,
+    });
   });
 
   it("garbage partial updates are ignored / sanitized", async () => {
@@ -372,6 +381,21 @@ describe("settings IPC (M3.3)", () => {
     expect(await call(IPC.SETTINGS_SET, { scanConsent: "yes" })).toMatchObject({
       scanConsent: false,
     });
+    expect(await call(IPC.SETTINGS_SET, { relicOverlay: "on" })).toMatchObject({
+      relicOverlay: true, // junk ignored: keeps current value
+    });
+  });
+
+  it("stored junk relicOverlay falls back to the default", async () => {
+    state.data = JSON.stringify({ scanConsent: false, refreshMinutes: 5, relicOverlay: "yes" });
+    handlers.clear();
+    registerInventoryIpc({
+      loadBackend: () => null,
+      fetchImpl: async () => ({ ok: true, status: 200, text: async () => "{}" }),
+      readProfile: async () => null,
+      eePath: () => null,
+    });
+    expect(await call(IPC.SETTINGS_GET)).toMatchObject({ relicOverlay: true });
   });
 
   it("stored junk refreshMinutes is sanitized on load (5-min floor policy)", async () => {
@@ -521,6 +545,7 @@ describe("EE.log login watcher (M6.2)", () => {
     let ee = "";
     const opens: Array<string | null> = [];
     let closes = 0;
+    const settingsSeen: AppSettings[] = [];
     const sd = makeScanDeps();
     const access = registerInventoryIpc({
       ...sd.deps,
@@ -529,14 +554,21 @@ describe("EE.log login watcher (M6.2)", () => {
       eeIntervalMs: 1,
       onPickerOpen: (t) => opens.push(t),
       onPickerClose: () => closes++,
+      onSettings: (s) => settingsSeen.push(s),
     } as never);
     await call(IPC.SETTINGS_SET, { scanConsent: true, refreshMinutes: "off" });
     ee +=
       'missionInfo: activeMissionTag = "VOIDT4"\nThemedProjectionManager.lua: LoadingCompleteEnd\n';
     await sleep(30);
     expect(opens).toEqual(["Axi"]);
+    ee += "InitMapping for all devices with bindings\n"; // inside the real-clock entry window
     await sleep(30);
-    expect(opens).toEqual(["Axi"]); // close-guard semantics are unit-tested in eeLogPicker
+    expect(closes).toBe(0); // entry echo suppressed (guards unit-tested in eeLogPicker)
+    expect(settingsSeen.at(-1)).toMatchObject({
+      scanConsent: true,
+      refreshMinutes: "off",
+      relicOverlay: true,
+    });
     access.stop();
   });
 

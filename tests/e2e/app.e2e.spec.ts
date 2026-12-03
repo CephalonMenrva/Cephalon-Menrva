@@ -2,7 +2,7 @@
 // pre-seeded inventory snapshot, and renders the real completion checklist.
 
 import { _electron as electron, expect, test } from "@playwright/test";
-import { cpSync, mkdtempSync, rmSync } from "node:fs";
+import { appendFileSync, cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import electronPath from "electron";
@@ -54,6 +54,67 @@ test("boot -> seeded inventory -> dashboard, warframes, settings", async () => {
     await expect(page.getByTestId("data-status")).toContainText("704 items");
     await expect(page.getByTestId("data-status")).toContainText("Relic tables:");
     await expect(page.getByTestId("data-status")).toContainText("App v");
+  } finally {
+    await app.close();
+    rmSync(userData, { recursive: true, force: true });
+  }
+  expect(pageErrors).toEqual([]);
+});
+
+test("relic picker overlay opens/closes from EE.log lines (M6.3)", async () => {
+  const userData = mkdtempSync(path.join(os.tmpdir(), "wfc-e2e-overlay-"));
+  cpSync(
+    path.join(ROOT, "tests", "fixtures", "inventory", "snapshot-sample.json"),
+    path.join(userData, "inventory.json"),
+  );
+  // consent pre-granted so the EE.log watcher arms; auto-refresh off.
+  writeFileSync(
+    path.join(userData, "settings.json"),
+    JSON.stringify({ scanConsent: true, refreshMinutes: "off", relicOverlay: true }),
+  );
+  const eeLog = path.join(userData, "EE.log");
+  writeFileSync(eeLog, "Sys [Info]: boot (before watcher start)\n");
+
+  const app = await electron.launch({
+    cwd: ROOT,
+    executablePath: electronPath,
+    args: [".", `--user-data-dir=${userData}`],
+    env: { ...process.env, WFC_EE_LOG: eeLog },
+  });
+  const pageErrors: string[] = [];
+  try {
+    const page = await app.firstWindow();
+    page.on("pageerror", (e) => pageErrors.push(e.message));
+    await expect(page.getByTestId("sidebar")).toBeVisible();
+
+    appendFileSync(eeLog, 'missionInfo: activeMissionTag = "VOIDT4"\n');
+    appendFileSync(eeLog, "ThemedProjectionManager.lua: LoadingCompleteEnd\n");
+
+    await expect.poll(() => app.context().pages().length, { timeout: 15_000 }).toBe(2); // overlay window created + shown
+    const overlay = app
+      .context()
+      .pages()
+      .find((p) => p !== page)!;
+    overlay.on("pageerror", (e) => pageErrors.push(e.message));
+    await expect(overlay.getByTestId("overlay-tier")).toContainText("Axi fissure", {
+      timeout: 15_000,
+    });
+    await expect(overlay.getByTestId("relic-Axi A1")).toBeVisible();
+
+    // Past the 800 ms entry-echo window, leaving the picker closes the overlay.
+    await new Promise((r) => setTimeout(r, 1_200));
+    appendFileSync(eeLog, "InitMapping for all devices with bindings\n");
+    await expect
+      .poll(
+        () =>
+          app.evaluate(({ BrowserWindow }) =>
+            BrowserWindow.getAllWindows().every(
+              (w) => w.getTitle() !== "WFCompletionist relic helper" || !w.isVisible(),
+            ),
+          ),
+        { timeout: 15_000 },
+      )
+      .toBe(true);
   } finally {
     await app.close();
     rmSync(userData, { recursive: true, force: true });
