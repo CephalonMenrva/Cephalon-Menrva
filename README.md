@@ -69,6 +69,10 @@ npm run test:packaged    # boots the built artifact in release/ and smoke-tests 
   dashboard %, a mastered Ash row, an owned relic row (Axi A1 with two owned
   states), and the Settings data stamp. No browser download needed — it
   drives the app's own Electron binary.
+- Automated tests can't touch the live game or the desktop shell. For that,
+  work through [`manualTestPlan.md`](./manualTestPlan.md) — a step-by-step
+  human checklist covering window chrome, themes, real memory scans, the
+  EE.log login watcher, file dialogs, wiki cross-checks and installers.
 
 ## Inventory acquisition
 
