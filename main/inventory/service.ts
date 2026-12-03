@@ -43,6 +43,9 @@ export interface ScanDeps {
   eePath: () => string | null;
   eeFs?: EeFs;
   eeIntervalMs?: number;
+  /** M6.3 relic picker events observed on the same EE.log tail (overlay hook). */
+  onPickerOpen?: (tier: string | null) => void;
+  onPickerClose?: () => void;
 }
 
 /* v8 ignore start */ // production wiring to the FFI/fetch layer (excluded dirs);
@@ -310,6 +313,8 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
       fs: deps.eeFs,
       intervalMs: deps.eeIntervalMs,
       onLogin: () => void startRefresh(),
+      onPickerOpen: deps.onPickerOpen,
+      onPickerClose: deps.onPickerClose,
     });
   };
 

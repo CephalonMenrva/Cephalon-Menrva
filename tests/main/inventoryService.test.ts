@@ -517,6 +517,29 @@ describe("EE.log login watcher (M6.2)", () => {
     access.stop();
   });
 
+  it("picker open/close events pass through to the overlay hooks (M6.3)", async () => {
+    let ee = "";
+    const opens: Array<string | null> = [];
+    let closes = 0;
+    const sd = makeScanDeps();
+    const access = registerInventoryIpc({
+      ...sd.deps,
+      eePath: () => "EE.log",
+      eeFs: { read: () => ee },
+      eeIntervalMs: 1,
+      onPickerOpen: (t) => opens.push(t),
+      onPickerClose: () => closes++,
+    } as never);
+    await call(IPC.SETTINGS_SET, { scanConsent: true, refreshMinutes: "off" });
+    ee +=
+      'missionInfo: activeMissionTag = "VOIDT4"\nThemedProjectionManager.lua: LoadingCompleteEnd\n';
+    await sleep(30);
+    expect(opens).toEqual(["Axi"]);
+    await sleep(30);
+    expect(opens).toEqual(["Axi"]); // close-guard semantics are unit-tested in eeLogPicker
+    access.stop();
+  });
+
   it("button and login share one in-flight refresh", async () => {
     const sd = makeScanDeps();
     registerInventoryIpc(sd.deps);

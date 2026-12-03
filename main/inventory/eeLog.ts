@@ -5,6 +5,12 @@
 // readFileSync default is the syscall boundary (v8-ignored).
 
 import { readFileSync } from "node:fs";
+import {
+  freshPickerSession,
+  handlePickerLine,
+  type PickerEvents,
+  type PickerSessionState,
+} from "./eeLogPicker";
 
 /** WFHelper-proven marker of a finished login (EE.log, framework thread). */
 export const LOGIN_COMPLETE_PATTERN = /\bMainMenu::LoginDone result=true\b/;
@@ -56,6 +62,7 @@ export function pollEeLog(
   fs: EeFs,
   onLogin: () => void,
   now: number,
+  picker?: { session: PickerSessionState; events: PickerEvents },
 ): void {
   const text = fs.read(filePath);
   if (text === null) return; // game not running yet (or log vanished)
@@ -70,6 +77,7 @@ export function pollEeLog(
   state.offset = text.length;
   for (const raw of lines) {
     const line = raw.endsWith("\r") ? raw.slice(0, -1) : raw;
+    if (picker) handlePickerLine(picker.session, line, now, picker.events);
     if (!isLoginCompleteLine(line)) continue;
     if (now - state.lastLoginAt < LOGIN_DEDUPE_MS) continue;
     state.lastLoginAt = now;
@@ -80,6 +88,9 @@ export function pollEeLog(
 export interface WatcherOptions {
   eeLogPath: string | null;
   onLogin: () => void;
+  /** M6.3: relic picker open/close events (tier = active void mission tag). */
+  onPickerOpen?: (tier: string | null) => void;
+  onPickerClose?: () => void;
   fs?: EeFs;
   now?: () => number;
   intervalMs?: number;
@@ -96,8 +107,18 @@ export function startEeLogWatcher(opts: WatcherOptions): () => void {
   const now = opts.now ?? Date.now;
   const seen = fs.read(p);
   const state: TailState = { ...freshTailState(), offset: seen === null ? 0 : seen.length };
+  const picker =
+    opts.onPickerOpen || opts.onPickerClose
+      ? {
+          session: freshPickerSession(),
+          events: {
+            onOpen: (tier: string | null) => opts.onPickerOpen?.(tier),
+            onClose: () => opts.onPickerClose?.(),
+          },
+        }
+      : undefined;
   const id = setInterval(
-    () => pollEeLog(state, p, fs, opts.onLogin, now()),
+    () => pollEeLog(state, p, fs, opts.onLogin, now(), picker),
     opts.intervalMs ?? POLL_INTERVAL_MS,
   );
   id.unref(); // never hold the event loop open

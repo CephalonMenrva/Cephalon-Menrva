@@ -117,9 +117,35 @@ describe("EE.log watcher (M6.2)", () => {
     expect(logins).toBe(0);
   });
 
+  it("picker open/close events reach the watcher callbacks", async () => {
+    let ee = "old content that the EOF-start skips\n";
+    const opens: Array<string | null> = [];
+    let closes = 0;
+    let clock = 1_000; // injected time: lets us pass the 800 ms echo window
+    const stop = startEeLogWatcher({
+      eeLogPath: "EE.log",
+      fs: { read: () => ee },
+      intervalMs: 1,
+      onLogin: () => undefined,
+      onPickerOpen: (t) => opens.push(t),
+      onPickerClose: () => closes++,
+      now: () => clock,
+    });
+    await sleep(10);
+    ee += 'missionInfo: activeMissionTag = "VOIDT2"\n';
+    ee += "ThemedProjectionManager.lua: LoadingCompleteEnd\n";
+    await sleep(20);
+    expect(opens).toEqual(["Meso"]);
+    clock += 1_000; // past the entry-echo window (800 ms)
+    ee += "InitMapping for all devices with bindings\n";
+    await sleep(20);
+    expect(closes).toBe(1);
+    stop();
+  });
+
   it("real fs default on a missing path stays quiet (and uses the 500 ms default)", async () => {
-    let logins = 0;
     // no fs/interval injected: exercises the readFileSync default + POLL default
+    let logins = 0;
     const stop = startEeLogWatcher({
       eeLogPath: "Z:/definitely-not-here/WFCompletionist-test-EE.log",
       onLogin: () => logins++,
