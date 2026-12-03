@@ -1,4 +1,6 @@
 import { contextBridge, ipcRenderer } from "electron";
+// NOTE: preload is BUNDLED into a single file by vite.preload.config.ts
+// (sandboxed preloads cannot require local files). Keep imports small.
 import { IPC } from "../shared/ipcChannels";
 import type { WfcApi } from "../shared/api";
 
@@ -9,6 +11,7 @@ const api: WfcApi = {
   windowClose: () => ipcRenderer.send(IPC.WINDOW_CLOSE),
   getInventoryStatus: () => ipcRenderer.invoke(IPC.INVENTORY_GET_STATUS),
   importInventory: () => ipcRenderer.invoke(IPC.INVENTORY_IMPORT_FILE),
+  exportInventory: () => ipcRenderer.invoke(IPC.INVENTORY_EXPORT),
   refreshInventory: () => ipcRenderer.invoke(IPC.INVENTORY_REFRESH),
   getSettings: () => ipcRenderer.invoke(IPC.SETTINGS_GET),
   setSettings: (next) => ipcRenderer.invoke(IPC.SETTINGS_SET, next),

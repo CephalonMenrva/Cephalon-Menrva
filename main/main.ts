@@ -33,7 +33,8 @@ function createWindow(): BrowserWindow {
       // Assert the shell actually mounted, not just that the page loaded.
       void win.webContents
         .executeJavaScript(
-          "!!document.querySelector('[data-testid=\"titlebar\"]') && " +
+          "!!window.api && " +
+            "!!document.querySelector('[data-testid=\"titlebar\"]') && " +
             "!!document.querySelector('[data-testid=\"sidebar\"]') && " +
             "!!document.querySelector('[data-testid=\"statusbar\"]')",
         )
@@ -78,7 +79,7 @@ function registerIpcHandlers(): void {
   });
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   registerIpcHandlers();
   const data = registerDataService();
   const inventory = registerInventoryIpc();
@@ -96,6 +97,9 @@ app.whenReady().then(() => {
       now: () => new Date(),
     },
   });
+  // Restore the stored snapshot BEFORE the window exists, so the first
+  // completion query on boot already sees the saved inventory.
+  await inventory.restore();
   createWindow();
 
   app.on("activate", () => {
