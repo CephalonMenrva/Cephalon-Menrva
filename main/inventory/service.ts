@@ -7,7 +7,7 @@ import { app, BrowserWindow, dialog, ipcMain } from "electron";
 import { readFile as fsRead, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { AppSettings, InventoryStatus } from "../../shared/api";
-import { DEFAULT_SETTINGS } from "../../shared/api";
+import { DEFAULT_SETTINGS, type ExportResult } from "../../shared/api";
 import { IPC } from "../../shared/ipcChannels";
 import { importInventoryFile } from "./importService";
 import { normalizeInventory, parseInventoryJson } from "./normalize";
@@ -60,6 +60,8 @@ const defaultScanDeps = (): ScanDeps => ({
 export interface InventoryAccess {
   /** Latest loaded snapshot (null until an import/refresh succeeds). */
   getInventory: () => NormalizedInventory | null;
+  /** Eagerly restore the stored snapshot at startup (idempotent). */
+  restore: () => Promise<void>;
 }
 
 export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAccess {
@@ -175,6 +177,33 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
     }
   });
 
+  ipcMain.handle(IPC.INVENTORY_EXPORT, async () => {
+    await ensureLoaded();
+    if (current === null)
+      return { kind: "error", message: "no inventory loaded to export" } satisfies ExportResult;
+    const { canceled, filePath } = await dialog.showSaveDialog({
+      title: "Export inventory snapshot",
+      defaultPath: "wfcompletionist-inventory.json",
+      filters: [{ name: "JSON", extensions: ["json"] }],
+    });
+    if (canceled || filePath === undefined || filePath === "")
+      return { kind: "canceled" } satisfies ExportResult;
+    try {
+      // Snapshot format: importInventoryFile recognizes it and round-trips.
+      await writeFile(filePath, JSON.stringify(serializeInventory(current), null, 2), "utf8");
+      return {
+        kind: "exported",
+        path: filePath,
+        items: current.entries.size,
+      } satisfies ExportResult;
+    } catch (err) {
+      return {
+        kind: "error",
+        message: err instanceof Error ? err.message : String(err),
+      } satisfies ExportResult;
+    }
+  });
+
   const runRefresh = async (): Promise<InventoryStatus> => {
     if (!settings.scanConsent) return { kind: "needs-consent" } satisfies InventoryStatus;
 
@@ -266,5 +295,5 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
   // Start the schedule as soon as settings are known (startup).
   void loadSettings().then(armAutoRefresh);
 
-  return { getInventory: () => current };
+  return { getInventory: () => current, restore: ensureLoaded };
 }

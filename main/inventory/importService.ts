@@ -4,7 +4,7 @@
 
 import { createDecipheriv } from "node:crypto";
 import { InventoryParseError, normalizeInventory, parseInventoryJson } from "./normalize";
-import type { NormalizedInventory } from "./types";
+import { deserializeInventory, type NormalizedInventory, type SerializedInventory } from "./types";
 
 // senpai main.cpp lines 14-15 (lastData.dat "encryption").
 const ALECA_KEY = Buffer.from([76, 69, 79, 45, 65, 76, 69, 67, 9, 69, 79, 45, 65, 76, 69, 67]);
@@ -37,8 +37,27 @@ export async function importInventoryFile(
     throw new InventoryParseError(`cannot read ${filePath}`);
   }
   const text = filePath.toLowerCase().endsWith(".dat") ? decryptLastData(bytes) : utf8(bytes);
+  const snapshot = asSnapshot(text);
+  if (snapshot !== null) return { ...snapshot, rawPath: filePath };
   const raw = parseInventoryJson(text);
   return normalizeInventory(raw, { fetchedAt: opts.fetchedAt, rawPath: filePath });
+}
+
+/** Recognize this app's exported snapshot (Settings -> Export) so it re-imports. */
+function asSnapshot(text: string): NormalizedInventory | null {
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  const o = value as Partial<SerializedInventory> | null;
+  if (typeof o?.fetchedAt !== "string" || !Array.isArray(o.entries)) return null;
+  try {
+    return deserializeInventory(o as SerializedInventory);
+  } catch {
+    return null;
+  }
 }
 
 function utf8(bytes: Uint8Array): string {

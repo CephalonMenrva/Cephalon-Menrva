@@ -13,6 +13,8 @@ const files: Record<string, Uint8Array> = {
   "C:/in/UPPER.DAT": fixture("lastData-sample.dat"),
   "C:/in/broken.dat": Buffer.from("not encrypted data at all, definitely not 16-byte aligned"),
   "C:/in/broken.json": Buffer.from("{oops"),
+  "C:/in/snapshot.json": fixture("snapshot-sample.json"),
+  "C:/in/snapshot-broken.json": fixture("snapshot-broken.json"),
 };
 const readFile = async (p: string) => {
   const f = files[p];
@@ -45,6 +47,19 @@ describe("importInventoryFile", () => {
     const viaUpper = await importInventoryFile("C:/in/UPPER.DAT", opts);
     expect(viaUpper.entries.size).toBe(viaDat.entries.size);
     expect(viaDat.entries.get("/Lotus/Types/Items/MiscItems/OrokinCell")!.count).toBe(42);
+  });
+
+  it("imports this app's exported snapshot, keeping its fetchedAt", async () => {
+    const inv = await importInventoryFile("C:/in/snapshot.json", opts);
+    expect(inv.rawPath).toBe("C:/in/snapshot.json");
+    expect(inv.fetchedAt).toBe("2026-11-30T10:00:00.000Z");
+    expect(inv.entries.get("/Lotus/Types/Items/MiscItems/OrokinCell")!.count).toBe(42);
+  });
+
+  it("snapshot-shaped but corrupt JSON -> InventoryParseError via the raw parser", async () => {
+    await expect(importInventoryFile("C:/in/snapshot-broken.json", opts)).rejects.toThrow(
+      InventoryParseError,
+    );
   });
 
   it("wraps read failures", async () => {

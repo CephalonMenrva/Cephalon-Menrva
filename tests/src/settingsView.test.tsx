@@ -2,20 +2,37 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import SettingsView from "../../src/views/SettingsView";
-import type { AppSettings, InventoryStatus, WfcApi } from "../../shared/api";
+import type {
+  AppSettings,
+  DatabaseStatus,
+  ExportResult,
+  InventoryStatus,
+  WfcApi,
+} from "../../shared/api";
 
 afterEach(cleanup);
 
 let settings: AppSettings;
 let refreshQueue: InventoryStatus[];
+let exportQueue: ExportResult[];
+let dbStatus: DatabaseStatus;
 const calls: string[] = [];
 
 function installApi() {
   settings = { scanConsent: false, refreshMinutes: 10 };
   refreshQueue = [];
+  exportQueue = [];
+  dbStatus = {
+    itemDb: { ready: true, builtAt: "2026-12-01T00:00:00Z", entries: 704 },
+    drops: { ready: true, rows: 33853 },
+    error: null,
+  };
   const api: Partial<WfcApi> = {
+    ping: async () => ({ name: "WFCompletionist", version: "0.1.0" }),
     getInventoryStatus: async () => ({ kind: "none" }),
     getSettings: async () => settings,
+    getDatabaseStatus: async () => dbStatus,
+    exportInventory: async () => exportQueue.shift() ?? { kind: "canceled" },
     setSettings: async (patch) => {
       calls.push(`set:${JSON.stringify(patch)}`);
       settings = { ...settings, ...patch };
@@ -73,5 +90,57 @@ describe("SettingsView inventory controls (M3.3)", () => {
     await waitFor(() => expect(calls).toContain('set:{"refreshMinutes":30}'));
     fireEvent.click(screen.getByTestId("consent-revoke"));
     await waitFor(() => expect(calls).toContain('set:{"scanConsent":false}'));
+  });
+});
+
+describe("SettingsView export + data (M5.1)", () => {
+  it("export button shows the result line", async () => {
+    exportQueue.push({ kind: "exported", path: "C:/out/snap.json", items: 8 });
+    render(<SettingsView />);
+    fireEvent.click(await screen.findByTestId("inventory-export"));
+    expect((await screen.findByTestId("export-result")).textContent).toContain(
+      "Exported 8 items to C:/out/snap.json",
+    );
+  });
+
+  it("export canceled and error results are surfaced", async () => {
+    exportQueue.push({ kind: "canceled" }, { kind: "error", message: "disk full" });
+    render(<SettingsView />);
+    fireEvent.click(await screen.findByTestId("inventory-export"));
+    expect((await screen.findByTestId("export-result")).textContent).toContain("Export canceled.");
+    fireEvent.click(screen.getByTestId("inventory-export"));
+    await waitFor(() =>
+      expect(screen.getByTestId("export-result").textContent).toContain("Export failed: disk full"),
+    );
+  });
+
+  it("bundled data stamp is visible", async () => {
+    render(<SettingsView />);
+    const line = await screen.findByTestId("data-status");
+    expect(line.textContent).toContain("App v0.1.0");
+    expect(line.textContent).toContain("704 items");
+    expect(line.textContent).toContain("33853");
+  });
+
+  it("data load failure and not-ready states are shown", async () => {
+    dbStatus = {
+      itemDb: { ready: false, builtAt: null, entries: 0 },
+      drops: { ready: false, rows: 0 },
+      error: "ENOENT item-db.json",
+    };
+    render(<SettingsView />);
+    expect((await screen.findByTestId("data-status")).textContent).toContain("ENOENT item-db.json");
+  });
+
+  it("missing item db -> drop lookups disabled note", async () => {
+    dbStatus = {
+      itemDb: { ready: false, builtAt: null, entries: 0 },
+      drops: { ready: false, rows: 0 },
+      error: null,
+    };
+    render(<SettingsView />);
+    expect((await screen.findByTestId("data-status")).textContent).toContain(
+      "Item database missing",
+    );
   });
 });

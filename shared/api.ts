@@ -29,6 +29,12 @@ export type InventoryStatus =
 /** "off" or minutes; hard floor 5 (SPEC §4, refreshPolicy enforces). */
 export type RefreshMinutes = "off" | 5 | 10 | 30 | 60;
 
+/** Result of the Settings "export snapshot" action (SPEC M5.1). */
+export type ExportResult =
+  | { kind: "canceled" }
+  | { kind: "exported"; path: string; items: number }
+  | { kind: "error"; message: string };
+
 export interface AppSettings {
   scanConsent: boolean;
   refreshMinutes: RefreshMinutes;
@@ -53,6 +59,8 @@ export interface WfcApi {
   windowClose(): void;
   getInventoryStatus(): Promise<InventoryStatus>;
   importInventory(): Promise<InventoryStatus>;
+  /** Save the current snapshot as JSON (re-importable). */
+  exportInventory(): Promise<ExportResult>;
   /** Scan game memory (consent-gated) and fetch inventory.php. */
   refreshInventory(): Promise<InventoryStatus>;
   getSettings(): Promise<AppSettings>;

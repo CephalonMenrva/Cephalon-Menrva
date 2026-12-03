@@ -1,0 +1,6 @@
+{
+  "fetchedAt": "2026-11-30T10:00:00.000Z",
+  "accountId": "0123456789abcdef01234567",
+  "entries": ["this-is-not-a-pair"],
+  "rawPath": "memory-scan"
+}

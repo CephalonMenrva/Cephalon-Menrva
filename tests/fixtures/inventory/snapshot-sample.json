@@ -1,0 +1,9 @@
+{
+  "fetchedAt": "2026-11-30T10:00:00.000Z",
+  "accountId": "0123456789abcdef01234567",
+  "entries": [
+    ["/Lotus/Powersuits/Ninja/Ninja", { "count": 1, "level": 30, "mastered": true }],
+    ["/Lotus/Types/Items/MiscItems/OrokinCell", { "count": 42, "level": 0, "mastered": false }]
+  ],
+  "rawPath": "memory-scan"
+}

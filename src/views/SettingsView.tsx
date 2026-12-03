@@ -1,5 +1,11 @@
 import { useEffect, useState } from "react";
-import type { AppSettings, InventoryStatus, RefreshMinutes } from "../../shared/api";
+import type {
+  AppSettings,
+  DatabaseStatus,
+  ExportResult,
+  InventoryStatus,
+  RefreshMinutes,
+} from "../../shared/api";
 import { THEME_LABELS, THEME_NAMES, type ThemeName } from "../config/themes";
 import { applyTheme, getStoredTheme, saveTheme } from "../lib/theme";
 
@@ -21,13 +27,19 @@ export default function SettingsView(): React.ReactElement {
   const [inventory, setInventory] = useState<InventoryStatus | undefined>(undefined);
   const [settings, setSettings] = useState<AppSettings | undefined>(undefined);
   const [importing, setImporting] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportResult, setExportResult] = useState<ExportResult | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [showConsent, setShowConsent] = useState(false);
+  const [db, setDb] = useState<DatabaseStatus | null>(null);
+  const [appVersion, setAppVersion] = useState<string | null>(null);
 
   useEffect(() => {
     if (!window.api) return;
     void window.api.getInventoryStatus().then(setInventory);
     void window.api.getSettings().then(setSettings);
+    void window.api.getDatabaseStatus().then(setDb);
+    void window.api.ping().then((info) => setAppVersion(info.version));
     return window.api.onInventoryStatus(setInventory);
   }, []);
 
@@ -113,6 +125,20 @@ export default function SettingsView(): React.ReactElement {
           </button>
           <button
             type="button"
+            data-testid="inventory-export"
+            disabled={exporting || !window.api}
+            onClick={async () => {
+              if (!window.api) return;
+              setExporting(true);
+              setExportResult(await window.api.exportInventory());
+              setExporting(false);
+            }}
+            className="rounded-lg border border-bg-raised px-3 py-2 text-sm text-primary hover:bg-bg-raised disabled:opacity-50"
+          >
+            Export snapshot…
+          </button>
+          <button
+            type="button"
             data-testid="inventory-refresh"
             disabled={refreshing || !window.api}
             onClick={() => void doRefresh()}
@@ -122,9 +148,15 @@ export default function SettingsView(): React.ReactElement {
           </button>
         </div>
         <p className="mt-2 text-xs text-muted">
-          Accepts a saved inventory.json (senpai format) or an AlecaFrame lastData.dat file.
-          “Refresh from game” reads the auth string from a running Warframe process.
+          Accepts a saved inventory.json (senpai format), an AlecaFrame lastData.dat file, or a
+          snapshot exported from this app. “Refresh from game” reads the auth string from a running
+          Warframe process.
         </p>
+        {exportResult && (
+          <p className="mt-2 text-xs text-muted" data-testid="export-result">
+            {exportResultLine(exportResult)}
+          </p>
+        )}
 
         {showConsent && (
           <div
@@ -203,6 +235,12 @@ export default function SettingsView(): React.ReactElement {
           </p>
         )}
       </div>
+      <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
+        <h2 className="font-display text-sm tracking-wide text-accent">Bundled data</h2>
+        <p className="mt-2 text-xs text-muted" data-testid="data-status">
+          {dataStatusLine(db, appVersion)}
+        </p>
+      </div>
     </section>
   );
 }
@@ -213,4 +251,21 @@ function inventoryStatusLine(inv: InventoryStatus | undefined): string {
   if (inv.kind === "needs-consent") return "Memory scan needs your consent first (see below).";
   if (inv.kind === "error") return `Last update failed: ${inv.message}`;
   return `${inv.items} items, updated ${new Date(inv.at).toLocaleString()}`;
+}
+
+function exportResultLine(r: ExportResult): string {
+  if (r.kind === "canceled") return "Export canceled.";
+  if (r.kind === "error") return `Export failed: ${r.message}`;
+  return `Exported ${r.items} items to ${r.path}`;
+}
+
+function dataStatusLine(db: DatabaseStatus | null, appVersion: string | null): string {
+  const ver = appVersion === null ? "" : `App v${appVersion}. `;
+  if (db === null) return `${ver}Data status unavailable.`;
+  if (db.error !== null) return `${ver}Data load failed: ${db.error}`;
+  if (!db.itemDb.ready) return `${ver}Item database missing — drop lookups disabled.`;
+  return (
+    `${ver}Item database: ${db.itemDb.entries} items, built ${new Date(db.itemDb.builtAt ?? 0).toLocaleDateString()}. ` +
+    `Drop rows: ${db.drops.rows}.`
+  );
 }

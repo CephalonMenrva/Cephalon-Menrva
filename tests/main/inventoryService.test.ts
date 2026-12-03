@@ -7,7 +7,12 @@ const state = {
   data: null as string | null,
   tmp: undefined as string | undefined,
   throwWeird: false,
+  throwErr: false,
   dialog: { canceled: false, filePaths: [] as string[] },
+  saveDialog: { canceled: false, filePath: "C:/out/snap.json" } as {
+    canceled: boolean;
+    filePath: string | undefined;
+  },
 };
 
 vi.mock("electron", () => ({
@@ -23,7 +28,10 @@ vi.mock("electron", () => ({
       },
     ],
   },
-  dialog: { showOpenDialog: async () => state.dialog },
+  dialog: {
+    showOpenDialog: async () => state.dialog,
+    showSaveDialog: async () => state.saveDialog,
+  },
   ipcMain: {
     handle: (channel: string, handler: (args?: unknown) => unknown) => {
       handlers.set(channel, handler);
@@ -49,6 +57,7 @@ vi.mock("node:fs/promises", async (importOriginal) => {
     },
     writeFile: async (_p: string, data: string) => {
       if (state.throwWeird) throw "boom";
+      if (state.throwErr) throw new Error("EACCES denied");
       state.tmp = data;
     },
     rename: async () => {
@@ -72,7 +81,9 @@ describe("inventory IPC (M3.2)", () => {
     state.data = null;
     state.tmp = undefined;
     state.throwWeird = false;
+    state.throwErr = false;
     state.dialog = { canceled: false, filePaths: [] };
+    state.saveDialog = { canceled: false, filePath: "C:/out/snap.json" };
     registerInventoryIpc();
   });
 
@@ -133,6 +144,67 @@ describe("inventory IPC (M3.2)", () => {
     expect(result).toMatchObject({ kind: "error", message: /not valid JSON/ });
     expect(sends[0]?.payload).toMatchObject({ kind: "error" });
   });
+
+  it("restore() pre-loads the stored snapshot before any IPC call", async () => {
+    handlers.clear();
+    const inv = {
+      fetchedAt: "2026-12-01T00:00:00Z",
+      accountId: "acc",
+      entries: [["/Lotus/Powersuits/Ninja/Ninja", { count: 1, level: 30, mastered: true }]],
+      rawPath: "memory-scan",
+    };
+    state.data = JSON.stringify(inv);
+    const access = registerInventoryIpc();
+    await access.restore();
+    await access.restore(); // idempotent
+    expect(access.getInventory()?.entries.size).toBe(1);
+    expect(await call(IPC.INVENTORY_GET_STATUS)).toMatchObject({ kind: "imported", items: 1 });
+  });
+
+  it("export with nothing loaded -> error", async () => {
+    expect(await call(IPC.INVENTORY_EXPORT)).toMatchObject({
+      kind: "error",
+      message: /no inventory loaded/,
+    });
+  });
+
+  it("export dialog cancel -> canceled (empty path counts as cancel too)", async () => {
+    state.dialog = { canceled: false, filePaths: [filePath("inventory-sample.json")] };
+    await call(IPC.INVENTORY_IMPORT_FILE);
+    state.saveDialog = { canceled: true, filePath: undefined };
+    expect(await call(IPC.INVENTORY_EXPORT)).toEqual({ kind: "canceled" });
+    state.saveDialog = { canceled: false, filePath: undefined };
+    expect(await call(IPC.INVENTORY_EXPORT)).toEqual({ kind: "canceled" });
+    state.saveDialog = { canceled: false, filePath: "" };
+    expect(await call(IPC.INVENTORY_EXPORT)).toEqual({ kind: "canceled" });
+  });
+
+  it("export writes a re-importable snapshot", async () => {
+    state.dialog = { canceled: false, filePaths: [filePath("inventory-sample.json")] };
+    await call(IPC.INVENTORY_IMPORT_FILE);
+    const result = await call(IPC.INVENTORY_EXPORT);
+    expect(result).toEqual({ kind: "exported", path: "C:/out/snap.json", items: 8 });
+    const snap = JSON.parse(state.tmp ?? "{}") as { entries: unknown[]; fetchedAt: string };
+    expect(snap.entries).toHaveLength(8);
+    expect(snap.fetchedAt).toBeTruthy();
+  });
+
+  it("export save failure -> error via String(err)", async () => {
+    state.dialog = { canceled: false, filePaths: [filePath("inventory-sample.json")] };
+    await call(IPC.INVENTORY_IMPORT_FILE);
+    state.throwWeird = true;
+    expect(await call(IPC.INVENTORY_EXPORT)).toMatchObject({ kind: "error", message: "boom" });
+  });
+
+  it("export save failure with a real Error -> err.message", async () => {
+    state.dialog = { canceled: false, filePaths: [filePath("inventory-sample.json")] };
+    await call(IPC.INVENTORY_IMPORT_FILE);
+    state.throwErr = true;
+    expect(await call(IPC.INVENTORY_EXPORT)).toMatchObject({
+      kind: "error",
+      message: "EACCES denied",
+    });
+  });
 });
 
 const AUTHZ_REGIONS = Array.from({ length: 3 }, () =>
@@ -182,6 +254,7 @@ describe("inventory refresh via memory scan (M3.3)", () => {
     state.data = null;
     state.tmp = undefined;
     state.throwWeird = false;
+    state.throwErr = false;
   });
 
   const register = (deps: unknown) => registerInventoryIpc(deps as never);
@@ -265,6 +338,7 @@ describe("settings IPC (M3.3)", () => {
     state.data = null;
     state.tmp = undefined;
     state.throwWeird = false;
+    state.throwErr = false;
     registerInventoryIpc({
       loadBackend: () => null,
       fetchImpl: async () => ({ ok: true, status: 200, text: async () => "{}" }),
@@ -327,6 +401,7 @@ describe("auto-refresh timer (M3.3)", () => {
     state.data = null;
     state.tmp = undefined;
     state.throwWeird = false;
+    state.throwErr = false;
     vi.useFakeTimers();
   });
   afterEach(() => vi.useRealTimers());
