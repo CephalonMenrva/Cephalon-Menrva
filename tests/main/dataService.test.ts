@@ -55,6 +55,10 @@ describe("data service IPC (M4.1)", () => {
     state.candidates = ["A://res/item-db.json", "A://alt/item-db.json"];
     state.files.set("A://res/item-db.json", JSON.stringify(DB));
     state.files.set("A://res/drop-rows.json", JSON.stringify([ROW]));
+    state.files.set(
+      "A://res/relics.json",
+      JSON.stringify({ schema: 1, builtAt: "x", sources: {}, tables: [] }),
+    );
     registerDataService(deps);
   });
 
@@ -112,12 +116,26 @@ describe("data service IPC (M4.1)", () => {
     ).toHaveLength(3);
   });
 
-  it("DB_STATUS reports readiness once both resources load", async () => {
+  it("DB_STATUS reports readiness once all resources load", async () => {
     expect(await call(IPC.DB_STATUS)).toEqual({
       itemDb: { ready: true, builtAt: "2026-12-01T00:00:00Z", entries: 0 },
       drops: { ready: true, rows: 1 },
+      relics: { ready: true, tables: 0 },
       error: null,
     });
+    // second call reuses the memoized relic promise
+    expect(((await call(IPC.DB_STATUS)) as { relics: { tables: number } }).relics.tables).toBe(0);
+  });
+
+  it("a missing relics.json leaves relics not-ready but is not an error", async () => {
+    state.files.delete("A://res/relics.json");
+    registerDataService(deps);
+    const status = (await call(IPC.DB_STATUS)) as {
+      relics: { ready: boolean; tables: number };
+      error: string | null;
+    };
+    expect(status.relics).toEqual({ ready: false, tables: 0 });
+    expect(status.error).toBeNull();
   });
 
   it("missing resources -> DB_STATUS error, IPC rejects, retry possible after fix", async () => {

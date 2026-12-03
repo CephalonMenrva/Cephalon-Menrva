@@ -9,9 +9,10 @@ import type {
 } from "../main/completion/types";
 import type { DropRow } from "../main/data/dropData";
 import type { ItemDb } from "../main/data/itemDb/types";
+import type { RelicView } from "../main/relics/engine";
 
 export type { ChecklistEntry, ChecklistPart, CompletionOverrides, CompletionSummary, Stage };
-export type { DropRow, ItemDb };
+export type { DropRow, ItemDb, RelicView };
 
 export interface AppInfo {
   name: string;
@@ -49,6 +50,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
 export interface DatabaseStatus {
   itemDb: { ready: boolean; builtAt: string | null; entries: number };
   drops: { ready: boolean; rows: number };
+  relics: { ready: boolean; tables: number };
   error: string | null;
 }
 
@@ -75,4 +77,6 @@ export interface WfcApi {
   /** Toggle user pin/exclusion; returns the updated override lists. */
   setCompletionPin(uniqueName: string): Promise<CompletionOverrides>;
   setCompletionExclude(uniqueName: string): Promise<CompletionOverrides>;
+  /** Relic grid data: tables + ownership + "still helps" rewards (SPEC M6). */
+  getRelicView(): Promise<RelicView>;
 }

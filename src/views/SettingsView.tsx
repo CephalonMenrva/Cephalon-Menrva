@@ -266,6 +266,6 @@ function dataStatusLine(db: DatabaseStatus | null, appVersion: string | null): s
   if (!db.itemDb.ready) return `${ver}Item database missing — drop lookups disabled.`;
   return (
     `${ver}Item database: ${db.itemDb.entries} items, built ${new Date(db.itemDb.builtAt ?? 0).toLocaleDateString()}. ` +
-    `Drop rows: ${db.drops.rows}.`
+    `Drop rows: ${db.drops.rows}. Relic tables: ${db.relics.tables}.`
   );
 }

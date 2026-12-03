@@ -5,7 +5,7 @@
 import path from "node:path";
 import { app, ipcMain } from "electron";
 import { IPC } from "../../shared/ipcChannels";
-import type { CompletionOverrides } from "./types";
+import type { ChecklistEntry, CompletionOverrides } from "./types";
 import type { ItemDb } from "../data/itemDb/types";
 import type { NormalizedInventory } from "../inventory/types";
 import { loadJson, saveJsonAtomic, type PersistenceDeps } from "../persistence";
@@ -18,7 +18,11 @@ export interface CompletionServiceDeps {
   persistence: PersistenceDeps;
 }
 
-export function registerCompletionIpc(deps: CompletionServiceDeps): void {
+export interface CompletionService {
+  getChecklist(): Promise<ChecklistEntry[]>;
+}
+
+export function registerCompletionIpc(deps: CompletionServiceDeps): CompletionService {
   const overridesPath = (): string =>
     path.join(app.getPath("userData"), "completion-overrides.json");
 
@@ -44,15 +48,17 @@ export function registerCompletionIpc(deps: CompletionServiceDeps): void {
     overrides: await getOverrides(),
   });
 
+  const getChecklist = async (): Promise<ChecklistEntry[]> => {
+    const { db, overrides } = await compute();
+    return buildChecklist(db, deps.getInventory(), overrides);
+  };
+
   ipcMain.handle(IPC.COMPLETION_GET_SUMMARY, async () => {
     const { db, overrides } = await compute();
     return summarize(buildChecklist(db, deps.getInventory(), overrides), deps.getInventory());
   });
 
-  ipcMain.handle(IPC.COMPLETION_GET_CHECKLIST, async () => {
-    const { db, overrides } = await compute();
-    return buildChecklist(db, deps.getInventory(), overrides);
-  });
+  ipcMain.handle(IPC.COMPLETION_GET_CHECKLIST, async () => getChecklist());
 
   ipcMain.handle(IPC.COMPLETION_SET_PIN, async (_e, uniqueName: unknown) => {
     const current = await getOverrides();
@@ -63,4 +69,6 @@ export function registerCompletionIpc(deps: CompletionServiceDeps): void {
     const current = await getOverrides();
     return setOverrides(toggleExclude(current, String(uniqueName)));
   });
+
+  return { getChecklist };
 }

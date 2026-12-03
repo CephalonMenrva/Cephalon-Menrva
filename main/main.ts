@@ -4,6 +4,7 @@ import path from "node:path";
 import { registerInventoryIpc } from "./inventory/service";
 import { registerDataService } from "./data/service";
 import { registerCompletionIpc } from "./completion/service";
+import { registerRelicIpc } from "./relics/service";
 import { IPC } from "../shared/ipcChannels";
 
 const DEV_SERVER_URL = process.env.VITE_DEV_SERVER_URL;
@@ -83,7 +84,7 @@ app.whenReady().then(async () => {
   registerIpcHandlers();
   const data = registerDataService();
   const inventory = registerInventoryIpc();
-  registerCompletionIpc({
+  const completion = registerCompletionIpc({
     getItemDb: data.getItemDb,
     getInventory: inventory.getInventory,
     persistence: {
@@ -96,6 +97,11 @@ app.whenReady().then(async () => {
       },
       now: () => new Date(),
     },
+  });
+  registerRelicIpc({
+    getRelicTables: async () => (await data.getRelicDb()).tables,
+    getInventory: inventory.getInventory,
+    getChecklist: completion.getChecklist,
   });
   // Restore the stored snapshot BEFORE the window exists, so the first
   // completion query on boot already sees the saved inventory.

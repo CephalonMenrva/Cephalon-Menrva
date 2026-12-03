@@ -31,6 +31,9 @@ export const IPC = {
   COMPLETION_SET_PIN: "completion:set-pin",
   COMPLETION_SET_EXCLUDE: "completion:set-exclude",
 
+  // Relic tracking (implemented in M6)
+  RELICS_GET_VIEW: "relics:get-view",
+
   // Settings
   SETTINGS_GET: "settings:get",
   SETTINGS_SET: "settings:set",

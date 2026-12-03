@@ -6,6 +6,7 @@ import path from "node:path";
 import { app, ipcMain } from "electron";
 import type { ItemDb } from "./itemDb/types";
 import { bestFarmSources, indexDropRows, type DropRow } from "./dropData";
+import type { RelicDb } from "./relicData";
 import { IPC } from "../../shared/ipcChannels";
 
 export interface DataServiceDeps {
@@ -17,6 +18,7 @@ export interface DataServiceDeps {
 export interface DataService {
   getItemDb(): Promise<ItemDb>;
   getDropIndex(): Promise<Map<string, DropRow[]>>;
+  getRelicDb(): Promise<RelicDb>;
 }
 
 /* v8 ignore start */ // packaged vs dev resource layout (verified by smoke)
@@ -70,6 +72,17 @@ export function registerDataService(deps: Partial<DataServiceDeps> = {}): DataSe
     return dropPromise;
   };
 
+  let relicPromise: Promise<RelicDb> | null = null;
+  const getRelicDb = (): Promise<RelicDb> => {
+    if (relicPromise === null) {
+      relicPromise = loadJsonResource<RelicDb>("relics.json").catch((e) => {
+        relicPromise = null;
+        throw e;
+      });
+    }
+    return relicPromise;
+  };
+
   ipcMain.handle(IPC.DB_GET_ITEM_DATABASE, async () => getItemDb());
   ipcMain.handle(IPC.DB_GET_DROP_SOURCES, async (_e, name: string, limit?: number) =>
     bestFarmSources(await getDropIndex(), String(name), typeof limit === "number" ? limit : 3),
@@ -78,6 +91,7 @@ export function registerDataService(deps: Partial<DataServiceDeps> = {}): DataSe
     const status = {
       itemDb: { ready: false, builtAt: null as string | null, entries: 0 },
       drops: { ready: false, rows: 0 },
+      relics: { ready: false, tables: 0 },
       error: null as string | null,
     };
     try {
@@ -91,8 +105,13 @@ export function registerDataService(deps: Partial<DataServiceDeps> = {}): DataSe
     } catch {
       // drop data optional: item DB failing already sets the error
     }
+    try {
+      status.relics = { ready: true, tables: (await getRelicDb()).tables.length };
+    } catch {
+      // relic data optional too (older bundles without relics.json)
+    }
     return status;
   });
 
-  return { getItemDb, getDropIndex };
+  return { getItemDb, getDropIndex, getRelicDb };
 }

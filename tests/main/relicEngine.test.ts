@@ -1,0 +1,172 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildRelicView,
+  filterRelicEntries,
+  neededRewardKeys,
+  relicOwnership,
+} from "../../main/relics/engine";
+import type { RelicTable } from "../../main/data/relicData";
+import type { ChecklistEntry } from "../../main/completion/types";
+import type { NormalizedInventory } from "../../main/inventory/types";
+
+const tables: RelicTable[] = [
+  {
+    id: "Axi A1",
+    tier: "Axi",
+    table: "A1",
+    variants: [
+      { state: "Exceptional", uniqueName: "/n/AxiA1b" },
+      { state: "Intact", uniqueName: "/n/AxiA1s" },
+      { state: "Flawless", uniqueName: "/n/AxiA1g" },
+      { state: "Radiant", uniqueName: "/n/AxiA1p" },
+    ],
+    rewards: [
+      { itemName: "Ash Prime Neuroptics", key: "ash prime neuroptics", rarity: "Rare", chance: 12 },
+      { itemName: "Braton Prime Stock", key: "braton prime stock", rarity: "Uncommon", chance: 25 },
+    ],
+  },
+  {
+    id: "Lith M1",
+    tier: "Lith",
+    table: "M1",
+    variants: [], // no PEP variants -> ownership all zero
+    rewards: [
+      { itemName: "Valkyr Prime Systems", key: "valkyr prime systems", rarity: "Rare", chance: 12 },
+    ],
+  },
+  {
+    id: "Lith B2",
+    tier: "Lith",
+    table: "B2",
+    variants: [{ state: "Intact", uniqueName: "/n/LithB2s" }],
+    rewards: [
+      { itemName: "Braton Prime Stock", key: "braton prime stock", rarity: "Uncommon", chance: 25 },
+    ], // already owned -> helps 0
+  },
+];
+
+const entry = (
+  over: Partial<ChecklistEntry> & Pick<ChecklistEntry, "name" | "stage">,
+): ChecklistEntry => ({
+  uniqueName: `/u/${over.name}`,
+  category: "warframe",
+  type: "Warframe",
+  level: 0,
+  buildPrice: null,
+  pinned: false,
+  parts: [],
+  ...over,
+});
+
+const checklist: ChecklistEntry[] = [
+  entry({
+    name: "Ash Prime",
+    stage: "partial",
+    parts: [
+      { uniqueName: "/p/neuro", name: "Ash Prime Neuroptics", owned: false },
+      { uniqueName: "/p/chassis", name: "Ash Prime Chassis", owned: true },
+    ],
+  }),
+  entry({
+    name: "Braton Prime",
+    stage: "partial",
+    parts: [
+      { uniqueName: "/p/stock", name: "Braton Prime Stock", owned: true }, // already have it
+    ],
+  }),
+  entry({ name: "Valkyr Prime", stage: "mastered" }), // mastered -> nothing needed
+  entry({
+    name: "Wukong Prime",
+    stage: "built",
+    parts: [{ uniqueName: "/p/w1", name: "Wukong Prime Systems", owned: true }],
+  }),
+  entry({ name: "Gara Prime", stage: "missing" }), // single-piece: blueprint needed
+  entry({ name: "Nikana Prime", stage: "built" }), // single-piece, built: blueprint not needed
+];
+
+const inv: NormalizedInventory = {
+  fetchedAt: "2026-12-03T00:00:00Z",
+  accountId: "acc",
+  entries: new Map([
+    ["/n/AxiA1s", { count: 3, level: 0, mastered: false }],
+    ["/n/AxiA1b", { count: 1, level: 0, mastered: false }],
+    ["/n/AxiA1g", { count: 0, level: 0, mastered: false }], // zero-count owned variant
+    ["/n/LithB2s", { count: 2, level: 0, mastered: false }],
+  ]),
+  rawPath: "test",
+};
+
+describe("neededRewardKeys", () => {
+  it("collects unowned part names, single-piece missing blueprints; skips mastered/built/owned", () => {
+    const need = neededRewardKeys(checklist);
+    expect(need.has("ash prime neuroptics")).toBe(true);
+    expect(need.has("ash prime chassis")).toBe(false); // owned part
+    expect(need.has("braton prime stock")).toBe(false); // owned part
+    expect(need.has("valkyr prime systems")).toBe(false); // mastered
+    expect(need.has("gara prime")).toBe(true); // missing single-piece
+    expect(need.has("nikana prime")).toBe(false); // built single-piece
+  });
+});
+
+describe("relicOwnership", () => {
+  it("sums inventory counts across the four states", () => {
+    const own = relicOwnership(tables[0], inv);
+    expect(own).toEqual({
+      states: { Exceptional: 1, Intact: 3, Flawless: 0, Radiant: 0 },
+      total: 4,
+      anyOwned: true,
+    });
+  });
+
+  it("no variants / no inventory -> all zeros", () => {
+    expect(relicOwnership(tables[1], inv)).toEqual({ states: {}, total: 0, anyOwned: false });
+    expect(relicOwnership(tables[0], null).total).toBe(0);
+  });
+});
+
+describe("buildRelicView", () => {
+  it("marks helps, tier stats and headline counts", () => {
+    const view = buildRelicView(tables, inv, checklist);
+    expect(view.hasInventory).toBe(true);
+    expect(view.totalTables).toBe(3);
+    expect(view.ownedTables).toBe(2);
+    expect(view.neededTables).toBe(1); // only Axi A1 drops a needed reward
+    expect(view.entries[0].helps.map((h) => h.itemName)).toEqual(["Ash Prime Neuroptics"]);
+    expect(view.entries[1].helps).toEqual([]);
+    expect(view.entries[2].own.anyOwned).toBe(true); // Lith B2 owned but not needed
+    expect(view.byTier).toEqual([
+      { tier: "Axi", total: 1, owned: 1 },
+      { tier: "Lith", total: 2, owned: 1 },
+    ]);
+  });
+
+  it("no inventory -> hasInventory false, nothing owned", () => {
+    const view = buildRelicView(tables, null, checklist);
+    expect(view.hasInventory).toBe(false);
+    expect(view.ownedTables).toBe(0);
+  });
+});
+
+describe("filterRelicEntries", () => {
+  const view = buildRelicView(tables, inv, checklist);
+  const e0 = view.entries[0];
+  const e1 = view.entries[1];
+  const e2 = view.entries[2];
+
+  it("all keeps every table, sorted needed-first then owned-count", () => {
+    // e2 ties e1 on helps (0) but owns more copies -> beats e1 on the total tie-break
+    expect(filterRelicEntries([e1, e2, e0], "all").map((e) => e.id)).toEqual([
+      "Axi A1",
+      "Lith B2",
+      "Lith M1",
+    ]);
+  });
+  it("owned / needed / missing partitions", () => {
+    expect(filterRelicEntries([e0, e1, e2], "owned").map((e) => e.id)).toEqual([
+      "Axi A1",
+      "Lith B2",
+    ]);
+    expect(filterRelicEntries([e0, e1, e2], "needed").map((e) => e.id)).toEqual(["Axi A1"]);
+    expect(filterRelicEntries([e0, e1, e2], "missing").map((e) => e.id)).toEqual(["Lith M1"]);
+  });
+});

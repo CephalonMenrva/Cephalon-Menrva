@@ -25,6 +25,7 @@ function installApi() {
   dbStatus = {
     itemDb: { ready: true, builtAt: "2026-12-01T00:00:00Z", entries: 704 },
     drops: { ready: true, rows: 33853 },
+    relics: { ready: true, tables: 800 },
     error: null,
   };
   const api: Partial<WfcApi> = {
@@ -120,12 +121,14 @@ describe("SettingsView export + data (M5.1)", () => {
     expect(line.textContent).toContain("App v0.1.0");
     expect(line.textContent).toContain("704 items");
     expect(line.textContent).toContain("33853");
+    expect(line.textContent).toContain("Relic tables: 800");
   });
 
   it("data load failure and not-ready states are shown", async () => {
     dbStatus = {
       itemDb: { ready: false, builtAt: null, entries: 0 },
       drops: { ready: false, rows: 0 },
+      relics: { ready: false, tables: 0 },
       error: "ENOENT item-db.json",
     };
     render(<SettingsView />);
@@ -136,6 +139,7 @@ describe("SettingsView export + data (M5.1)", () => {
     dbStatus = {
       itemDb: { ready: false, builtAt: null, entries: 0 },
       drops: { ready: false, rows: 0 },
+      relics: { ready: false, tables: 0 },
       error: null,
     };
     render(<SettingsView />);
