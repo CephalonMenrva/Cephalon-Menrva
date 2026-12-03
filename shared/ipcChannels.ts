@@ -29,6 +29,7 @@ export const IPC = {
   COMPLETION_GET_SUMMARY: "completion:get-summary",
   COMPLETION_GET_CHECKLIST: "completion:get-checklist",
   COMPLETION_SET_PIN: "completion:set-pin",
+  COMPLETION_SET_EXCLUDE: "completion:set-exclude",
 
   // Settings
   SETTINGS_GET: "settings:get",

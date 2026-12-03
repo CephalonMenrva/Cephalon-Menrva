@@ -22,7 +22,12 @@ import { pickAuthz } from "../scan/extract";
 import type { ScanBackend } from "../scan/platform/types";
 import { loadJson, saveJsonAtomic, type PersistenceFs } from "../persistence";
 import { refreshIntervalMs, sanitizeRefreshMinutes } from "../util/refreshPolicy";
-import { serializeInventory, type NormalizedInventory, type SerializedInventory } from "./types";
+import {
+  deserializeInventory,
+  serializeInventory,
+  type NormalizedInventory,
+  type SerializedInventory,
+} from "./types";
 
 const IMPORT_FILTERS = [{ name: "Inventory", extensions: ["json", "dat"] }];
 
@@ -52,10 +57,16 @@ const defaultScanDeps = (): ScanDeps => ({
 });
 /* v8 ignore stop */
 
-export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): void {
+export interface InventoryAccess {
+  /** Latest loaded snapshot (null until an import/refresh succeeds). */
+  getInventory: () => NormalizedInventory | null;
+}
+
+export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAccess {
   const deps: ScanDeps = { ...defaultScanDeps(), ...scan };
   let status: InventoryStatus = { kind: "none" };
   let loaded = false;
+  let current: NormalizedInventory | null = null;
   let settings: AppSettings = DEFAULT_SETTINGS;
   const authzCache = new AuthzCache();
 
@@ -104,13 +115,15 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): void {
     if (loaded) return;
     loaded = true;
     const { data } = await loadJson<SerializedInventory>(pdeps, dataPath());
-    if (data)
+    if (data && Array.isArray(data.entries)) {
+      current = deserializeInventory(data);
       status = {
         kind: "imported",
         items: data.entries.length,
         path: data.rawPath,
         at: data.fetchedAt,
       };
+    }
   };
 
   const profileFor = async (): Promise<ScanProfile> => {
@@ -143,6 +156,7 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): void {
       });
       await saveJsonAtomic(pdeps, dataPath(), serializeInventory(inv));
       loaded = true;
+      current = inv;
       const next: InventoryStatus = {
         kind: "imported",
         items: inv.entries.size,
@@ -190,6 +204,7 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): void {
       });
       await saveJsonAtomic(pdeps, dataPath(), serializeInventory(inv));
       loaded = true;
+      current = inv;
       const next: InventoryStatus = {
         kind: "imported",
         items: inv.entries.size,
@@ -250,4 +265,6 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): void {
 
   // Start the schedule as soon as settings are known (startup).
   void loadSettings().then(armAutoRefresh);
+
+  return { getInventory: () => current };
 }

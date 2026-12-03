@@ -1,23 +1,53 @@
-// db:build — generate resources/item-db.json from the pinned data packages.
-// Run after bumping warframe-public-export-plus / @wfcd/items.
+// db:build — generate resources/item-db.json from the pinned data packages,
+// plus resources/drop-rows.json (flattened drop.warframestat.us rows for the
+// offline Farm board). Run after bumping warframe-public-export-plus/@wfcd/items.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync } from "node:fs";
+import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { flattenDropData } from "../main/data/dropData";
+import { loadDropData } from "../main/data/dropFetch";
 import { buildItemDb } from "./item-db-source";
 
-const db = buildItemDb();
-const counts: Record<string, number> = {};
-for (const e of db.entries) counts[e.category] = (counts[e.category] ?? 0) + 1;
-const primes = db.entries.filter((e) => e.isPrime).length;
-const multiPart = db.entries.filter((e) => e.parts.length > 0).length;
+async function main(): Promise<void> {
+  const db = buildItemDb();
+  const counts: Record<string, number> = {};
+  for (const e of db.entries) counts[e.category] = (counts[e.category] ?? 0) + 1;
+  const primes = db.entries.filter((e) => e.isPrime).length;
+  const multiPart = db.entries.filter((e) => e.parts.length > 0).length;
 
-mkdirSync(path.join(process.cwd(), "resources"), { recursive: true });
-const out = path.join(process.cwd(), "resources", "item-db.json");
-writeFileSync(out, JSON.stringify(db));
+  mkdirSync(path.join(process.cwd(), "resources"), { recursive: true });
+  const out = path.join(process.cwd(), "resources", "item-db.json");
+  writeFile(out, JSON.stringify(db));
 
-console.log(
-  `item-db.json: ${db.entries.length} entries ` +
-    `(${Object.entries(counts).map(([k, v]) => `${k}=${v}`).join(", ")}, ` +
-    `${primes} prime, ${multiPart} multi-part) from ` +
-    `PEP ${db.sources.pep} + @wfcd/items ${db.sources.wfcdItems}`,
-);
+  const { data, fromCache } = await loadDropData({
+    cachePath: path.join(process.cwd(), ".cache", "drop-data-cache.json"),
+    fetchImpl: (url) => fetch(url),
+    readFile: async (p) => {
+      try {
+        return await readFile(p, "utf8");
+      } catch {
+        return null;
+      }
+    },
+    writeFile: async (p, content) => {
+      mkdirSync(path.dirname(p), { recursive: true });
+      await writeFile(p, content);
+    },
+  });
+  const rows = flattenDropData(data);
+  await writeFile(path.join(process.cwd(), "resources", "drop-rows.json"), JSON.stringify(rows));
+
+  console.log(
+    `item-db.json: ${db.entries.length} entries ` +
+      `(${Object.entries(counts).map(([k, v]) => `${k}=${v}`).join(", ")}, ` +
+      `${primes} prime, ${multiPart} multi-part) from ` +
+      `PEP ${db.sources.pep} + @wfcd/items ${db.sources.wfcdItems}`,
+  );
+  console.log(`drop-rows.json: ${rows.length} rows (${fromCache ? "cached" : "fetched"})`);
+}
+
+main().catch((err) => {
+  console.error("db:build failed:", err instanceof Error ? err.message : err);
+  process.exit(1);
+});

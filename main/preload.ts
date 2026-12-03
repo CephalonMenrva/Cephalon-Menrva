@@ -12,6 +12,13 @@ const api: WfcApi = {
   refreshInventory: () => ipcRenderer.invoke(IPC.INVENTORY_REFRESH),
   getSettings: () => ipcRenderer.invoke(IPC.SETTINGS_GET),
   setSettings: (next) => ipcRenderer.invoke(IPC.SETTINGS_SET, next),
+  getItemDatabase: () => ipcRenderer.invoke(IPC.DB_GET_ITEM_DATABASE),
+  getDropSources: (name, limit) => ipcRenderer.invoke(IPC.DB_GET_DROP_SOURCES, name, limit),
+  getDatabaseStatus: () => ipcRenderer.invoke(IPC.DB_STATUS),
+  getCompletionSummary: () => ipcRenderer.invoke(IPC.COMPLETION_GET_SUMMARY),
+  getCompletionChecklist: () => ipcRenderer.invoke(IPC.COMPLETION_GET_CHECKLIST),
+  setCompletionPin: (uniqueName) => ipcRenderer.invoke(IPC.COMPLETION_SET_PIN, uniqueName),
+  setCompletionExclude: (uniqueName) => ipcRenderer.invoke(IPC.COMPLETION_SET_EXCLUDE, uniqueName),
   onInventoryStatus: (cb) => {
     const listener = (_e: Electron.IpcRendererEvent, status: unknown) =>
       cb(status as Parameters<typeof cb>[0]);

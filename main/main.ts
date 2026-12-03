@@ -1,6 +1,9 @@
 import { app, BrowserWindow, ipcMain, shell } from "electron";
+import { readFile as fsRead, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { registerInventoryIpc } from "./inventory/service";
+import { registerDataService } from "./data/service";
+import { registerCompletionIpc } from "./completion/service";
 import { IPC } from "../shared/ipcChannels";
 
 const DEV_SERVER_URL = process.env.VITE_DEV_SERVER_URL;
@@ -77,7 +80,22 @@ function registerIpcHandlers(): void {
 
 app.whenReady().then(() => {
   registerIpcHandlers();
-  registerInventoryIpc();
+  const data = registerDataService();
+  const inventory = registerInventoryIpc();
+  registerCompletionIpc({
+    getItemDb: data.getItemDb,
+    getInventory: inventory.getInventory,
+    persistence: {
+      fs: {
+        write: async (p, d) => {
+          await writeFile(p, d);
+        },
+        rename,
+        read: (p) => fsRead(p, "utf8"),
+      },
+      now: () => new Date(),
+    },
+  });
   createWindow();
 
   app.on("activate", () => {

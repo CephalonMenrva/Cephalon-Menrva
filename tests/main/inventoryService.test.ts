@@ -107,6 +107,19 @@ describe("inventory IPC (M3.2)", () => {
     expect(await call(IPC.INVENTORY_GET_STATUS)).toMatchObject({ kind: "imported", items: 8 });
   });
 
+  it("getInventory exposes the loaded snapshot to the completion engine", async () => {
+    handlers.clear();
+    state.data = null; // fresh disk: nothing loaded yet
+    const access = registerInventoryIpc();
+    expect(access.getInventory()).toBeNull();
+    state.dialog = { canceled: false, filePaths: [filePath("inventory-sample.json")] };
+    await call(IPC.INVENTORY_IMPORT_FILE);
+    const inv = access.getInventory();
+    expect(inv).not.toBeNull();
+    expect(inv!.entries.size).toBe(8);
+    expect(inv!.fetchedAt).toBeTruthy();
+  });
+
   it("non-Error save failure -> error status via String(err)", async () => {
     state.throwWeird = true;
     state.dialog = { canceled: false, filePaths: [filePath("inventory-sample.json")] };

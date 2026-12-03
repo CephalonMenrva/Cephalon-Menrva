@@ -1,0 +1,221 @@
+import { describe, expect, it } from "vitest";
+import type { ItemDb, ItemDbEntry } from "../../main/data/itemDb/types";
+import { normalizeInventory } from "../../main/inventory/normalize";
+import {
+  CHECKLIST_EXCLUDED_TYPES,
+  buildChecklist,
+  percentMastered,
+  rankEasiest,
+  stageFor,
+  summarize,
+} from "../../main/completion/engine";
+import {
+  EMPTY_OVERRIDES,
+  sanitizeOverrides,
+  toggleExclude,
+  togglePin,
+} from "../../main/completion/overrides";
+import type { CompletionOverrides } from "../../main/completion/types";
+import { STAGES } from "../../main/completion/types";
+
+describe("stage contract", () => {
+  it("stage ladder order matches SPEC §1", () => {
+    expect(STAGES).toEqual(["missing", "partial", "built", "mastered"]);
+  });
+});
+
+function entry(partial: Partial<ItemDbEntry> & { uniqueName: string; name: string }): ItemDbEntry {
+  return {
+    category: "warframe",
+    type: "Warframe",
+    isPrime: false,
+    variantType: null,
+    baseUniqueName: null,
+    parts: [],
+    tradable: false,
+    buildPrice: null,
+    icon: null,
+    ...partial,
+  };
+}
+
+const ASH = entry({
+  uniqueName: "/wf/ash",
+  name: "Ash",
+  buildPrice: 15000,
+  parts: [
+    { uniqueName: "/part/ash chassis", name: "Ash Chassis" },
+    { uniqueName: "/part/ash neuro", name: "Ash Neuroptics" },
+    { uniqueName: "/part/ash sys", name: "Ash Systems" },
+  ],
+});
+const ASH_PRIME = entry({
+  uniqueName: "/wf/ashprime",
+  name: "Ash Prime",
+  isPrime: true,
+  category: "warframe",
+  buildPrice: 25000,
+});
+const SKANA = entry({
+  uniqueName: "/w/skana",
+  name: "Skana",
+  category: "primary",
+  type: "Rifle",
+  buildPrice: 15000,
+});
+const ZAW = entry({ uniqueName: "/w/zhailu", name: "Zhaeilu", type: "Zaw Component" });
+
+const DB: ItemDb = {
+  schema: 1,
+  builtAt: "2026-12-01T00:00:00Z",
+  sources: { pep: "x", wfcdItems: "y" },
+  entries: [ASH, ASH_PRIME, SKANA, ZAW],
+};
+
+function inv(
+  levels: Record<string, number>,
+  extras: string[] = [],
+): ReturnType<typeof normalizeInventory> {
+  return normalizeInventory(
+    {
+      ItemLevels: Object.entries(levels).map(([ItemTypeSA, Level]) => ({ ItemTypeSA, Level })),
+      Inventory: extras.map((ItemTypeId) => ({ ItemTypeId, ItemCount: 1 })),
+    },
+    { fetchedAt: "2026-12-02T00:00:00Z" },
+  );
+}
+
+describe("stageFor — the progress ladder (SPEC §1)", () => {
+  it("mastered / built / blueprint-partial / parts-partial / missing", () => {
+    expect(stageFor(ASH, inv({ "/wf/ash": 30 }))).toBe("mastered");
+    expect(stageFor(ASH, inv({ "/wf/ash": 12 }))).toBe("built");
+    expect(stageFor(ASH, inv({}, ["/wf/ash"]))).toBe("partial"); // blueprint, never built
+    expect(stageFor(ASH, inv({}, ["/part/ash sys"]))).toBe("partial"); // one part owned
+    expect(stageFor(ASH, inv({}))).toBe("missing");
+    expect(stageFor(ASH, null)).toBe("missing"); // no inventory loaded
+  });
+});
+
+describe("buildChecklist", () => {
+  it("one row per in-scope entry; Zaw components excluded", () => {
+    const rows = buildChecklist(DB, null, EMPTY_OVERRIDES);
+    expect(rows.map((r) => r.uniqueName)).toEqual(["/wf/ash", "/wf/ashprime", "/w/skana"]);
+    expect(CHECKLIST_EXCLUDED_TYPES.has("Zaw Component")).toBe(true);
+  });
+
+  it("applies user exclusions + pins, and marks owned parts", () => {
+    const o: CompletionOverrides = { pinned: ["/w/skana"], excluded: ["/wf/ashprime"] };
+    const rows = buildChecklist(DB, inv({}, ["/part/ash chassis"]), o);
+    expect(rows.map((r) => r.uniqueName)).toEqual(["/wf/ash", "/w/skana"]);
+    const ash = rows[0];
+    expect(ash.parts.map((p) => p.owned)).toEqual([true, false, false]);
+    expect(rows[1].pinned).toBe(true);
+    expect(ash.level).toBe(0);
+  });
+
+  it("carries mastery level through to the row", () => {
+    const rows = buildChecklist(DB, inv({ "/wf/ash": 30, "/w/skana": 7 }), EMPTY_OVERRIDES);
+    expect(rows[0]).toMatchObject({ stage: "mastered", level: 30 });
+    expect(rows[2]).toMatchObject({ stage: "built", level: 7 });
+  });
+});
+
+describe("summarize", () => {
+  const rows = buildChecklist(DB, inv({ "/wf/ash": 30, "/w/skana": 5 }), EMPTY_OVERRIDES);
+  const s = summarize(rows, inv({ "/wf/ash": 30, "/w/skana": 5 }));
+
+  it("counts every stage and rounds percent to 1 decimal", () => {
+    expect(s.counts).toEqual({ missing: 1, partial: 0, built: 1, mastered: 1 });
+    expect(s.total).toBe(3);
+    expect(s.percent).toBe(33.3);
+    expect(s.hasInventory).toBe(true);
+    expect(s.inventoryFetchedAt).toBe("2026-12-02T00:00:00Z");
+  });
+
+  it("per-category breakdown in stable order, empty categories omitted", () => {
+    expect(s.byCategory.map((c) => [c.category, c.total, c.percent])).toEqual([
+      ["warframe", 2, 50],
+      ["primary", 1, 0],
+    ]);
+  });
+
+  it("no inventory -> all missing, hasInventory false", () => {
+    const s0 = summarize(buildChecklist(DB, null, EMPTY_OVERRIDES), null);
+    expect(s0.counts.missing).toBe(3);
+    expect(s0.hasInventory).toBe(false);
+    expect(s0.inventoryFetchedAt).toBeNull();
+  });
+
+  it("percentMastered edge cases", () => {
+    expect(percentMastered(0, 0)).toBe(0);
+    expect(percentMastered(2, 2)).toBe(100);
+    expect(percentMastered(1, 3)).toBe(33.3);
+  });
+});
+
+describe("rankEasiest — dashboard widget ordering", () => {
+  it("fewest missing parts, then cheapest, then name; mastered excluded", () => {
+    const rows = buildChecklist(DB, null, EMPTY_OVERRIDES);
+    // SKANA (0 parts, 15000) < ASH (3 parts, 15000) < ASH_PRIME (0 parts, 25000)?
+    // 0-part rows sort first by price: Skana then Ash Prime, then Ash.
+    expect(rankEasiest(rows, 10).map((r) => r.name)).toEqual(["Skana", "Ash Prime", "Ash"]);
+    expect(rankEasiest(rows, 2).map((r) => r.name)).toEqual(["Skana", "Ash Prime"]);
+    expect(rankEasiest(rows, 0)).toEqual([]);
+    expect(rankEasiest(rows, -3)).toEqual([]);
+  });
+
+  it("mastered rows never show up", () => {
+    const rows = buildChecklist(DB, inv({ "/w/skana": 30 }), EMPTY_OVERRIDES);
+    expect(rankEasiest(rows, 10).map((r) => r.name)).toEqual(["Ash Prime", "Ash"]);
+  });
+
+  it("full tie (same parts, no price) sorts by name", () => {
+    const tie: ItemDb = {
+      ...DB,
+      entries: [
+        entry({
+          uniqueName: "/wf/zephyr",
+          name: "Zephyr",
+          parts: [{ uniqueName: "/part/z", name: "Z Chassis" }],
+        }),
+        entry({
+          uniqueName: "/wf/mag",
+          name: "Mag",
+          parts: [{ uniqueName: "/part/m", name: "M Chassis" }],
+        }),
+        entry({
+          uniqueName: "/wf/nova",
+          name: "Nova",
+          parts: [{ uniqueName: "/part/n", name: "N Chassis" }],
+        }),
+      ],
+    };
+    expect(rankEasiest(buildChecklist(tie, null, EMPTY_OVERRIDES), 10).map((r) => r.name)).toEqual([
+      "Mag",
+      "Nova",
+      "Zephyr",
+    ]);
+  });
+});
+
+describe("overrides sanitize + toggle", () => {
+  it("junk input -> empty; junk rows dropped; duplicates merged", () => {
+    expect(sanitizeOverrides(undefined)).toEqual({ pinned: [], excluded: [] });
+    expect(sanitizeOverrides("nope")).toEqual({ pinned: [], excluded: [] });
+    expect(sanitizeOverrides([])).toEqual({ pinned: [], excluded: [] });
+    expect(sanitizeOverrides({ pinned: ["/a", 5, "", "/a"], excluded: "x" })).toEqual({
+      pinned: ["/a"],
+      excluded: [],
+    });
+  });
+
+  it("toggles flip both ways", () => {
+    let o = togglePin(EMPTY_OVERRIDES, "/wf/ash");
+    expect(o.pinned).toEqual(["/wf/ash"]);
+    o = togglePin(o, "/wf/ash");
+    expect(o.pinned).toEqual([]);
+    const e = toggleExclude(EMPTY_OVERRIDES, "/wf/ash");
+    expect(e.excluded).toEqual(["/wf/ash"]);
+    expect(toggleExclude(e, "/wf/ash").excluded).toEqual([]);
+  });
+});

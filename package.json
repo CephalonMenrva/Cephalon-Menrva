@@ -27,6 +27,14 @@
       {
         "from": "resources/scan-profiles.json",
         "to": "scan-profiles.json"
+      },
+      {
+        "from": "resources/item-db.json",
+        "to": "item-db.json"
+      },
+      {
+        "from": "resources/drop-rows.json",
+        "to": "drop-rows.json"
       }
     ],
     "win": {

@@ -1,0 +1,127 @@
+// Completion engine (SPEC §5): join item DB x normalized inventory into
+// checklist entries with stages, plus summary aggregation. Pure functions —
+// 100% coverage mandate; the IPC glue lives in completion/service.ts.
+
+import type { ItemCategory, ItemDb, ItemDbEntry } from "../data/itemDb/types";
+import { MASTERY_LEVEL } from "../inventory/normalize";
+import type { NormalizedInventory } from "../inventory/types";
+import type {
+  CategorySummary,
+  ChecklistEntry,
+  ChecklistPart,
+  CompletionOverrides,
+  CompletionSummary,
+  Stage,
+  StageCounts,
+} from "./types";
+
+// Zaw stems/receivers/limbs have no single parent weapon entity, so they are
+// not checklist rows (SPEC §1 scope: frames + weapons + parts under a parent).
+export const CHECKLIST_EXCLUDED_TYPES: ReadonlySet<string> = new Set(["Zaw Component"]);
+
+export function stageFor(dbEntry: ItemDbEntry, inv: NormalizedInventory | null): Stage {
+  const own = inv?.entries.get(dbEntry.uniqueName) ?? undefined;
+  const level = own?.level ?? 0;
+  if (level >= MASTERY_LEVEL) return "mastered";
+  if (level > 0) return "built";
+  if (own) return "partial"; // blueprint owned (level 0 slot)
+  const parts = dbEntry.parts;
+  if (parts.length > 0 && parts.some((p) => inv?.entries.has(p.uniqueName))) return "partial";
+  return "missing";
+}
+
+function toParts(dbEntry: ItemDbEntry, inv: NormalizedInventory | null): ChecklistPart[] {
+  return dbEntry.parts.map((p) => ({
+    uniqueName: p.uniqueName,
+    name: p.name,
+    owned: inv?.entries.has(p.uniqueName) ?? false,
+  }));
+}
+
+/** One checklist row per in-scope item DB entry, minus user exclusions. */
+export function buildChecklist(
+  db: ItemDb,
+  inv: NormalizedInventory | null,
+  overrides: CompletionOverrides,
+): ChecklistEntry[] {
+  const excluded = new Set(overrides.excluded);
+  const pinned = new Set(overrides.pinned);
+  const out: ChecklistEntry[] = [];
+  for (const e of db.entries) {
+    if (CHECKLIST_EXCLUDED_TYPES.has(e.type) || excluded.has(e.uniqueName)) continue;
+    out.push({
+      uniqueName: e.uniqueName,
+      name: e.name,
+      category: e.category,
+      type: e.type,
+      stage: stageFor(e, inv),
+      level: inv?.entries.get(e.uniqueName)?.level ?? 0,
+      buildPrice: e.buildPrice,
+      pinned: pinned.has(e.uniqueName),
+      parts: toParts(e, inv),
+    });
+  }
+  return out;
+}
+
+function emptyCounts(): StageCounts {
+  return { missing: 0, partial: 0, built: 0, mastered: 0 };
+}
+
+export function percentMastered(mastered: number, total: number): number {
+  if (total === 0) return 0;
+  return Math.round((mastered / total) * 1000) / 10;
+}
+
+function summarizeGroup(entries: ChecklistEntry[]): {
+  total: number;
+  percent: number;
+  counts: StageCounts;
+} {
+  const counts = emptyCounts();
+  for (const e of entries) counts[e.stage]++;
+  return {
+    total: entries.length,
+    percent: percentMastered(counts.mastered, entries.length),
+    counts,
+  };
+}
+
+const CATEGORY_ORDER: ItemCategory[] = ["warframe", "primary", "secondary", "melee"];
+
+export function summarize(
+  entries: ChecklistEntry[],
+  inv: NormalizedInventory | null,
+): CompletionSummary {
+  const overall = summarizeGroup(entries);
+  const byCategory: CategorySummary[] = [];
+  for (const category of CATEGORY_ORDER) {
+    const group = summarizeGroup(entries.filter((e) => e.category === category));
+    if (group.total > 0) byCategory.push({ category, ...group });
+  }
+  return {
+    hasInventory: inv !== null,
+    inventoryFetchedAt: inv?.fetchedAt ?? null,
+    total: overall.total,
+    percent: overall.percent,
+    counts: overall.counts,
+    byCategory,
+  };
+}
+
+/**
+ * "Next 10 easiest targets" (SPEC §6 dashboard): fewest missing craft parts
+ * first, then cheapest craft price, then name. Mastered items never qualify.
+ */
+export function rankEasiest(entries: ChecklistEntry[], limit: number): ChecklistEntry[] {
+  return entries
+    .filter((e) => e.stage !== "mastered")
+    .sort((a, b) => {
+      const ma = a.parts.filter((p) => !p.owned).length;
+      const mb = b.parts.filter((p) => !p.owned).length;
+      const pa = a.buildPrice ?? Number.MAX_SAFE_INTEGER;
+      const pb = b.buildPrice ?? Number.MAX_SAFE_INTEGER;
+      return ma - mb || pa - pb || a.name.localeCompare(b.name);
+    })
+    .slice(0, Math.max(0, limit));
+}

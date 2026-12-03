@@ -1,5 +1,16 @@
 // Shape of the typed `window.api` bridge exposed by the preload script.
 
+import type {
+  ChecklistEntry,
+  CompletionOverrides,
+  CompletionSummary,
+} from "../main/completion/types";
+import type { DropRow } from "../main/data/dropData";
+import type { ItemDb } from "../main/data/itemDb/types";
+
+export type { ChecklistEntry, CompletionOverrides, CompletionSummary };
+export type { DropRow, ItemDb };
+
 export interface AppInfo {
   name: string;
   version: string;
@@ -26,6 +37,13 @@ export const DEFAULT_SETTINGS: AppSettings = {
   refreshMinutes: 10,
 };
 
+/** Bundled-data readiness for the status bar (SPEC §6 "data:" segment). */
+export interface DatabaseStatus {
+  itemDb: { ready: boolean; builtAt: string | null; entries: number };
+  drops: { ready: boolean; rows: number };
+  error: string | null;
+}
+
 export interface WfcApi {
   ping(): Promise<AppInfo>;
   windowMinimize(): void;
@@ -39,4 +57,12 @@ export interface WfcApi {
   setSettings(next: Partial<AppSettings>): Promise<AppSettings>;
   /** Subscribe to main-process status pushes; returns unsubscribe. */
   onInventoryStatus(cb: (status: InventoryStatus) => void): () => void;
+  getItemDatabase(): Promise<ItemDb>;
+  getDropSources(name: string, limit?: number): Promise<DropRow[]>;
+  getDatabaseStatus(): Promise<DatabaseStatus>;
+  getCompletionSummary(): Promise<CompletionSummary>;
+  getCompletionChecklist(): Promise<ChecklistEntry[]>;
+  /** Toggle user pin/exclusion; returns the updated override lists. */
+  setCompletionPin(uniqueName: string): Promise<CompletionOverrides>;
+  setCompletionExclude(uniqueName: string): Promise<CompletionOverrides>;
 }
