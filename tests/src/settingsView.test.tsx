@@ -62,13 +62,14 @@ describe("SettingsView inventory controls (M3.3)", () => {
   });
 
   it("accepting consent grants it and immediately retries the refresh", async () => {
-    refreshQueue.push({ kind: "needs-consent" }, { kind: "imported", items: 42, path: "memory-scan", at: "2026-12-03T00:00:00Z" });
+    refreshQueue.push(
+      { kind: "needs-consent" },
+      { kind: "imported", items: 42, path: "memory-scan", at: "2026-12-03T00:00:00Z" },
+    );
     render(<SettingsView />);
     fireEvent.click(screen.getByTestId("inventory-refresh"));
     fireEvent.click(await screen.findByTestId("consent-accept"));
-    await waitFor(() =>
-      expect(calls).toContain('set:{"scanConsent":true}'),
-    );
+    await waitFor(() => expect(calls).toContain('set:{"scanConsent":true}'));
     expect((await screen.findByTestId("inventory-status")).textContent).toContain("42 items");
   });
 
@@ -77,7 +78,9 @@ describe("SettingsView inventory controls (M3.3)", () => {
     render(<SettingsView />);
     fireEvent.click(screen.getByTestId("inventory-refresh"));
     await waitFor(() =>
-      expect(screen.getByTestId("inventory-status").textContent).toContain("Warframe is not running"),
+      expect(screen.getByTestId("inventory-status").textContent).toContain(
+        "Warframe is not running",
+      ),
     );
   });
 

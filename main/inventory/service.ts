@@ -22,6 +22,8 @@ import { pickAuthz } from "../scan/extract";
 import type { ScanBackend } from "../scan/platform/types";
 import { loadJson, saveJsonAtomic, type PersistenceFs } from "../persistence";
 import { refreshIntervalMs, sanitizeRefreshMinutes } from "../util/refreshPolicy";
+import { startEeLogWatcher, type EeFs } from "./eeLog";
+import { resolveEeLogPath } from "./eeLogPath";
 import {
   deserializeInventory,
   serializeInventory,
@@ -37,6 +39,10 @@ export interface ScanDeps {
   fetchImpl: FetchLike;
   /** resources/scan-profiles.json text, or null to use the builtin. */
   readProfile: () => Promise<string | null>;
+  /** M6.2 login watcher: EE.log discovery (null = no watcher), tail reader, poll. */
+  eePath: () => string | null;
+  eeFs?: EeFs;
+  eeIntervalMs?: number;
 }
 
 /* v8 ignore start */ // production wiring to the FFI/fetch layer (excluded dirs);
@@ -54,6 +60,7 @@ const defaultScanDeps = (): ScanDeps => ({
       return null;
     }
   },
+  eePath: () => resolveEeLogPath(),
 });
 /* v8 ignore stop */
 
@@ -62,6 +69,8 @@ export interface InventoryAccess {
   getInventory: () => NormalizedInventory | null;
   /** Eagerly restore the stored snapshot at startup (idempotent). */
   restore: () => Promise<void>;
+  /** Stop the auto-refresh timer and EE.log watcher (shutdown/tests). */
+  stop: () => void;
 }
 
 export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAccess {
@@ -255,8 +264,21 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
 
   ipcMain.handle(IPC.INVENTORY_REFRESH, async () => {
     await loadSettings();
-    return runRefresh();
+    return startRefresh();
   });
+
+  // One refresh at a time: button, timer and the EE.log login trigger may
+  // overlap; concurrent callers share the in-flight run instead of racing
+  // two memory scans for one game process.
+  let inflight: Promise<InventoryStatus> | null = null;
+  const startRefresh = (): Promise<InventoryStatus> => {
+    if (inflight === null) {
+      inflight = runRefresh().finally(() => {
+        inflight = null;
+      });
+    }
+    return inflight;
+  };
 
   // Auto-refresh timer (SPEC §4): picker value + hard 5-min floor via
   // refreshPolicy. Re-armed after every tick regardless of outcome so a
@@ -269,9 +291,26 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
     if (ms === null || !settings.scanConsent) return;
     timer = setTimeout(() => {
       timer = null;
-      void runRefresh().finally(armAutoRefresh);
+      void startRefresh().finally(armAutoRefresh);
     }, ms);
     timer.unref(); // never hold the event loop open (tests, quit flow)
+  };
+
+  // Login watcher (SPEC M6.2): EE.log tail -> refresh on game login. Same
+  // consent gate as every other memory-scan path; re-armed with settings.
+  let stopWatcher: (() => void) | null = null;
+  const armLoginWatcher = (): void => {
+    if (stopWatcher !== null) {
+      stopWatcher();
+      stopWatcher = null;
+    }
+    if (!settings.scanConsent) return;
+    stopWatcher = startEeLogWatcher({
+      eeLogPath: deps.eePath(),
+      fs: deps.eeFs,
+      intervalMs: deps.eeIntervalMs,
+      onLogin: () => void startRefresh(),
+    });
   };
 
   ipcMain.handle(IPC.SETTINGS_GET, async () => {
@@ -289,11 +328,24 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
     };
     await saveJsonAtomic(pdeps, settingsPath(), settings);
     armAutoRefresh();
+    armLoginWatcher();
     return settings;
   });
 
-  // Start the schedule as soon as settings are known (startup).
-  void loadSettings().then(armAutoRefresh);
+  // Start the schedule + login watcher as soon as settings are known (startup).
+  void loadSettings().then(() => {
+    armAutoRefresh();
+    armLoginWatcher();
+  });
 
-  return { getInventory: () => current, restore: ensureLoaded };
+  const stop = (): void => {
+    if (timer !== null) clearTimeout(timer);
+    timer = null;
+    if (stopWatcher !== null) {
+      stopWatcher();
+      stopWatcher = null;
+    }
+  };
+
+  return { getInventory: () => current, restore: ensureLoaded, stop };
 }

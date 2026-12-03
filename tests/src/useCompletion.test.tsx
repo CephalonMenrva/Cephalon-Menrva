@@ -29,7 +29,8 @@ describe("useCompletion hook (M4.2)", () => {
     expect(result.current.entries).toEqual([]);
   });
 
-  it("pin/exclude go through the bridge and refetch the checklist", async () => {    const bridge = installBridge(ENTRIES);
+  it("pin/exclude go through the bridge and refetch the checklist", async () => {
+    const bridge = installBridge(ENTRIES);
     const { result } = renderHook(() => useCompletion());
     await waitFor(() => expect(result.current.loading).toBe(false));
     await act(async () => {
@@ -42,7 +43,9 @@ describe("useCompletion hook (M4.2)", () => {
       await result.current.toggleExclude("/wf/mag");
     });
     await waitFor(() => expect(bridge.calls).toEqual(["pin:/wf/ash", "exclude:/wf/mag"]));
-    await waitFor(() => expect(result.current.entries.some((e) => e.uniqueName === "/wf/mag")).toBe(false));
+    await waitFor(() =>
+      expect(result.current.entries.some((e) => e.uniqueName === "/wf/mag")).toBe(false),
+    );
   });
 
   it("results arriving after unmount are discarded", async () => {

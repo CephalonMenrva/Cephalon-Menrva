@@ -17,9 +17,7 @@ describe("Warframes view (M4.2)", () => {
     expect(screen.getByTestId("warframes-/wf/ash")).toBeTruthy();
     expect(screen.queryByTestId("warframes-/w/skana")).toBeNull();
     expect(screen.getByTestId("warframes-percent").textContent).toContain("1/5 mastered");
-    expect(
-      screen.getByTestId("warframes-/wf/ashprime").textContent,
-    ).toContain("1/3 parts");
+    expect(screen.getByTestId("warframes-/wf/ashprime").textContent).toContain("1/3 parts");
     expect(screen.getByTestId("warframes-/wf/ash").textContent).toContain("Mastered");
   });
 
@@ -62,9 +60,7 @@ describe("Warframes view (M4.2)", () => {
     const mag = await screen.findByTestId("warframes-/wf/mag");
     expect(mag.textContent).not.toContain("★");
     fireEvent.click(screen.getByTestId("pin-/wf/mag"));
-    await waitFor(() =>
-      expect(screen.getByTestId("warframes-/wf/mag").textContent).toContain("★"),
-    );
+    await waitFor(() => expect(screen.getByTestId("warframes-/wf/mag").textContent).toContain("★"));
     expect(bridge.calls).toEqual(["pin:/wf/mag"]);
   });
 

@@ -243,6 +243,7 @@ function makeScanDeps(opts?: {
       };
     },
     readProfile: async () => opts?.profileText ?? null,
+    eePath: () => null, // login watcher stays inert unless a test opts in (M6.2)
   };
   return { deps, fetchedUrls, regionsCallCount: () => regionsCalls };
 }
@@ -343,6 +344,7 @@ describe("settings IPC (M3.3)", () => {
       loadBackend: () => null,
       fetchImpl: async () => ({ ok: true, status: 200, text: async () => "{}" }),
       readProfile: async () => null,
+      eePath: () => null,
     });
   });
 
@@ -357,6 +359,7 @@ describe("settings IPC (M3.3)", () => {
       loadBackend: () => null,
       fetchImpl: async () => ({ ok: true, status: 200, text: async () => "{}" }),
       readProfile: async () => null,
+      eePath: () => null,
     });
     expect(await call(IPC.SETTINGS_GET)).toEqual({ scanConsent: true, refreshMinutes: 30 });
   });
@@ -378,6 +381,7 @@ describe("settings IPC (M3.3)", () => {
       loadBackend: () => null,
       fetchImpl: async () => ({ ok: true, status: 200, text: async () => "{}" }),
       readProfile: async () => null,
+      eePath: () => null,
     });
     expect(await call(IPC.SETTINGS_GET)).toMatchObject({ scanConsent: true, refreshMinutes: 10 });
   });
@@ -389,6 +393,7 @@ describe("settings IPC (M3.3)", () => {
       loadBackend: () => null,
       fetchImpl: async () => ({ ok: true, status: 200, text: async () => "{}" }),
       readProfile: async () => null,
+      eePath: () => null,
     });
     expect(await call(IPC.SETTINGS_GET)).toMatchObject({ scanConsent: false, refreshMinutes: 5 });
   });
@@ -427,6 +432,15 @@ describe("auto-refresh timer (M3.3)", () => {
     expect(sd.fetchedUrls).toHaveLength(0);
   });
 
+  it("stop() clears the pending timer so nothing fires afterwards", async () => {
+    const sd = makeScanDeps();
+    const access = registerInventoryIpc(sd.deps);
+    await call(IPC.SETTINGS_SET, { scanConsent: true, refreshMinutes: 5 });
+    access.stop(); // timer is pending here -> clearTimeout branch
+    await vi.advanceTimersByTimeAsync(30 * 60_000);
+    expect(sd.fetchedUrls).toHaveLength(0);
+  });
+
   it("changing the interval replaces the pending timer", async () => {
     const sd = makeScanDeps();
     registerInventoryIpc(sd.deps);
@@ -446,5 +460,70 @@ describe("auto-refresh timer (M3.3)", () => {
     expect(sends.at(-1)?.payload).toMatchObject({ kind: "error" });
     await vi.advanceTimersByTimeAsync(5 * 60_000);
     expect(sd.fetchedUrls).toHaveLength(4); // 2 ticks x both hosts still attempted
+  });
+});
+
+const LOGIN_LINE = "2026-12-03 10:00:00.123 GMT+0 Sys [Info]: MainMenu::LoginDone result=true\n";
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+describe("EE.log login watcher (M6.2)", () => {
+  beforeEach(() => {
+    handlers.clear();
+    sends.length = 0;
+    state.data = null;
+    state.tmp = undefined;
+    state.throwWeird = false;
+    state.throwErr = false;
+  });
+
+  const withEe = (sd: ReturnType<typeof makeScanDeps>, read: () => string | null) =>
+    registerInventoryIpc({
+      ...sd.deps,
+      eePath: () => "EE.log",
+      eeFs: { read },
+      eeIntervalMs: 1,
+    } as never);
+
+  it("login line refreshes the inventory when consent is on", async () => {
+    let ee = LOGIN_LINE; // a login from a previous session is already in the log
+    const sd = makeScanDeps();
+    const access = withEe(sd, () => ee);
+    await call(IPC.SETTINGS_SET, { scanConsent: true, refreshMinutes: "off" });
+    await sleep(30);
+    expect(sd.fetchedUrls).toHaveLength(0); // tail starts at EOF
+    ee += LOGIN_LINE; // the actual login while the app was running
+    await sleep(30);
+    expect(sd.fetchedUrls).toHaveLength(1);
+    expect(sends.at(-1)?.payload).toMatchObject({ kind: "imported", path: "memory-scan" });
+    access.stop();
+  });
+
+  it("consent gates the watcher; toggling re-arms it", async () => {
+    let ee = "";
+    const sd = makeScanDeps();
+    const access = withEe(sd, () => ee);
+    await call(IPC.SETTINGS_SET, { refreshMinutes: "off" }); // consent still off
+    ee += LOGIN_LINE;
+    await sleep(30);
+    expect(sd.fetchedUrls).toHaveLength(0);
+    await call(IPC.SETTINGS_SET, { scanConsent: true, refreshMinutes: "off" });
+    ee += LOGIN_LINE;
+    await sleep(30);
+    expect(sd.fetchedUrls).toHaveLength(1);
+    await call(IPC.SETTINGS_SET, { scanConsent: false, refreshMinutes: "off" });
+    ee += LOGIN_LINE;
+    await sleep(30);
+    expect(sd.fetchedUrls).toHaveLength(1); // disarmed
+    access.stop();
+  });
+
+  it("button and login share one in-flight refresh", async () => {
+    const sd = makeScanDeps();
+    registerInventoryIpc(sd.deps);
+    await call(IPC.SETTINGS_SET, { scanConsent: true, refreshMinutes: "off" });
+    const p1 = call(IPC.INVENTORY_REFRESH);
+    const p2 = call(IPC.INVENTORY_REFRESH);
+    await Promise.all([p1, p2]);
+    expect(sd.fetchedUrls).toHaveLength(1); // deduped, not two scans
   });
 });

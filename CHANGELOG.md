@@ -14,6 +14,11 @@ This project follows [Semantic Versioning](https://semver.org/).
   list per relic filtered against unmastered checklist items. Search +
   needed/owned/missing filters, virtualized grid. Settings and DB status
   now report the relic catalog too.
+- **Login auto-refresh (M6.2)**: EE.log tail watcher (Windows + Steam
+  Proton paths, `WFC_EE_LOG` override) fires an inventory refresh on
+  `MainMenu::LoginDone result=true`, deduped to one refresh per 30 s and
+  gated by the same memory-scan consent toggle. Concurrent refreshes
+  (button, timer, login) now share a single in-flight run.
 
 ## [0.1.0] - 2026-12-03
 

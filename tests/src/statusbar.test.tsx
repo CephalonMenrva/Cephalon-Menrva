@@ -41,6 +41,8 @@ describe("StatusBar", () => {
     expect(screen.getByTestId("status-inventory").textContent).toContain("not connected");
     cleanup();
     render(<StatusBar bridge="ok" inventory={{ kind: "needs-consent" }} />);
-    expect(screen.getByTestId("status-inventory").textContent).toBe("inventory: scan consent required");
+    expect(screen.getByTestId("status-inventory").textContent).toBe(
+      "inventory: scan consent required",
+    );
   });
 });
