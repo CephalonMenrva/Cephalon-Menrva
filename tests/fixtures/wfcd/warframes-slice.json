@@ -1,0 +1,409 @@
+[
+ {
+  "uniqueName": "/Lotus/Powersuits/Ninja/Ninja",
+  "name": "Ash",
+  "description": "Behold the patron saint of the Orokin school of political assassination. Ash specializes in stealth. The edge of his blade is sooner felt than seen.",
+  "health": 455,
+  "shield": 270,
+  "armor": 105,
+  "stamina": 3,
+  "power": 100,
+  "codexSecret": false,
+  "masteryReq": 0,
+  "sprintSpeed": 1.15,
+  "passiveDescription": "<DT_SLASH_COLOR>Slash Status Effects inflicted on enemies do |DAMAGE|% increased damage and last |DURATION|% longer.",
+  "exalted": [
+   "/Lotus/Powersuits/Ninja/NinjaStormWeapon"
+  ],
+  "abilities": [
+   {
+    "uniqueName": "/Lotus/Powersuits/Ninja/Abilities/GlaiveAbility",
+    "name": "Shuriken",
+    "description": "Launches a spinning blade of pain, dealing high damage and impaling enemies to walls.",
+    "imageName": "NinjaStar.png"
+   },
+   {
+    "uniqueName": "/Lotus/Powersuits/Ninja/Abilities/SmokeScreenAbility",
+    "name": "Smoke Screen",
+    "description": "Drops a smoke bomb that stuns enemies and obscures their vision, rendering Ash invisible for a short time.",
+    "imageName": "NinjaSmokeScreen.png"
+   },
+   {
+    "uniqueName": "/Lotus/Powersuits/Ninja/Abilities/TeleportToAbility",
+    "name": "Teleport",
+    "description": "Teleport to a target and perform a Finisher. If the finisher kills the target, Ash regains a portion of the energy spent.",
+    "imageName": "NinjaTeleport.png"
+   },
+   {
+    "uniqueName": "/Lotus/Powersuits/Ninja/Abilities/NinjaStormAbility",
+    "name": "Blade Storm",
+    "description": "Project fierce Shadow Clones of Ash upon groups of distant enemies. Join the fray using Teleport. The Shadow Clones can be upgraded with mods.",
+    "imageName": "NinjaStorm.png"
+   }
+  ],
+  "productCategory": "Suits",
+  "buildPrice": 25000,
+  "buildTime": 259200,
+  "skipBuildTimePrice": 50,
+  "buildQuantity": 1,
+  "consumeOnBuild": true,
+  "components": [
+   {
+    "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/AshBlueprint",
+    "itemCount": 1
+   },
+   {
+    "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/AshChassisComponent",
+    "itemCount": 1
+   },
+   {
+    "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/AshHelmetComponent",
+    "itemCount": 1
+   },
+   {
+    "uniqueName": "/Lotus/Types/Items/MiscItems/OrokinCell",
+    "itemCount": 1
+   },
+   {
+    "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/AshSystemsComponent",
+    "itemCount": 1
+   }
+  ],
+  "type": "Warframe",
+  "imageName": "Ash.png",
+  "category": "Warframes",
+  "tradable": false,
+  "wikiAvailable": true,
+  "aura": "madurai",
+  "conclave": true,
+  "color": 0,
+  "introduced": {
+   "name": "Vanilla",
+   "url": "https://wiki.warframe.com/w/Closed_Beta_Updates%23Vanilla",
+   "aliases": [
+    "0",
+    "0.0"
+   ],
+   "parent": "0.0",
+   "date": "2012-10-25"
+  },
+  "marketCost": 375,
+  "bpCost": 35000,
+  "polarities": [
+   "madurai",
+   "madurai"
+  ],
+  "sex": "Male",
+  "sprint": 1.15,
+  "wikiaUrl": "https://wiki.warframe.com/w/Ash",
+  "releaseDate": "2012-10-25",
+  "isPrime": false,
+  "masterable": true
+ },
+ {
+  "uniqueName": "/Lotus/Powersuits/Ninja/AshPrime",
+  "name": "Ash Prime",
+  "description": "Distraction and subterfuge become lethal weapons with Ash Prime. Featuring altered mod polarities for greater customization.",
+  "health": 455,
+  "shield": 365,
+  "armor": 185,
+  "stamina": 3,
+  "power": 100,
+  "codexSecret": false,
+  "masteryReq": 0,
+  "sprintSpeed": 1.2,
+  "passiveDescription": "<DT_SLASH>Slash Status Effects inflicted on enemies do |DAMAGE|% increased damage and last |DURATION|% longer.",
+  "exalted": [
+   "/Lotus/Powersuits/Ninja/NinjaStormWeaponPrime"
+  ],
+  "abilities": [
+   {
+    "uniqueName": "/Lotus/Powersuits/Ninja/Abilities/GlaiveAbility",
+    "name": "Shuriken",
+    "description": "Launches a spinning blade of pain, dealing high damage and impaling enemies to walls.",
+    "imageName": "NinjaStar.png"
+   },
+   {
+    "uniqueName": "/Lotus/Powersuits/Ninja/Abilities/SmokeScreenAbility",
+    "name": "Smoke Screen",
+    "description": "Drops a smoke bomb that stuns enemies and obscures their vision, rendering Ash invisible for a short time.",
+    "imageName": "NinjaSmokeScreen.png"
+   },
+   {
+    "uniqueName": "/Lotus/Powersuits/Ninja/Abilities/TeleportToAbility",
+    "name": "Teleport",
+    "description": "Teleport to a target and perform a Finisher. If the finisher kills the target, Ash regains a portion of the energy spent.",
+    "imageName": "NinjaTeleport.png"
+   },
+   {
+    "uniqueName": "/Lotus/Powersuits/Ninja/Abilities/NinjaStormAbility",
+    "name": "Blade Storm",
+    "description": "Project fierce Shadow Clones of Ash upon groups of distant enemies. Join the fray using Teleport. The Shadow Clones can be upgraded with mods.",
+    "imageName": "NinjaStorm.png"
+   }
+  ],
+  "productCategory": "Suits",
+  "buildPrice": 25000,
+  "buildTime": 259200,
+  "skipBuildTimePrice": 50,
+  "buildQuantity": 1,
+  "consumeOnBuild": true,
+  "components": [
+   {
+    "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeBlueprint",
+    "itemCount": 1
+   },
+   {
+    "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeChassisComponent",
+    "itemCount": 1
+   },
+   {
+    "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeHelmetComponent",
+    "itemCount": 1
+   },
+   {
+    "uniqueName": "/Lotus/Types/Items/MiscItems/OrokinCell",
+    "itemCount": 1
+   },
+   {
+    "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeSystemsComponent",
+    "itemCount": 1
+   }
+  ],
+  "type": "Warframe",
+  "imageName": "AshPrime.png",
+  "category": "Warframes",
+  "tradable": false,
+  "wikiAvailable": true,
+  "aura": "madurai",
+  "conclave": true,
+  "color": 0,
+  "introduced": {
+   "name": "Update 16.11",
+   "url": "https://wiki.warframe.com/w/Update_16%23Update_16.11",
+   "aliases": [
+    "16.11.0",
+    "16.11"
+   ],
+   "parent": "16.11",
+   "date": "2015-07-07"
+  },
+  "polarities": [
+   "naramon",
+   "madurai",
+   "madurai"
+  ],
+  "sex": "Male",
+  "sprint": 1.2,
+  "wikiaUrl": "https://wiki.warframe.com/w/Ash%2FPrime",
+  "releaseDate": "2015-07-07",
+  "isPrime": true,
+  "vaulted": true,
+  "vaultDate": "2017-05-30",
+  "estimatedVaultDate": "2017-05-30",
+  "masterable": true
+ },
+ {
+  "uniqueName": "/Lotus/Powersuits/Dragon/ChromaPrime",
+  "name": "Chroma Prime",
+  "description": "Bind the elements and unleash untold destruction with Chroma Prime. Featuring altered mod polarities for greater customization.",
+  "health": 270,
+  "shield": 270,
+  "armor": 450,
+  "stamina": 3,
+  "power": 200,
+  "codexSecret": false,
+  "masteryReq": 0,
+  "sprintSpeed": 1,
+  "passiveDescription": "Wings sprout for an additional jump and bullet jump.",
+  "abilities": [
+   {
+    "uniqueName": "/Lotus/Powersuits/Dragon/Abilities/DragonBreathAbility",
+    "name": "Spectral Scream",
+    "description": "Exhale a deep breath of elemental destruction. Tap to cycle through elements, hold to cast. The chosen element applies to all of Chroma's abilities.",
+    "imageName": "DragonElementalAttack.png"
+   },
+   {
+    "uniqueName": "/Lotus/Powersuits/Dragon/Abilities/DragonLuckAbility",
+    "name": "Elemental Ward",
+    "description": "Depending on Chroma's elemental alignment, an offensive area-of-effect is created. Chroma and its nearby allies are imbued with defensive energy.",
+    "imageName": "DragonLuckyDragon.png"
+   },
+   {
+    "uniqueName": "/Lotus/Powersuits/Dragon/Abilities/DragonScalesAbility",
+    "name": "Vex Armor",
+    "description": "Chroma fortifies squad Armor when his Shields are damaged or he kills an enemy with a melee weapon. He increases squad Weapon Damage when he loses Health or he kills an enemy with a ranged weapon, double the effect on weak point kills.",
+    "imageName": "DragonDragonScales.png"
+   },
+   {
+    "uniqueName": "/Lotus/Powersuits/Dragon/Abilities/DragonPeltAbility",
+    "name": "Effigy",
+    "description": "Chroma turns his pelt into a massive sentry that strengthens nearby allies and engulfs enemies in elemental attacks.",
+    "imageName": "DragonSentient.png"
+   }
+  ],
+  "productCategory": "Suits",
+  "buildPrice": 25000,
+  "buildTime": 259200,
+  "skipBuildTimePrice": 50,
+  "buildQuantity": 1,
+  "consumeOnBuild": true,
+  "components": [
+   {
+    "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/ChromaPrimeBlueprint",
+    "itemCount": 1
+   },
+   {
+    "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/ChromaPrimeChassisComponent",
+    "itemCount": 1
+   },
+   {
+    "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/ChromaPrimeHelmetComponent",
+    "itemCount": 1
+   },
+   {
+    "uniqueName": "/Lotus/Types/Items/MiscItems/OrokinCell",
+    "itemCount": 5
+   },
+   {
+    "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/ChromaPrimeSystemsComponent",
+    "itemCount": 1
+   }
+  ],
+  "type": "Warframe",
+  "imageName": "ChromaPrime.png",
+  "category": "Warframes",
+  "tradable": false,
+  "wikiAvailable": true,
+  "aura": "madurai",
+  "conclave": true,
+  "color": 0,
+  "introduced": {
+   "name": "Update 23.9",
+   "url": "https://wiki.warframe.com/w/Update_23%23Update_23.9",
+   "aliases": [
+    "23.9",
+    "23.9.0"
+   ],
+   "parent": "23.9",
+   "date": "2018-09-25"
+  },
+  "polarities": [
+   "naramon",
+   "vazarin",
+   "madurai",
+   "naramon"
+  ],
+  "sex": "Male",
+  "sprint": 1,
+  "wikiaUrl": "https://wiki.warframe.com/w/Chroma%2FPrime",
+  "releaseDate": "2018-09-25",
+  "isPrime": true,
+  "vaulted": true,
+  "vaultDate": "2020-07-14",
+  "estimatedVaultDate": "2020-07-14",
+  "masterable": true
+ },
+ {
+  "uniqueName": "/Lotus/Powersuits/Excalibur/ExcaliburUmbra",
+  "name": "Excalibur Umbra",
+  "description": "From the shadow of the long night emerges a new Excalibur.",
+  "health": 270,
+  "shield": 270,
+  "armor": 315,
+  "stamina": 3,
+  "power": 175,
+  "codexSecret": true,
+  "masteryReq": 0,
+  "sprintSpeed": 1,
+  "passiveDescription": "Umbra exhibits sentience in combat without Transference control. Attacks |SPEED|% faster and deals |DAMAGE|% more damage while wielding swords.",
+  "exalted": [
+   "/Lotus/Powersuits/Excalibur/DoomSwordUmbra"
+  ],
+  "abilities": [
+   {
+    "uniqueName": "/Lotus/Powersuits/Excalibur/Abilities/UmbraSlashDashNewAbility",
+    "name": "Slash Dash",
+    "description": "Slash and dash through enemies alongside a radial specter. The powerful Exalted Blade’s slashes inflict <DT_SLASH_COLOR>Slash Status.",
+    "imageName": "Power04.png"
+   },
+   {
+    "uniqueName": "/Lotus/Powersuits/Excalibur/Abilities/UmbraRadialRoarAbility",
+    "name": "Radial Howl",
+    "description": "Let out ferocious howl that stuns nearby enemies and causes Sentients to shed any built up resistances.",
+    "imageName": "ExcaliburUmbraRoar.png"
+   },
+   {
+    "uniqueName": "/Lotus/Powersuits/Excalibur/Abilities/UmbraRadialJavelinAbility",
+    "name": "Radial Javelin",
+    "description": "Radial javelins impale nearby enemies, inflicting <DT_SLASH_COLOR>Slash Status.",
+    "imageName": "Power03.png"
+   },
+   {
+    "uniqueName": "/Lotus/Powersuits/Excalibur/Abilities/UmbraSwordOfDoomAbility",
+    "name": "Exalted Blade",
+    "description": "Summon a sword of pure light and immense power.",
+    "imageName": "ExcaliburSwordOfDoom.png"
+   }
+  ],
+  "productCategory": "Suits",
+  "buildPrice": 10000,
+  "buildTime": 10,
+  "skipBuildTimePrice": 0,
+  "buildQuantity": 1,
+  "consumeOnBuild": true,
+  "components": [
+   {
+    "uniqueName": "/Lotus/Types/Items/MiscItems/AlloyPlate",
+    "itemCount": 1600
+   },
+   {
+    "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/ExcaliburUmbraBlueprint",
+    "itemCount": 1
+   },
+   {
+    "uniqueName": "/Lotus/Types/Items/MiscItems/Kuva",
+    "itemCount": 60
+   },
+   {
+    "uniqueName": "/Lotus/Types/Items/MiscItems/Nanospores",
+    "itemCount": 1200
+   },
+   {
+    "uniqueName": "/Lotus/Types/Items/MiscItems/OrokinCell",
+    "itemCount": 1
+   }
+  ],
+  "type": "Warframe",
+  "imageName": "ExcaliburUmbra.png",
+  "category": "Warframes",
+  "tradable": false,
+  "wikiAvailable": true,
+  "aura": "madurai",
+  "conclave": true,
+  "color": 0,
+  "introduced": {
+   "name": "Update 23.0",
+   "url": "https://wiki.warframe.com/w/Update_23%23Update_23.0",
+   "aliases": [
+    "23",
+    "23.0",
+    "The Sacrifice"
+   ],
+   "parent": "23.0",
+   "date": "2018-06-15"
+  },
+  "polarities": [
+   "madurai",
+   "umbra",
+   "umbra",
+   "umbra"
+  ],
+  "sex": "Male",
+  "sprint": 1,
+  "wikiaUrl": "https://wiki.warframe.com/w/Excalibur_Umbra",
+  "releaseDate": "2018-06-15",
+  "isPrime": false,
+  "masterable": true
+ }
+]

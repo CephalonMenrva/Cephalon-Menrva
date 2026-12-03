@@ -55,6 +55,9 @@
     "build:main": "tsc -p tsconfig.electron.json",
     "start": "electron .",
     "smoke": "npm run build && cross-env WFC_SMOKE=1 electron .",
+    "db:build": "tsx scripts/build-item-db.ts",
+    "db:report": "tsx scripts/db-report.ts",
+    "db:fixtures": "node scripts/make-fixtures.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
@@ -70,8 +73,10 @@
     "dist:linux": "npm run build && electron-builder --linux AppImage"
   },
   "dependencies": {
+    "@wfcd/items": "^1.1276.52",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "warframe-public-export-plus": "^0.6.13"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -91,6 +96,7 @@
     "jsdom": "^31.0.1",
     "prettier": "^3.10.1",
     "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.74.0",
     "vite": "^7.3.8",

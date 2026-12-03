@@ -1,0 +1,193 @@
+{
+ "/Lotus/Weapons/Tenno/Pistols/DexFuris/DexFuris": {
+  "name": "/Lotus/Language/Items/DexFurisName",
+  "parentName": "/Lotus/Weapons/Tenno/Akimbo/AkimboAutoPistols",
+  "icon": "/Lotus/Interface/Icons/StoreIcons/Weapons/SecondaryWeapons/Weapons/DexFuris.png",
+  "codexSecret": false,
+  "damagePerShot": [
+   2.4,
+   11.2,
+   2.4,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "totalDamage": 16,
+  "description": "/Lotus/Language/Items/DexFurisDesc",
+  "criticalChance": 0.14,
+  "criticalMultiplier": 2,
+  "procChance": 0.28,
+  "fireRate": 20.000002,
+  "masteryReq": 10,
+  "productCategory": "Pistols",
+  "holsterCategory": "SMG",
+  "slot": 0,
+  "accuracy": 15.384615,
+  "omegaAttenuation": 1.39,
+  "noise": "ALARMING",
+  "trigger": "AUTO",
+  "magazineSize": 100,
+  "reloadTime": 2,
+  "multishot": 1,
+  "platinumCost": 225,
+  "excludeFromMarket": true,
+  "variantType": "VT_VARIANT",
+  "behaviours": [
+   {
+    "stateName": "/Lotus/Language/Menu/Loadout_TriggerAuto",
+    "fireIterations": 1,
+    "impact": {
+     "DT_IMPACT": 2.4,
+     "DT_PUNCTURE": 11.2,
+     "DT_SLASH": 2.4,
+     "procChance": 0.28
+    }
+   }
+  ],
+  "tradable": false,
+  "introducedAt": 1395868291
+ },
+ "/Lotus/Weapons/Tenno/Pistol/AutoPistol": {
+  "name": "/Lotus/Language/Items/AutoPistolName",
+  "parentName": "/Lotus/Weapons/Tenno/Pistol/LotusSinglePistolGun",
+  "icon": "/Lotus/Interface/Icons/StoreIcons/Weapons/SecondaryWeapons/Weapons/Furis.png",
+  "codexSecret": false,
+  "damagePerShot": [
+   3,
+   14,
+   2.999999,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "totalDamage": 20,
+  "description": "/Lotus/Language/Items/AutoPistolDesc",
+  "criticalChance": 0.05,
+  "criticalMultiplier": 2,
+  "procChance": 0.12,
+  "fireRate": 10.000001,
+  "masteryReq": 1,
+  "productCategory": "Pistols",
+  "holsterCategory": "SMG",
+  "slot": 0,
+  "accuracy": 22.222221,
+  "omegaAttenuation": 1.35,
+  "noise": "ALARMING",
+  "trigger": "AUTO",
+  "magazineSize": 35,
+  "reloadTime": 1.4,
+  "multishot": 1,
+  "platinumCost": 120,
+  "variantType": "VT_NORMAL",
+  "behaviours": [
+   {
+    "stateName": "/Lotus/Language/Menu/Loadout_TriggerAuto",
+    "fireIterations": 1,
+    "impact": {
+     "DT_IMPACT": 3,
+     "DT_PUNCTURE": 14,
+     "DT_SLASH": 3,
+     "procChance": 0.12
+    }
+   },
+   {
+    "fireIterations": 1,
+    "impact": {
+     "DT_FIRE": 100,
+     "procChance": 0.24
+    }
+   }
+  ],
+  "tradable": false,
+  "introducedAt": 1351177200
+ },
+ "/Lotus/Weapons/Tenno/Akimbo/AkimboAutoPistols": {
+  "name": "/Lotus/Language/Items/AkimboAutoPistolName",
+  "parentName": "/Lotus/Weapons/Tenno/Akimbo/LotusAkimbo",
+  "icon": "/Lotus/Interface/Icons/StoreIcons/Weapons/SecondaryWeapons/Weapons/Afuris.png",
+  "codexSecret": false,
+  "damagePerShot": [
+   3,
+   14,
+   2.999999,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "totalDamage": 20,
+  "description": "/Lotus/Language/Items/AkimboAutoPistolDesc",
+  "criticalChance": 0.05,
+  "criticalMultiplier": 2,
+  "procChance": 0.12,
+  "fireRate": 12.500001,
+  "masteryReq": 4,
+  "productCategory": "Pistols",
+  "holsterCategory": "SMG",
+  "slot": 0,
+  "accuracy": 15.384615,
+  "omegaAttenuation": 1.45,
+  "noise": "ALARMING",
+  "trigger": "AUTO",
+  "magazineSize": 70,
+  "reloadTime": 2,
+  "multishot": 1,
+  "platinumCost": 225,
+  "variantType": "VT_NORMAL",
+  "behaviours": [
+   {
+    "stateName": "/Lotus/Language/Menu/Loadout_TriggerAuto",
+    "fireIterations": 1,
+    "impact": {
+     "DT_IMPACT": 3,
+     "DT_PUNCTURE": 14,
+     "DT_SLASH": 3,
+     "procChance": 0.12
+    }
+   }
+  ],
+  "tradable": false,
+  "introducedAt": 1357848906
+ }
+}

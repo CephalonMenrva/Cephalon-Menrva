@@ -14,5 +14,5 @@
     "rootDir": ".",
     "types": ["node"]
   },
-  "include": ["main/**/*.ts", "shared/**/*.ts"]
+  "include": ["main/**/*.ts", "shared/**/*.ts", "scripts/**/*.ts"]
 }

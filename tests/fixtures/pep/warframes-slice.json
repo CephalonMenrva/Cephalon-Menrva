@@ -1,0 +1,232 @@
+{
+ "/Lotus/Powersuits/Ninja/Ninja": {
+  "name": "/Lotus/Language/Suits/AshName",
+  "parentName": "/Lotus/Powersuits/Ninja/NinjaBaseSuit",
+  "description": "/Lotus/Language/Suits/AshDesc",
+  "icon": "/Lotus/Interface/Icons/StoreIcons/Warframes/Ash.png",
+  "health": 455,
+  "shield": 270,
+  "armor": 105,
+  "stamina": 3,
+  "power": 100,
+  "codexSecret": false,
+  "masteryReq": 0,
+  "sprintSpeed": 1.15,
+  "passiveDescription": "/Lotus/Language/Suits/AshPassiveAbility",
+  "exalted": [
+   "/Lotus/Powersuits/Ninja/NinjaStormWeapon"
+  ],
+  "abilities": [
+   {
+    "uniqueName": "/Lotus/Powersuits/Ninja/Abilities/GlaiveAbility",
+    "name": "/Lotus/Language/Suits/GlaiveAbilityName",
+    "description": "/Lotus/Language/Suits/GlaiveAbilityDesc",
+    "icon": "/Lotus/Interface/Icons/Abilities/NinjaStar.png",
+    "energyRequiredToActivate": 25
+   },
+   {
+    "uniqueName": "/Lotus/Powersuits/Ninja/Abilities/SmokeScreenAbility",
+    "name": "/Lotus/Language/Suits/SmokeScreenAbilityName",
+    "description": "/Lotus/Language/Suits/SmokeScreenAbilityDesc",
+    "icon": "/Lotus/Interface/Icons/Abilities/NinjaSmokeScreen.png",
+    "energyRequiredToActivate": 35
+   },
+   {
+    "uniqueName": "/Lotus/Powersuits/Ninja/Abilities/TeleportToAbility",
+    "name": "/Lotus/Language/Suits/TeleportToAbilityName",
+    "description": "/Lotus/Language/Suits/TeleportToAbilityDesc",
+    "icon": "/Lotus/Interface/Icons/Abilities/NinjaTeleport.png",
+    "energyRequiredToActivate": 25
+   },
+   {
+    "uniqueName": "/Lotus/Powersuits/Ninja/Abilities/NinjaStormAbility",
+    "name": "/Lotus/Language/Suits/NinjaStormAbilityName",
+    "description": "/Lotus/Language/Suits/NinjaStormAbilityDesc",
+    "icon": "/Lotus/Interface/Icons/Abilities/NinjaStorm.png",
+    "energyRequiredToActivate": 0
+   }
+  ],
+  "productCategory": "Suits",
+  "variantType": "VT_NORMAL",
+  "additionalItems": [
+   "/Lotus/Upgrades/Skins/Ninja/NinjaHelmet",
+   "/Lotus/Powersuits/Ninja/NinjaStormWeapon"
+  ],
+  "nemesisUpgradeTag": "InnateRadDamage",
+  "platinumCost": 375,
+  "introducedAt": 1351177200
+ },
+ "/Lotus/Powersuits/Ninja/AshPrime": {
+  "name": "/Lotus/Language/Primes/AshPrimeName",
+  "parentName": "/Lotus/Powersuits/Ninja/NinjaBaseSuit",
+  "description": "/Lotus/Language/Primes/AshPrimeDesc",
+  "icon": "/Lotus/Interface/Icons/StoreIcons/Primes/AshPrime.png",
+  "health": 455,
+  "shield": 365,
+  "armor": 185,
+  "stamina": 3,
+  "power": 100,
+  "codexSecret": false,
+  "masteryReq": 0,
+  "sprintSpeed": 1.2,
+  "passiveDescription": "/Lotus/Language/Primes/AshPrimePassiveAbility",
+  "exalted": [
+   "/Lotus/Powersuits/Ninja/NinjaStormWeaponPrime"
+  ],
+  "abilities": [
+   {
+    "uniqueName": "/Lotus/Powersuits/Ninja/Abilities/GlaiveAbility",
+    "name": "/Lotus/Language/Suits/GlaiveAbilityName",
+    "description": "/Lotus/Language/Suits/GlaiveAbilityDesc",
+    "icon": "/Lotus/Interface/Icons/Abilities/NinjaStar.png",
+    "energyRequiredToActivate": 25
+   },
+   {
+    "uniqueName": "/Lotus/Powersuits/Ninja/Abilities/SmokeScreenAbility",
+    "name": "/Lotus/Language/Suits/SmokeScreenAbilityName",
+    "description": "/Lotus/Language/Suits/SmokeScreenAbilityDesc",
+    "icon": "/Lotus/Interface/Icons/Abilities/NinjaSmokeScreen.png",
+    "energyRequiredToActivate": 35
+   },
+   {
+    "uniqueName": "/Lotus/Powersuits/Ninja/Abilities/TeleportToAbility",
+    "name": "/Lotus/Language/Suits/TeleportToAbilityName",
+    "description": "/Lotus/Language/Suits/TeleportToAbilityDesc",
+    "icon": "/Lotus/Interface/Icons/Abilities/NinjaTeleport.png",
+    "energyRequiredToActivate": 25
+   },
+   {
+    "uniqueName": "/Lotus/Powersuits/Ninja/Abilities/NinjaStormAbility",
+    "name": "/Lotus/Language/Suits/NinjaStormAbilityName",
+    "description": "/Lotus/Language/Suits/NinjaStormAbilityDesc",
+    "icon": "/Lotus/Interface/Icons/Abilities/NinjaStorm.png",
+    "energyRequiredToActivate": 0
+   }
+  ],
+  "productCategory": "Suits",
+  "variantType": "VT_PRIME",
+  "additionalItems": [
+   "/Lotus/Upgrades/Skins/Ninja/AshPrimeHelmet",
+   "/Lotus/Powersuits/Ninja/NinjaStormWeaponPrime"
+  ],
+  "nemesisUpgradeTag": "InnateRadDamage",
+  "platinumCost": 375,
+  "excludeFromMarket": true,
+  "introducedAt": 1436294470
+ },
+ "/Lotus/Powersuits/Excalibur/ExcaliburUmbra": {
+  "name": "/Lotus/Language/Suits/ExcaliburUmbraName",
+  "parentName": "/Lotus/Powersuits/Excalibur/DarkExcalibur",
+  "description": "/Lotus/Language/Suits/DarkExcaliburDesc",
+  "icon": "/Lotus/Interface/Icons/StoreIcons/Cosmetics/WarframeSkins/ExcaliburUmbra.png",
+  "health": 270,
+  "shield": 270,
+  "armor": 315,
+  "stamina": 3,
+  "power": 175,
+  "codexSecret": true,
+  "masteryReq": 0,
+  "longDescription": "/Lotus/Language/Codex/DarkExcaliburLongDesc",
+  "sprintSpeed": 1,
+  "passiveDescription": "/Lotus/Language/Suits/ExcaliburUmbraPassiveDesc",
+  "exalted": [
+   "/Lotus/Powersuits/Excalibur/DoomSwordUmbra"
+  ],
+  "abilities": [
+   {
+    "uniqueName": "/Lotus/Powersuits/Excalibur/Abilities/UmbraSlashDashNewAbility",
+    "name": "/Lotus/Language/Suits/SlashDashAbilityName",
+    "description": "/Lotus/Language/Suits/SlashDashAbilityDesc",
+    "icon": "/Lotus/Interface/Icons/Abilities/Power04.png",
+    "energyRequiredToActivate": 25
+   },
+   {
+    "uniqueName": "/Lotus/Powersuits/Excalibur/Abilities/UmbraRadialRoarAbility",
+    "name": "/Lotus/Language/Suits/RadialBlindAbilityUmbraName",
+    "description": "/Lotus/Language/Suits/RadialBlindAbilityUmbraDesc",
+    "icon": "/Lotus/Interface/Icons/Abilities/ExcaliburUmbraRoar.png",
+    "energyRequiredToActivate": 50
+   },
+   {
+    "uniqueName": "/Lotus/Powersuits/Excalibur/Abilities/UmbraRadialJavelinAbility",
+    "name": "/Lotus/Language/Suits/RadialJavelinAbilityName",
+    "description": "/Lotus/Language/Suits/RadialJavelinAbilityDesc",
+    "icon": "/Lotus/Interface/Icons/Abilities/Power03.png",
+    "energyRequiredToActivate": 75
+   },
+   {
+    "uniqueName": "/Lotus/Powersuits/Excalibur/Abilities/UmbraSwordOfDoomAbility",
+    "name": "/Lotus/Language/Suits/SwordOfDoomAbilityName",
+    "description": "/Lotus/Language/Suits/SwordOfDoomAbilityDesc",
+    "icon": "/Lotus/Interface/Icons/Abilities/ExcaliburSwordOfDoom.png",
+    "energyRequiredToActivate": 25,
+    "energyConsumptionOverTime": 2.5
+   }
+  ],
+  "productCategory": "Suits",
+  "variantType": "VT_VARIANT",
+  "additionalItems": [
+   "/Lotus/Upgrades/Skins/Excalibur/ExcaliburUmbraHelmet",
+   "/Lotus/Powersuits/Excalibur/DoomSwordUmbra"
+  ],
+  "nemesisUpgradeTag": "InnateElectricityDamage",
+  "excludeFromMarket": true,
+  "introducedAt": 1529023908
+ },
+ "/Lotus/Powersuits/Dragon/ChromaPrime": {
+  "name": "/Lotus/Language/Primes/ChromaPrimeName",
+  "parentName": "/Lotus/Powersuits/Dragon/DragonBaseSuit",
+  "description": "/Lotus/Language/Primes/ChromaPrimeDesc",
+  "icon": "/Lotus/Interface/Icons/StoreIcons/Primes/ChromaPrime.png",
+  "health": 270,
+  "shield": 270,
+  "armor": 450,
+  "stamina": 3,
+  "power": 200,
+  "codexSecret": false,
+  "masteryReq": 0,
+  "sprintSpeed": 1,
+  "passiveDescription": "/Lotus/Language/Suits/ChromaPassiveAbility",
+  "abilities": [
+   {
+    "uniqueName": "/Lotus/Powersuits/Dragon/Abilities/DragonBreathAbility",
+    "name": "/Lotus/Language/Suits/ElementalAttackAbilityName",
+    "description": "/Lotus/Language/Suits/ElementalAttackAbilityDesc",
+    "icon": "/Lotus/Interface/Icons/Abilities/DragonElementalAttack.png",
+    "energyRequiredToActivate": 0,
+    "energyConsumptionOverTime": 3
+   },
+   {
+    "uniqueName": "/Lotus/Powersuits/Dragon/Abilities/DragonLuckAbility",
+    "name": "/Lotus/Language/Suits/LuckyDragonAbilityName",
+    "description": "/Lotus/Language/Suits/LuckyDragonAbilityDesc",
+    "icon": "/Lotus/Interface/Icons/Abilities/DragonLuckyDragon.png",
+    "energyRequiredToActivate": 50
+   },
+   {
+    "uniqueName": "/Lotus/Powersuits/Dragon/Abilities/DragonScalesAbility",
+    "name": "/Lotus/Language/Suits/DragonScalesAbilityName",
+    "description": "/Lotus/Language/Suits/DragonScalesAbilityDesc",
+    "icon": "/Lotus/Interface/Icons/Abilities/DragonDragonScales.png",
+    "energyRequiredToActivate": 75
+   },
+   {
+    "uniqueName": "/Lotus/Powersuits/Dragon/Abilities/DragonPeltAbility",
+    "name": "/Lotus/Language/Suits/SentientAbilityName",
+    "description": "/Lotus/Language/Suits/SentientAbilityDesc",
+    "icon": "/Lotus/Interface/Icons/Abilities/DragonSentient.png",
+    "energyRequiredToActivate": 50,
+    "energyConsumptionOverTime": 10
+   }
+  ],
+  "productCategory": "Suits",
+  "variantType": "VT_VARIANT",
+  "additionalItems": [
+   "/Lotus/Upgrades/Skins/Dragon/ChromaPrimeHelmet"
+  ],
+  "nemesisUpgradeTag": "InnateHeatDamage",
+  "platinumCost": 375,
+  "excludeFromMarket": true,
+  "introducedAt": 1537898231
+ }
+}
