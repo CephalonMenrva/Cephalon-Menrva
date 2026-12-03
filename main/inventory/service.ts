@@ -1,24 +1,63 @@
-// Main-process inventory state + IPC wiring (SPEC M3.2). Import paths run
-// through the tested service; persistence goes through main/persistence.ts.
+// Main-process inventory state + IPC wiring (SPEC M3). Import paths run
+// through the tested service; scan refresh is dependency-injected so the
+// whole flow is unit-testable without a game process (the FFI layer itself
+// lives in main/scan/platform/** and is excluded from coverage).
 
 import { app, BrowserWindow, dialog, ipcMain } from "electron";
 import { readFile as fsRead, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { InventoryStatus } from "../../shared/api";
+import type { AppSettings, InventoryStatus } from "../../shared/api";
+import { DEFAULT_SETTINGS } from "../../shared/api";
 import { IPC } from "../../shared/ipcChannels";
 import { importInventoryFile } from "./importService";
-import { loadJson, saveJsonAtomic, type PersistenceFs } from "../persistence";
+import { normalizeInventory, parseInventoryJson } from "./normalize";
+import { AuthzCache, fetchInventoryJson, type FetchLike } from "./fetchService";
 import {
-  serializeInventory,
-  type NormalizedInventory,
-  type SerializedInventory,
-} from "./types";
+  BUILTIN_PROFILE,
+  parseScanProfile,
+  processNamesFor,
+  type ScanProfile,
+} from "../scan/profile";
+import { pickAuthz } from "../scan/extract";
+import type { ScanBackend } from "../scan/platform/types";
+import { loadJson, saveJsonAtomic, type PersistenceFs } from "../persistence";
+import { refreshIntervalMs, sanitizeRefreshMinutes } from "../util/refreshPolicy";
+import { serializeInventory, type NormalizedInventory, type SerializedInventory } from "./types";
 
 const IMPORT_FILTERS = [{ name: "Inventory", extensions: ["json", "dat"] }];
 
-export function registerInventoryIpc(): void {
+export interface ScanDeps {
+  /** Lazily resolved so tests never touch koffi. */
+  loadBackend: () => ScanBackend | null;
+  fetchImpl: FetchLike;
+  /** resources/scan-profiles.json text, or null to use the builtin. */
+  readProfile: () => Promise<string | null>;
+}
+
+/* v8 ignore start */ // production wiring to the FFI/fetch layer (excluded dirs);
+// every consumer is tested against injected fakes — see inventoryService.test.ts
+const defaultScanDeps = (): ScanDeps => ({
+  // Lazy: platform FFI module must not load outside its OS.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  loadBackend: () => require("../scan").loadBackend(),
+  fetchImpl: (url) =>
+    fetch(url).then((r) => ({ ok: r.ok, status: r.status, text: () => r.text() })),
+  readProfile: async () => {
+    try {
+      return await fsRead(path.join(process.resourcesPath ?? ".", "scan-profiles.json"), "utf8");
+    } catch {
+      return null;
+    }
+  },
+});
+/* v8 ignore stop */
+
+export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): void {
+  const deps: ScanDeps = { ...defaultScanDeps(), ...scan };
   let status: InventoryStatus = { kind: "none" };
   let loaded = false;
+  let settings: AppSettings = DEFAULT_SETTINGS;
+  const authzCache = new AuthzCache();
 
   const fs: PersistenceFs = {
     write: async (p, data) => {
@@ -27,8 +66,9 @@ export function registerInventoryIpc(): void {
     rename: (from, to) => rename(from, to),
     read: (p) => fsRead(p, "utf8"),
   };
-  const deps = { fs, now: () => new Date() };
+  const pdeps = { fs, now: () => new Date() };
   const dataPath = () => path.join(app.getPath("userData"), "inventory.json");
+  const settingsPath = () => path.join(app.getPath("userData"), "settings.json");
 
   const setStatus = (next: InventoryStatus): void => {
     status = next;
@@ -37,10 +77,33 @@ export function registerInventoryIpc(): void {
     }
   };
 
+  let settingsPromise: Promise<void> | null = null;
+  const loadSettings = (): Promise<void> => {
+    // memoized promise (not a boolean flag): concurrent callers must wait for
+    // the actual load, never see half-initialized settings.
+    if (settingsPromise === null) {
+      settingsPromise = (async () => {
+        const { data } = await loadJson<Partial<AppSettings>>(pdeps, settingsPath());
+        const merged =
+          typeof data === "object" && data !== null
+            ? { ...DEFAULT_SETTINGS, ...data }
+            : DEFAULT_SETTINGS;
+        settings = {
+          scanConsent:
+            typeof merged.scanConsent === "boolean"
+              ? merged.scanConsent
+              : DEFAULT_SETTINGS.scanConsent,
+          refreshMinutes: sanitizeRefreshMinutes(merged.refreshMinutes),
+        };
+      })();
+    }
+    return settingsPromise;
+  };
+
   const ensureLoaded = async (): Promise<void> => {
     if (loaded) return;
     loaded = true;
-    const { data } = await loadJson<SerializedInventory>(deps, dataPath());
+    const { data } = await loadJson<SerializedInventory>(pdeps, dataPath());
     if (data)
       status = {
         kind: "imported",
@@ -48,6 +111,16 @@ export function registerInventoryIpc(): void {
         path: data.rawPath,
         at: data.fetchedAt,
       };
+  };
+
+  const profileFor = async (): Promise<ScanProfile> => {
+    const text = await deps.readProfile();
+    if (text === null) return BUILTIN_PROFILE;
+    try {
+      return parseScanProfile(text);
+    } catch {
+      return BUILTIN_PROFILE; // broken hot-fix file: never brick the scan
+    }
   };
 
   ipcMain.handle(IPC.INVENTORY_GET_STATUS, async () => {
@@ -68,7 +141,7 @@ export function registerInventoryIpc(): void {
         fetchedAt: new Date().toISOString(),
         readFile: async (p) => new Uint8Array(await fsRead(p)),
       });
-      await saveJsonAtomic(deps, dataPath(), serializeInventory(inv));
+      await saveJsonAtomic(pdeps, dataPath(), serializeInventory(inv));
       loaded = true;
       const next: InventoryStatus = {
         kind: "imported",
@@ -87,4 +160,94 @@ export function registerInventoryIpc(): void {
       return failed;
     }
   });
+
+  const runRefresh = async (): Promise<InventoryStatus> => {
+    if (!settings.scanConsent) return { kind: "needs-consent" } satisfies InventoryStatus;
+
+    try {
+      const backend = deps.loadBackend();
+      if (!backend) throw new Error("memory scan is not supported on this platform");
+      const profile = await profileFor();
+      const names = processNamesFor(process.platform, profile);
+      const proc = backend.findProcess(names);
+      if (!proc) throw new Error("Warframe is not running");
+
+      let authz = authzCache.get(proc.pid);
+      if (authz === null) {
+        authz = pickAuthz(backend.regions(proc.pid), profile);
+        if (authz === null) throw new Error("no auth string found in game memory");
+        authzCache.set(proc.pid, authz); // valid for this game process (senpai README)
+      }
+
+      const text = await fetchInventoryJson(authz, deps.fetchImpl);
+      const raw = parseInventoryJson(text);
+      // safe: authz was validated to start with "?accountId="
+      const accountId = new URLSearchParams(authz.slice(1)).get("accountId")!;
+      const inv = normalizeInventory(raw, {
+        fetchedAt: new Date().toISOString(),
+        accountId,
+        rawPath: "memory-scan",
+      });
+      await saveJsonAtomic(pdeps, dataPath(), serializeInventory(inv));
+      loaded = true;
+      const next: InventoryStatus = {
+        kind: "imported",
+        items: inv.entries.size,
+        path: "memory-scan",
+        at: inv.fetchedAt,
+      };
+      setStatus(next);
+      return next;
+    } catch (err) {
+      authzCache.clear(); // a stale/revoked authz should never be retried blindly
+      const failed: InventoryStatus = {
+        kind: "error",
+        message: err instanceof Error ? err.message : String(err),
+      };
+      setStatus(failed);
+      return failed;
+    }
+  };
+
+  ipcMain.handle(IPC.INVENTORY_REFRESH, async () => {
+    await loadSettings();
+    return runRefresh();
+  });
+
+  // Auto-refresh timer (SPEC §4): picker value + hard 5-min floor via
+  // refreshPolicy. Re-armed after every tick regardless of outcome so a
+  // closed game or failed fetch never kills the schedule.
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const armAutoRefresh = (): void => {
+    if (timer !== null) clearTimeout(timer);
+    timer = null;
+    const ms = refreshIntervalMs(settings.refreshMinutes);
+    if (ms === null || !settings.scanConsent) return;
+    timer = setTimeout(() => {
+      timer = null;
+      void runRefresh().finally(armAutoRefresh);
+    }, ms);
+    timer.unref(); // never hold the event loop open (tests, quit flow)
+  };
+
+  ipcMain.handle(IPC.SETTINGS_GET, async () => {
+    await loadSettings();
+    return settings;
+  });
+
+  ipcMain.handle(IPC.SETTINGS_SET, async (_e, next: Partial<AppSettings>) => {
+    await loadSettings();
+    const patch = typeof next === "object" && next !== null ? next : {};
+    settings = {
+      scanConsent:
+        typeof patch.scanConsent === "boolean" ? patch.scanConsent : settings.scanConsent,
+      refreshMinutes: sanitizeRefreshMinutes(patch.refreshMinutes ?? settings.refreshMinutes),
+    };
+    await saveJsonAtomic(pdeps, settingsPath(), settings);
+    armAutoRefresh();
+    return settings;
+  });
+
+  // Start the schedule as soon as settings are known (startup).
+  void loadSettings().then(armAutoRefresh);
 }

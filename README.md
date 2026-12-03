@@ -30,11 +30,11 @@ npm run smoke      # headless Electron boot check, prints "shell mounted: true"
 Item + drop data are built from pinned open datasets at dev time (no
 bundled game-data redistribution issues — see SPEC.md §4):
 
-| Command                | What it does                                                            |
-| ---------------------- | ----------------------------------------------------------------------- |
-| `npm run db:build`     | Merge `warframe-public-export-plus` + `@wfcd/items` → `resources/item-db.json` |
-| `npm run db:report`    | Fetch drops.warframestat.us (cached in `.cache/`), print best-farm rows per item |
-| `npm run db:fixtures`  | Regenerate the golden test fixtures from the installed data packages     |
+| Command               | What it does                                                                     |
+| --------------------- | -------------------------------------------------------------------------------- |
+| `npm run db:build`    | Merge `warframe-public-export-plus` + `@wfcd/items` → `resources/item-db.json`   |
+| `npm run db:report`   | Fetch drops.warframestat.us (cached in `.cache/`), print best-farm rows per item |
+| `npm run db:fixtures` | Regenerate the golden test fixtures from the installed data packages             |
 
 `db:report` output looks like:
 
@@ -53,6 +53,39 @@ npm run test:coverage    # v8 coverage; core logic must stay 100% line+branch
 ```
 
 Coverage thresholds live in `vitest.config.ts`; CI fails on any regression.
+
+## Inventory acquisition
+
+Three paths (see SPEC §4), all feeding the same normalized snapshot:
+
+1. **Memory scan + `inventory.php`** — Settings → “Refresh from game”. The
+   app finds `Warframe.x64.exe`, extracts the session auth string
+   (`?accountId=…&nonce=…`) from memory, then fetches your inventory from
+   WFCompanion-style endpoints (primary `api.warframe.com`, fallback
+   `mobile.warframe.com`). The first click shows a **ToS consent gate**;
+   nothing touches the game process until you accept. Consent is revocable
+   in Settings. Auto-refresh (Off/5/10/30/60 min, hard 5-min floor) uses the
+   same path and caches the auth string for the lifetime of the game process.
+   If DE changes the memory layout, edit `resources/scan-profiles.json`
+   (pattern + offsets) — no rebuild needed.
+2. **Manual JSON import** — a saved `inventory.json` (senpai format).
+3. **AlecaFrame import** — a `lastData.dat` file, decrypted locally.
+
+### Manual scan smoke test (FFI layer is `/* v8 ignore */`-excluded)
+
+The koffi/platform code under `main/scan/platform/**` cannot be unit-tested;
+verify it by hand:
+
+1. Start Warframe and stay in the relay.
+2. `npm run dev`, open Settings → Inventory → **Refresh from game** → accept
+   the consent gate.
+3. Expected: status line shows “N items, updated …” and the status bar shows
+   `inventory: N items`. Click again — it should succeed instantly using the
+   cached auth string (no second memory pass).
+4. Close the game, click Refresh again — expect the error
+   “Warframe is not running” (not a crash).
+5. Linux: run under the same privileges as the game (Proton); if the scan
+   finds nothing, check `ptrace_scope` (`sudo sysctl kernel.yama.ptrace_scope=0`).
 
 ## Packaging
 

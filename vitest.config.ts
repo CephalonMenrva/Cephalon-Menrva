@@ -10,7 +10,7 @@ export default defineConfig({
       // Shell/UI: app chrome + libs/config tracked from M1; views get
       // component coverage as they gain behavior (M2-M4), E2E covers App.
       include: ["main/**", "shared/**", "src/app/**", "src/lib/**", "src/config/**"],
-      exclude: ["main/scan/**", "main/main.ts", "main/preload.ts"],
+      exclude: ["main/scan/platform/**", "main/main.ts", "main/preload.ts"],
       // SPEC §8: core logic stays 100% line+branch; UI chrome 95% floor.
       thresholds: {
         "main/**": { lines: 100, branches: 100, functions: 100, statements: 100 },

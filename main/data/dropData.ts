@@ -4,13 +4,7 @@
 // lives in scripts/ and (M4) an Electron service.
 
 export type DropSource =
-  | "mission"
-  | "relic"
-  | "enemyBlueprint"
-  | "sortie"
-  | "key"
-  | "bounty"
-  | "transient";
+  "mission" | "relic" | "enemyBlueprint" | "sortie" | "key" | "bounty" | "transient";
 
 export interface DropRow {
   itemName: string;
@@ -140,7 +134,8 @@ function rewardEntries(
   if (Array.isArray(rewards))
     return rewards.map((item) => ({ item, rotation: asRotation(item.rotation) }));
   const out: { item: RawReward; rotation: Rotation | null }[] = [];
-  for (const rotation of ROTATIONS) for (const item of rewards[rotation] ?? []) out.push({ item, rotation });
+  for (const rotation of ROTATIONS)
+    for (const item of rewards[rotation] ?? []) out.push({ item, rotation });
   return out;
 }
 

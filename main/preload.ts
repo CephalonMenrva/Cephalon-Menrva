@@ -9,6 +9,9 @@ const api: WfcApi = {
   windowClose: () => ipcRenderer.send(IPC.WINDOW_CLOSE),
   getInventoryStatus: () => ipcRenderer.invoke(IPC.INVENTORY_GET_STATUS),
   importInventory: () => ipcRenderer.invoke(IPC.INVENTORY_IMPORT_FILE),
+  refreshInventory: () => ipcRenderer.invoke(IPC.INVENTORY_REFRESH),
+  getSettings: () => ipcRenderer.invoke(IPC.SETTINGS_GET),
+  setSettings: (next) => ipcRenderer.invoke(IPC.SETTINGS_SET, next),
   onInventoryStatus: (cb) => {
     const listener = (_e: Electron.IpcRendererEvent, status: unknown) =>
       cb(status as Parameters<typeof cb>[0]);

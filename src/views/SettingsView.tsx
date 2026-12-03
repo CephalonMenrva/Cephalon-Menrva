@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { InventoryStatus } from "../../shared/api";
+import type { AppSettings, InventoryStatus, RefreshMinutes } from "../../shared/api";
 import { THEME_LABELS, THEME_NAMES, type ThemeName } from "../config/themes";
 import { applyTheme, getStoredTheme, saveTheme } from "../lib/theme";
 
@@ -8,19 +8,60 @@ const THEME_UI: { name: ThemeName; label: string }[] = THEME_NAMES.map((name) =>
   label: THEME_LABELS[name],
 }));
 
+const REFRESH_UI: { value: RefreshMinutes; label: string }[] = [
+  { value: "off", label: "Off" },
+  { value: 5, label: "5 min" },
+  { value: 10, label: "10 min" },
+  { value: 30, label: "30 min" },
+  { value: 60, label: "60 min" },
+];
+
 export default function SettingsView(): React.ReactElement {
   const [theme, setTheme] = useState<ThemeName>(() => getStoredTheme());
   const [inventory, setInventory] = useState<InventoryStatus | undefined>(undefined);
+  const [settings, setSettings] = useState<AppSettings | undefined>(undefined);
   const [importing, setImporting] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [showConsent, setShowConsent] = useState(false);
 
   useEffect(() => {
-    if (window.api) void window.api.getInventoryStatus().then(setInventory);
+    if (!window.api) return;
+    void window.api.getInventoryStatus().then(setInventory);
+    void window.api.getSettings().then(setSettings);
+    return window.api.onInventoryStatus(setInventory);
   }, []);
 
   const pickTheme = (next: ThemeName): void => {
     setTheme(next);
     saveTheme(next);
     applyTheme(next);
+  };
+
+  const patchSettings = async (patch: Partial<AppSettings>): Promise<void> => {
+    if (!window.api) return;
+    setSettings(await window.api.setSettings(patch));
+  };
+
+  const doRefresh = async (): Promise<void> => {
+    if (!window.api) return;
+    setRefreshing(true);
+    const result = await window.api.refreshInventory();
+    if (result.kind === "needs-consent") {
+      // ToS gate (SPEC §4): ask before touching the game process.
+      setShowConsent(true);
+    } else {
+      setInventory(result);
+    }
+    setRefreshing(false);
+  };
+
+  const acceptConsent = async (): Promise<void> => {
+    setShowConsent(false);
+    if (!window.api) return;
+    await patchSettings({ scanConsent: true });
+    setRefreshing(true);
+    setInventory(await window.api.refreshInventory());
+    setRefreshing(false);
   };
 
   return (
@@ -54,29 +95,114 @@ export default function SettingsView(): React.ReactElement {
         <p className="mt-2 text-sm text-muted" data-testid="inventory-status">
           {inventoryStatusLine(inventory)}
         </p>
-        <button
-          type="button"
-          data-testid="inventory-import"
-          disabled={importing || !window.api}
-          onClick={async () => {
-            if (!window.api) return;
-            setImporting(true);
-            const result = await window.api.importInventory();
-            setInventory(result);
-            setImporting(false);
-          }}
-          className="mt-2 rounded-lg border border-accent px-3 py-2 text-sm text-accent hover:bg-bg-raised disabled:opacity-50"
-        >
-          Import inventory file…
-        </button>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button
+            type="button"
+            data-testid="inventory-import"
+            disabled={importing || !window.api}
+            onClick={async () => {
+              if (!window.api) return;
+              setImporting(true);
+              const result = await window.api.importInventory();
+              setInventory(result);
+              setImporting(false);
+            }}
+            className="rounded-lg border border-accent px-3 py-2 text-sm text-accent hover:bg-bg-raised disabled:opacity-50"
+          >
+            Import inventory file…
+          </button>
+          <button
+            type="button"
+            data-testid="inventory-refresh"
+            disabled={refreshing || !window.api}
+            onClick={() => void doRefresh()}
+            className="rounded-lg border border-accent px-3 py-2 text-sm text-accent hover:bg-bg-raised disabled:opacity-50"
+          >
+            Refresh from game
+          </button>
+        </div>
         <p className="mt-2 text-xs text-muted">
           Accepts a saved inventory.json (senpai format) or an AlecaFrame lastData.dat file.
+          “Refresh from game” reads the auth string from a running Warframe process.
         </p>
+
+        {showConsent && (
+          <div
+            className="mt-3 rounded-lg border border-accent bg-bg-base p-3"
+            data-testid="consent-gate"
+          >
+            <p className="text-sm text-primary">
+              Reading game memory may conflict with DE&apos;s End User License Agreement.
+              WFCompletionist only reads the session auth string already present in memory, never
+              writes to the game. Use at your own risk.
+            </p>
+            <div className="mt-2 flex gap-2">
+              <button
+                type="button"
+                data-testid="consent-accept"
+                onClick={() => void acceptConsent()}
+                className="rounded-lg border border-accent bg-accent px-3 py-2 text-sm text-bg-base"
+              >
+                I understand, allow memory scan
+              </button>
+              <button
+                type="button"
+                data-testid="consent-decline"
+                onClick={() => setShowConsent(false)}
+                className="rounded-lg border border-bg-raised px-3 py-2 text-sm text-muted hover:text-primary"
+              >
+                Not now
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
-      <p className="mt-4 max-w-xl text-sm text-muted">
-        Refresh interval and data updates join this page in M3.
-      </p>
+      <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
+        <h2 className="font-display text-sm tracking-wide text-accent">Auto-refresh</h2>
+        <div
+          className="mt-2 flex flex-wrap gap-2"
+          role="radiogroup"
+          aria-label="Auto-refresh interval"
+          data-testid="refresh-interval"
+        >
+          {REFRESH_UI.map((opt) => (
+            <button
+              key={String(opt.value)}
+              role="radio"
+              aria-checked={settings?.refreshMinutes === opt.value}
+              data-testid={`refresh-${opt.value}`}
+              disabled={!window.api}
+              onClick={() => void patchSettings({ refreshMinutes: opt.value })}
+              className={`rounded-lg border px-3 py-2 text-sm ${
+                settings?.refreshMinutes === opt.value
+                  ? "border-accent text-accent"
+                  : "border-bg-raised text-muted hover:text-primary"
+              } disabled:opacity-50`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-muted">
+          Requires consent and a running game. Minimum interval is 5 minutes.
+        </p>
+        {settings && (
+          <p className="mt-2 text-xs text-muted" data-testid="consent-state">
+            Memory scan consent: {settings.scanConsent ? "granted" : "not granted"}
+            {settings.scanConsent && (
+              <button
+                type="button"
+                data-testid="consent-revoke"
+                onClick={() => void patchSettings({ scanConsent: false })}
+                className="ml-2 underline hover:text-primary"
+              >
+                Revoke
+              </button>
+            )}
+          </p>
+        )}
+      </div>
     </section>
   );
 }
@@ -84,6 +210,7 @@ export default function SettingsView(): React.ReactElement {
 function inventoryStatusLine(inv: InventoryStatus | undefined): string {
   if (!inv || inv.kind === "none") return "No inventory loaded.";
   if (inv.kind === "canceled") return "Import canceled.";
-  if (inv.kind === "error") return `Import failed: ${inv.message}`;
-  return `${inv.items} items, imported ${new Date(inv.at).toLocaleString()}`;
+  if (inv.kind === "needs-consent") return "Memory scan needs your consent first (see below).";
+  if (inv.kind === "error") return `Last update failed: ${inv.message}`;
+  return `${inv.items} items, updated ${new Date(inv.at).toLocaleString()}`;
 }

@@ -1,5 +1,5 @@
 import path from "node:path";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const handlers = new Map<string, (args?: unknown) => unknown>();
 const sends: Array<{ channel: string; payload: unknown }> = [];
@@ -60,11 +60,10 @@ vi.mock("node:fs/promises", async (importOriginal) => {
 import { IPC } from "../../shared/ipcChannels";
 import { registerInventoryIpc } from "../../main/inventory/service";
 
-const filePath = (name: string) =>
-  path.join(process.cwd(), "tests", "fixtures", "inventory", name);
+const filePath = (name: string) => path.join(process.cwd(), "tests", "fixtures", "inventory", name);
 
-const call = async (channel: string) =>
-  (await handlers.get(channel)!.call(undefined)) as Record<string, unknown>;
+const call = async (channel: string, arg?: unknown) =>
+  (await handlers.get(channel)!.call(undefined, undefined, arg)) as Record<string, unknown>;
 
 describe("inventory IPC (M3.2)", () => {
   beforeEach(() => {
@@ -120,5 +119,244 @@ describe("inventory IPC (M3.2)", () => {
     const result = await call(IPC.INVENTORY_IMPORT_FILE);
     expect(result).toMatchObject({ kind: "error", message: /not valid JSON/ });
     expect(sends[0]?.payload).toMatchObject({ kind: "error" });
+  });
+});
+
+const AUTHZ_REGIONS = Array.from({ length: 3 }, () =>
+  Buffer.from("?accountId=" + "a".repeat(24) + "&nonce=111\u0000", "latin1"),
+);
+
+function makeScanDeps(opts?: {
+  backend?: {
+    findProcess: (n: string[]) => unknown;
+    regions: (pid: number) => Iterable<Uint8Array>;
+  } | null;
+  fetchText?: string | null;
+  profileText?: string | null;
+}) {
+  const fetchedUrls: string[] = [];
+  let regionsCalls = 0;
+  const backend =
+    opts?.backend === undefined
+      ? {
+          findProcess: () => ({ pid: 4242, name: "Warframe.x64.exe" }),
+          *regions() {
+            regionsCalls++;
+            yield* AUTHZ_REGIONS;
+          },
+        }
+      : opts.backend;
+  const deps = {
+    loadBackend: () => backend,
+    fetchImpl: async (url: string) => {
+      fetchedUrls.push(url);
+      if (opts?.fetchText === null) return { ok: false, status: 401, text: async () => "" };
+      return {
+        ok: true,
+        status: 200,
+        text: async () => opts?.fetchText ?? '{"ItemLevels":[{"ItemTypeSA":"/x","Level":30}]}',
+      };
+    },
+    readProfile: async () => opts?.profileText ?? null,
+  };
+  return { deps, fetchedUrls, regionsCallCount: () => regionsCalls };
+}
+
+describe("inventory refresh via memory scan (M3.3)", () => {
+  beforeEach(() => {
+    handlers.clear();
+    sends.length = 0;
+    state.data = null;
+    state.tmp = undefined;
+    state.throwWeird = false;
+  });
+
+  const register = (deps: unknown) => registerInventoryIpc(deps as never);
+
+  it("refuses without consent", async () => {
+    register(makeScanDeps().deps);
+    expect(await call(IPC.INVENTORY_REFRESH)).toEqual({ kind: "needs-consent" });
+  });
+
+  it("errors when the game is not running", async () => {
+    register(
+      makeScanDeps({
+        backend: { findProcess: () => null, regions: function* () {} },
+      }).deps,
+    );
+    await call(IPC.SETTINGS_SET, { scanConsent: true });
+    const r = await call(IPC.INVENTORY_REFRESH);
+    expect(r).toMatchObject({ kind: "error", message: "Warframe is not running" });
+  });
+
+  it("scans, fetches with the deduped authz and stores the snapshot", async () => {
+    const sd = makeScanDeps();
+    register(sd.deps);
+    await call(IPC.SETTINGS_SET, { scanConsent: true });
+    const r = await call(IPC.INVENTORY_REFRESH);
+    expect(r).toMatchObject({ kind: "imported", items: 1, path: "memory-scan" });
+    expect(sd.fetchedUrls[0]).toContain(`inventory.php?accountId=${"a".repeat(24)}&nonce=111`);
+    // authz is cached for the lifetime of the game process: no second scan
+    await call(IPC.INVENTORY_REFRESH);
+    expect(sd.regionsCallCount()).toBe(1);
+    expect(sd.fetchedUrls).toHaveLength(2);
+  });
+
+  it("no authz in memory -> error, and the cache is dropped on failure", async () => {
+    let regionsYielded = 0;
+    const backend = {
+      findProcess: () => ({ pid: 4242, name: "x" }),
+      *regions() {
+        regionsYielded++;
+        if (regionsYielded === 1) yield* AUTHZ_REGIONS;
+        else yield Buffer.from("nothing", "latin1"); // garbage on the retry
+      },
+    };
+    const sd = makeScanDeps({ backend, fetchText: null });
+    register(sd.deps);
+    await call(IPC.SETTINGS_SET, { scanConsent: true });
+    const r = await call(IPC.INVENTORY_REFRESH); // succeeds scan, fails fetch
+    expect(r).toMatchObject({ kind: "error", message: /HTTP 401/ });
+    const r2 = await call(IPC.INVENTORY_REFRESH); // cache cleared -> rescans -> none
+    expect(r2).toMatchObject({ kind: "error", message: "no auth string found in game memory" });
+  });
+
+  it("unsupported platform -> error", async () => {
+    register(makeScanDeps({ backend: null }).deps);
+    await call(IPC.SETTINGS_SET, { scanConsent: true });
+    expect(await call(IPC.INVENTORY_REFRESH)).toMatchObject({
+      kind: "error",
+      message: /not supported/,
+    });
+  });
+
+  it("uses the builtin profile when the hot-fix file is missing or broken", async () => {
+    const sd = makeScanDeps({ profileText: "{broken" });
+    register(sd.deps);
+    await call(IPC.SETTINGS_SET, { scanConsent: true });
+    expect(await call(IPC.INVENTORY_REFRESH)).toMatchObject({ kind: "imported" });
+  });
+
+  it("non-Error save failure during refresh -> error via String(err)", async () => {
+    register(makeScanDeps().deps);
+    await call(IPC.SETTINGS_SET, { scanConsent: true });
+    state.throwWeird = true;
+    expect(await call(IPC.INVENTORY_REFRESH)).toMatchObject({ kind: "error", message: "boom" });
+  });
+});
+
+describe("settings IPC (M3.3)", () => {
+  beforeEach(() => {
+    handlers.clear();
+    sends.length = 0;
+    state.data = null;
+    state.tmp = undefined;
+    state.throwWeird = false;
+    registerInventoryIpc({
+      loadBackend: () => null,
+      fetchImpl: async () => ({ ok: true, status: 200, text: async () => "{}" }),
+      readProfile: async () => null,
+    });
+  });
+
+  it("defaults when nothing is stored", async () => {
+    expect(await call(IPC.SETTINGS_GET)).toEqual({ scanConsent: false, refreshMinutes: 10 });
+  });
+
+  it("persists updates and survives a fresh registration", async () => {
+    await call(IPC.SETTINGS_SET, { scanConsent: true, refreshMinutes: 30 });
+    handlers.clear();
+    registerInventoryIpc({
+      loadBackend: () => null,
+      fetchImpl: async () => ({ ok: true, status: 200, text: async () => "{}" }),
+      readProfile: async () => null,
+    });
+    expect(await call(IPC.SETTINGS_GET)).toEqual({ scanConsent: true, refreshMinutes: 30 });
+  });
+
+  it("garbage partial updates are ignored / sanitized", async () => {
+    expect(await call(IPC.SETTINGS_SET, "not-an-object")).toMatchObject({
+      scanConsent: false,
+    });
+    expect(await call(IPC.SETTINGS_SET, null)).toMatchObject({ scanConsent: false });
+    expect(await call(IPC.SETTINGS_SET, { scanConsent: "yes" })).toMatchObject({
+      scanConsent: false,
+    });
+  });
+
+  it("stored junk refreshMinutes is sanitized on load (5-min floor policy)", async () => {
+    state.data = JSON.stringify({ scanConsent: true, refreshMinutes: 999 });
+    handlers.clear();
+    registerInventoryIpc({
+      loadBackend: () => null,
+      fetchImpl: async () => ({ ok: true, status: 200, text: async () => "{}" }),
+      readProfile: async () => null,
+    });
+    expect(await call(IPC.SETTINGS_GET)).toMatchObject({ scanConsent: true, refreshMinutes: 10 });
+  });
+
+  it("stored junk scanConsent falls back to false", async () => {
+    state.data = JSON.stringify({ scanConsent: "yes please", refreshMinutes: 5 });
+    handlers.clear();
+    registerInventoryIpc({
+      loadBackend: () => null,
+      fetchImpl: async () => ({ ok: true, status: 200, text: async () => "{}" }),
+      readProfile: async () => null,
+    });
+    expect(await call(IPC.SETTINGS_GET)).toMatchObject({ scanConsent: false, refreshMinutes: 5 });
+  });
+});
+
+describe("auto-refresh timer (M3.3)", () => {
+  beforeEach(() => {
+    handlers.clear();
+    sends.length = 0;
+    state.data = null;
+    state.tmp = undefined;
+    state.throwWeird = false;
+    vi.useFakeTimers();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("refreshes on the picker interval and re-arms after each tick", async () => {
+    const sd = makeScanDeps();
+    registerInventoryIpc(sd.deps);
+    await call(IPC.SETTINGS_SET, { scanConsent: true, refreshMinutes: 5 });
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    expect(sd.fetchedUrls).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    expect(sd.fetchedUrls).toHaveLength(2);
+  });
+
+  it("never arms while consent is off or the interval is off", async () => {
+    const sd = makeScanDeps();
+    registerInventoryIpc(sd.deps);
+    await call(IPC.SETTINGS_SET, { scanConsent: false, refreshMinutes: 5 });
+    await vi.advanceTimersByTimeAsync(60 * 60_000);
+    expect(sd.fetchedUrls).toHaveLength(0);
+    await call(IPC.SETTINGS_SET, { scanConsent: true, refreshMinutes: "off" });
+    await vi.advanceTimersByTimeAsync(60 * 60_000);
+    expect(sd.fetchedUrls).toHaveLength(0);
+  });
+
+  it("changing the interval replaces the pending timer", async () => {
+    const sd = makeScanDeps();
+    registerInventoryIpc(sd.deps);
+    await call(IPC.SETTINGS_SET, { scanConsent: true, refreshMinutes: 5 });
+    await call(IPC.SETTINGS_SET, { scanConsent: true, refreshMinutes: 10 });
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    expect(sd.fetchedUrls).toHaveLength(0); // old 5-min timer was cleared
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    expect(sd.fetchedUrls).toHaveLength(1);
+  });
+
+  it("a failing tick does not kill the schedule", async () => {
+    const sd = makeScanDeps({ fetchText: null }); // every fetch -> HTTP 401
+    registerInventoryIpc(sd.deps);
+    await call(IPC.SETTINGS_SET, { scanConsent: true, refreshMinutes: 5 });
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    expect(sends.at(-1)?.payload).toMatchObject({ kind: "error" });
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    expect(sd.fetchedUrls).toHaveLength(4); // 2 ticks x both hosts still attempted
   });
 });

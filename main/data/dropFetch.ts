@@ -12,7 +12,9 @@ export interface DropDataCache {
 
 export interface DropFetchDeps {
   cachePath: string;
-  fetchImpl: (url: string) => Promise<{ ok: boolean; status?: number; json: () => Promise<unknown> }>;
+  fetchImpl: (
+    url: string,
+  ) => Promise<{ ok: boolean; status?: number; json: () => Promise<unknown> }>;
   readFile: (path: string) => Promise<string | null>;
   writeFile: (path: string, content: string) => Promise<void>;
   now?: () => Date;

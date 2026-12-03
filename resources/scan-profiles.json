@@ -1,0 +1,11 @@
+{
+  "pattern": "3F 61 63 63 6F 75 6E 74 49 64 3D",
+  "accountOffset": 11,
+  "accountLength": 24,
+  "nonceSkip": 7,
+  "acceptCount": 3,
+  "processes": {
+    "win": ["Warframe.x64.exe"],
+    "linux": ["Warframe.x64", "Warframe.x64.ex"]
+  }
+}

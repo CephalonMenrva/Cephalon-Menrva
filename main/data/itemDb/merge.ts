@@ -110,7 +110,9 @@ export function mergeItemDb(input: MergeInput): ItemDbEntry[] {
       continue;
     }
     const siblings = byParent.get(parent) ?? [];
-    const base = siblings.find((s) => s.uniqueName !== e.uniqueName && s.variantType === "VT_NORMAL");
+    const base = siblings.find(
+      (s) => s.uniqueName !== e.uniqueName && s.variantType === "VT_NORMAL",
+    );
     e.baseUniqueName = base ? base.uniqueName : null;
   }
 

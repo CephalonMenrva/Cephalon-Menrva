@@ -3,8 +3,10 @@
 //   node scripts/make-fixtures.mjs
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
-const pepFile = (f) => JSON.parse(readFileSync(`node_modules/warframe-public-export-plus/${f}`, "utf8"));
-const wfcdFile = (f) => JSON.parse(readFileSync(`node_modules/@wfcd/items/data/json/${f}.json`, "utf8"));
+const pepFile = (f) =>
+  JSON.parse(readFileSync(`node_modules/warframe-public-export-plus/${f}`, "utf8"));
+const wfcdFile = (f) =>
+  JSON.parse(readFileSync(`node_modules/@wfcd/items/data/json/${f}.json`, "utf8"));
 const rows = (x) => (Array.isArray(x) ? x : Object.values(x));
 const OUT = "tests/fixtures";
 
@@ -22,7 +24,10 @@ const pepWeapons = {};
 for (const [k, v] of Object.entries(pwn)) {
   if (k.includes("AutoPistol") || k.includes("DexFuris")) pepWeapons[k] = v;
 }
-console.log("VT_VARIANT warframes:", Object.keys(pepWarframes).filter((k) => !k.includes("/Ninja/")));
+console.log(
+  "VT_VARIANT warframes:",
+  Object.keys(pepWarframes).filter((k) => !k.includes("/Ninja/")),
+);
 mkdirSync(`${OUT}/pep`, { recursive: true });
 writeFileSync(`${OUT}/pep/warframes-slice.json`, JSON.stringify(pepWarframes, null, 1));
 writeFileSync(`${OUT}/pep/weapons-slice.json`, JSON.stringify(pepWeapons, null, 1));
@@ -65,4 +70,13 @@ mkdirSync(`${OUT}/drops`, { recursive: true });
 writeFileSync(`${OUT}/drops/all-sample.json`, JSON.stringify(sample, null, 1));
 
 console.log("fixtures written under", OUT);
-console.log("mission sample:", sysKey, "/", nodeName, "| relic:", relicHit.relicName, "| bp:", all.blueprintLocations[0].itemName);
+console.log(
+  "mission sample:",
+  sysKey,
+  "/",
+  nodeName,
+  "| relic:",
+  relicHit.relicName,
+  "| bp:",
+  all.blueprintLocations[0].itemName,
+);

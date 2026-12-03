@@ -20,6 +20,15 @@
       "package.json"
     ],
     "asar": true,
+    "asarUnpack": [
+      "**/node_modules/koffi/**"
+    ],
+    "extraResources": [
+      {
+        "from": "resources/scan-profiles.json",
+        "to": "scan-profiles.json"
+      }
+    ],
     "win": {
       "target": [
         "portable",
@@ -74,6 +83,7 @@
   },
   "dependencies": {
     "@wfcd/items": "^1.1276.52",
+    "koffi": "^3.4.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "warframe-public-export-plus": "^0.6.13"

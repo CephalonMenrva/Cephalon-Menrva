@@ -17,6 +17,7 @@ export const IPC = {
   INVENTORY_STATUS_UPDATED: "inventory:status-updated",
   INVENTORY_SET_SOURCE: "inventory:set-source",
   INVENTORY_IMPORT_FILE: "inventory:import-file",
+  INVENTORY_REFRESH: "inventory:refresh",
   INVENTORY_EXPORT: "inventory:export",
 
   // Databases (implemented in M2)

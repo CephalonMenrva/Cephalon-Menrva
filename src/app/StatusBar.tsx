@@ -10,6 +10,7 @@ interface Props {
 
 function inventoryLabel(inv: InventoryStatus | undefined): string {
   if (!inv || inv.kind === "none" || inv.kind === "canceled") return "not connected";
+  if (inv.kind === "needs-consent") return "scan consent required";
   if (inv.kind === "error") return "import failed";
   return `${inv.items} items`;
 }

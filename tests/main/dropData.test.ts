@@ -108,7 +108,10 @@ const raw: RawDropData = {
   ],
   solarisBountyRewards: [{ rewards: {} }], // present but empty
   deimosRewards: [
-    { bountyLevel: 3, rewards: { A: [{ itemName: "Deimos Maramte", rarity: "Uncommon", chance: 12 }] } },
+    {
+      bountyLevel: 3,
+      rewards: { A: [{ itemName: "Deimos Maramte", rarity: "Uncommon", chance: 12 }] },
+    },
   ],
   transientRewards: [
     {
@@ -133,7 +136,12 @@ describe("flattenDropData — branch fallbacks & skips", () => {
 
   it("mission: skips itemName-less rows, keeps null fallbacks, ignores D rotation", () => {
     const a = byName("Ash Prime Chassis")!;
-    expect(a).toMatchObject({ source: "mission", place: "Apollodorus", rotation: "A", chance: 12.5 });
+    expect(a).toMatchObject({
+      source: "mission",
+      place: "Apollodorus",
+      rotation: "A",
+      chance: 12.5,
+    });
     const b = byName("Ash Chassis")!;
     expect(b).toMatchObject({ rarity: null, chance: null, rotation: "B" });
     expect(byName("ignored rotation D")).toBeUndefined();

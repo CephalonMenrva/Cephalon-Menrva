@@ -74,9 +74,9 @@ describe("normalizeInventory — golden fixture", () => {
   });
 
   it("owned part shows as its own entry", () => {
-    expect(inv.entries.get("/Lotus/Types/Recipes/WarframeRecipes/AshPrimeChassisComponent")).toEqual(
-      { count: 1, level: 0, mastered: false },
-    );
+    expect(
+      inv.entries.get("/Lotus/Types/Recipes/WarframeRecipes/AshPrimeChassisComponent"),
+    ).toEqual({ count: 1, level: 0, mastered: false });
   });
 });
 
@@ -100,7 +100,12 @@ describe("normalizeInventory — defensive inputs", () => {
 
   it("negative or fractional levels clamp/round", () => {
     const inv = normalizeInventory(
-      { ItemLevels: [{ ItemTypeSA: "/x", Level: -5 }, { ItemTypeSA: "/y", Level: 29.7 }] },
+      {
+        ItemLevels: [
+          { ItemTypeSA: "/x", Level: -5 },
+          { ItemTypeSA: "/y", Level: 29.7 },
+        ],
+      },
       { fetchedAt: "2026-12-03T00:00:00Z" },
     );
     expect(inv.entries.get("/x")!.level).toBe(0);
