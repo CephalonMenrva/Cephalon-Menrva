@@ -3,7 +3,12 @@
 All notable changes to Cephalon Menrva are documented here.
 This project follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.3.0] - 2026-12-04
+
+The Cephalon Menrva release: the project's final name, weapon categories
+on a 761-item database, item status rings, detail popups with in-popup
+farm locations, and crafting-ingredient warnings. Release notes:
+`release-notes-v0.3.0.md`.
 
 ### Changed
 
