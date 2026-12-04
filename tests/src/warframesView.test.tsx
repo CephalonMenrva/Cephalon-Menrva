@@ -148,4 +148,20 @@ describe("Warframes view (M4.2)", () => {
     });
     expect(view.container.textContent).toBe("");
   });
+
+  it("status rings color-code cards by stage (setting defaults on)", async () => {
+    render(<WarframesView />);
+    await screen.findByTestId("warframes-/wf/ash");
+    expect(screen.getByTestId("warframes-/wf/ash").className).toContain("ring-success");
+    expect(screen.getByTestId("warframes-/wf/ashprime").className).toContain("ring-warning");
+    expect(screen.getByTestId("warframes-/wf/mag").className).toContain("ring-danger");
+  });
+
+  it("gridRings off in settings removes the rings", async () => {
+    const bridge = installBridge(ENTRIES);
+    bridge.settings = { ...bridge.settings, gridRings: false };
+    render(<WarframesView />);
+    await screen.findByTestId("warframes-/wf/ash");
+    expect(screen.getByTestId("warframes-/wf/ash").className).not.toContain("ring-");
+  });
 });

@@ -27,6 +27,7 @@ function installApi() {
     refreshMinutes: 10,
     relicOverlay: true,
     iconPrefetchAsked: false,
+    gridRings: true,
   };
   refreshQueue = [];
   exportQueue = [];
@@ -136,6 +137,15 @@ describe("SettingsView inventory controls (M3.3)", () => {
     fireEvent.click(toggle);
     await waitFor(() => expect(calls).toContain('set:{"relicOverlay":false}'));
     expect(screen.getByTestId("overlay-toggle").textContent).toBe("Off");
+  });
+
+  it("status rings toggle flips the setting", async () => {
+    render(<SettingsView />);
+    const toggle = await screen.findByTestId("rings-toggle");
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(toggle);
+    await waitFor(() => expect(calls).toContain('set:{"gridRings":false}'));
+    expect(screen.getByTestId("rings-toggle").textContent).toBe("Off");
   });
 });
 

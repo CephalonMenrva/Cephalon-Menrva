@@ -209,7 +209,10 @@ Manual check: follow manualTestPlan.md §7.5 (OV-1 … OV-10). Headless check:
 
 Warframes and Weapons browse as a WFHelper-style tile grid: art icon, stage
 badge, corner stat (owned parts or mastery level), rank bar and hover-pin.
-Clicking a tile opens a centered detail popup (dismiss with Esc, a backdrop
+Each card also carries a colored **status ring** — green = mastered, yellow =
+blueprint or parts owned but not finished, red = blueprint still missing —
+toggleable in Settings → Item status rings (on by default). Clicking a tile
+opens a centered detail popup (dismiss with Esc, a backdrop
 click, or Close); each part and single-blueprint items get an ⓘ button that
 expands the top farm locations for that target right inside the popup. The
 grid is windowed —
@@ -234,7 +237,7 @@ public export):
   Dashboard offering the download; “Later” never asks again.
 - `WFC_ICON_BASE` overrides the CDN base URL (dev/testing escape hatch).
 
-Manual check: manualTestPlan.md §3.2 (GR-1 … GR-12). Headless: E2E boots
+Manual check: manualTestPlan.md §3.2 (GR-1 … GR-16). Headless: E2E boots
 with `WFC_ICON_BASE` pointed at a dead port and asserts the letter-tile
 fallback, grid container, chip counts and the detail popup.
 

@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import ItemCard, { cardCornerText } from "../../src/app/ItemCard";
+import ItemCard, { cardCornerText, stageRingClass } from "../../src/app/ItemCard";
 import type { ChecklistEntry } from "../../shared/api";
 import { ENTRIES } from "./completionFixtures";
 import { afterEach } from "vitest";
@@ -22,6 +22,15 @@ describe("cardCornerText", () => {
     expect(cardCornerText(byName("Skana"))).toBe("7");
     expect(cardCornerText(byName("Ash"))).toBeNull();
     expect(cardCornerText(byName("Mag"))).toBeNull();
+  });
+});
+
+describe("stageRingClass (status rings setting)", () => {
+  it("green mastered, yellow partial+built, red missing", () => {
+    expect(stageRingClass("mastered")).toBe("ring-2 ring-success");
+    expect(stageRingClass("partial")).toBe("ring-2 ring-warning");
+    expect(stageRingClass("built")).toBe("ring-2 ring-warning");
+    expect(stageRingClass("missing")).toBe("ring-2 ring-danger");
   });
 });
 
@@ -146,5 +155,42 @@ describe("ItemCard", () => {
     expect(screen.getByTestId("pin-/wf/ashprime").getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByTestId("pin-/wf/ashprime").textContent).toBe("★");
     expect(screen.getByTestId("warframes-/wf/ashprime").className).toContain("border-accent");
+  });
+
+  it("showRings draws the stage ring around the card; no ring when off (default)", () => {
+    const { unmount } = render(
+      <ItemCard
+        entry={byName("Ash")}
+        testPrefix="warframes"
+        selected={false}
+        showRings
+        onSelect={noop}
+        onPin={noop}
+      />,
+    );
+    expect(screen.getByTestId("warframes-/wf/ash").className).toContain("ring-2 ring-success");
+    unmount();
+    render(
+      <ItemCard
+        entry={byName("Mag")}
+        testPrefix="warframes"
+        selected={false}
+        showRings
+        onSelect={noop}
+        onPin={noop}
+      />,
+    );
+    expect(screen.getByTestId("warframes-/wf/mag").className).toContain("ring-2 ring-danger");
+    unmount();
+    render(
+      <ItemCard
+        entry={byName("Ash")}
+        testPrefix="warframes"
+        selected={false}
+        onSelect={noop}
+        onPin={noop}
+      />,
+    );
+    expect(screen.getByTestId("warframes-/wf/ash").className).not.toContain("ring-");
   });
 });

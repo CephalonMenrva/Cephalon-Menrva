@@ -103,6 +103,8 @@ Load test data first: Settings → Inventory → **Import inventory file…** �
 | GR-12 | Card corner stat                                                     | Multi-part partials show `owned/total` parts; built-but-unmastered show the level; mastered shows a full rank bar                                                                                     |        |
 | GR-13 | Popup ⓘ buttons (item + each unowned part)                           | Clicking ⓘ expands a “Where to farm — <name>” list (place, rotation, chance, relic); clicking ⓘ again collapses it; parts already owned have no ⓘ                                                     |        |
 | GR-14 | Relic popup ⓘ                                                        | Expands the missions that relic drops (rotation + chance); a vaulted table shows “Not currently dropping from any mission — this relic is vaulted.”                                                   |        |
+| GR-15 | Glance at the Warframes/Weapons grid (rings on by default)           | Every card has a colored ring: green = mastered, yellow = blueprint/parts owned but not finished, red = blueprint missing; matches the stage badge on the card                                        |        |
+| GR-16 | Settings → Item status rings → **Off**, revisit the grids, restart   | Rings disappear everywhere; setting survives a restart; **On** brings them back                                                                                                                       |        |
 
 ## 4. Dashboard
 

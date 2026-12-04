@@ -7,6 +7,11 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Item status rings**: every Warframe/Weapon card is outlined with a
+  colored ring showing where you are on it — **green** = mastered,
+  **yellow** = blueprint or parts owned but not finished, **red** =
+  blueprint still missing. Toggleable in Settings → Item status rings
+  (on by default, persisted in `settings.json`).
 - **Grids fill the window (ultrawide-friendly)**: the Warframes / Weapons /
   Relics grids no longer stop at a fixed 560px band — the grid viewport is
   measured with a ResizeObserver and stretches to the full window height, so

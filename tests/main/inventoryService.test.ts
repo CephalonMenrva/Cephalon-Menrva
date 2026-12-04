@@ -355,6 +355,7 @@ describe("settings IPC (M3.3)", () => {
       refreshMinutes: 10,
       relicOverlay: true,
       iconPrefetchAsked: false,
+      gridRings: true,
     });
   });
 
@@ -364,6 +365,7 @@ describe("settings IPC (M3.3)", () => {
       refreshMinutes: 30,
       relicOverlay: false,
       iconPrefetchAsked: true,
+      gridRings: false,
     });
     handlers.clear();
     registerInventoryIpc({
@@ -377,6 +379,7 @@ describe("settings IPC (M3.3)", () => {
       refreshMinutes: 30,
       relicOverlay: false,
       iconPrefetchAsked: true,
+      gridRings: false,
     });
   });
 
@@ -394,6 +397,9 @@ describe("settings IPC (M3.3)", () => {
     expect(await call(IPC.SETTINGS_SET, { iconPrefetchAsked: "yes" })).toMatchObject({
       iconPrefetchAsked: false, // junk ignored: keeps current value
     });
+    expect(await call(IPC.SETTINGS_SET, { gridRings: "yes" })).toMatchObject({
+      gridRings: true, // junk ignored: keeps current value
+    });
   });
 
   it("stored junk relicOverlay/iconPrefetchAsked fall back to the default", async () => {
@@ -402,6 +408,7 @@ describe("settings IPC (M3.3)", () => {
       refreshMinutes: 5,
       relicOverlay: "yes",
       iconPrefetchAsked: 7,
+      gridRings: "nope",
     });
     handlers.clear();
     registerInventoryIpc({
@@ -413,6 +420,7 @@ describe("settings IPC (M3.3)", () => {
     expect(await call(IPC.SETTINGS_GET)).toMatchObject({
       relicOverlay: true,
       iconPrefetchAsked: false,
+      gridRings: true,
     });
   });
 

@@ -21,10 +21,21 @@ export function cardCornerText(entry: ChecklistEntry): string | null {
   return null;
 }
 
+/** Optional stage color-coding ring (Settings -> "Item status rings"):
+ * green = mastered, yellow = blueprint/parts owned but not finished,
+ * red = blueprint still missing. */
+export function stageRingClass(stage: ChecklistEntry["stage"]): string {
+  if (stage === "mastered") return "ring-2 ring-success";
+  if (stage === "missing") return "ring-2 ring-danger";
+  return "ring-2 ring-warning"; // partial | built
+}
+
 interface ItemCardProps {
   entry: ChecklistEntry;
   testPrefix: string;
   selected: boolean;
+  /** Stage color ring around the card (AppSettings.gridRings). */
+  showRings?: boolean;
   onSelect(): void;
   onPin(): void;
 }
@@ -33,6 +44,7 @@ export default function ItemCard({
   entry,
   testPrefix,
   selected,
+  showRings,
   onSelect,
   onPin,
 }: ItemCardProps): React.ReactElement {
@@ -52,7 +64,7 @@ export default function ItemCard({
       data-stage={entry.stage}
       className={`relative flex h-full flex-col overflow-hidden rounded-lg border ${border} ${
         entry.stage === "missing" ? "opacity-60" : ""
-      }`}
+      } ${showRings ? stageRingClass(entry.stage) : ""}`}
     >
       <button
         type="button"

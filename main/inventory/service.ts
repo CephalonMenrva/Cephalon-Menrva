@@ -129,6 +129,8 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
             typeof merged.iconPrefetchAsked === "boolean"
               ? merged.iconPrefetchAsked
               : DEFAULT_SETTINGS.iconPrefetchAsked,
+          gridRings:
+            typeof merged.gridRings === "boolean" ? merged.gridRings : DEFAULT_SETTINGS.gridRings,
         };
       })();
     }
@@ -346,6 +348,7 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
         typeof patch.iconPrefetchAsked === "boolean"
           ? patch.iconPrefetchAsked
           : settings.iconPrefetchAsked,
+      gridRings: typeof patch.gridRings === "boolean" ? patch.gridRings : settings.gridRings,
     };
     await saveJsonAtomic(pdeps, settingsPath(), settings);
     armAutoRefresh();

@@ -292,6 +292,30 @@ export default function SettingsView(): React.ReactElement {
         </button>
       </div>
       <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
+        <h2 className="font-display text-sm tracking-wide text-accent">Item status rings</h2>
+        <p className="mt-2 text-sm text-muted">
+          Draws a colored ring around every Warframe/Weapon card:{" "}
+          <span className="text-success">green = mastered</span>,{" "}
+          <span className="text-warning">yellow = blueprint or parts owned but not finished</span>,{" "}
+          <span className="text-danger">red = blueprint still missing</span>.
+        </p>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={settings?.gridRings ?? false}
+          data-testid="rings-toggle"
+          disabled={!window.api || !settings}
+          onClick={() => void patchSettings({ gridRings: !(settings?.gridRings ?? false) })}
+          className={`mt-2 rounded-lg border px-3 py-2 text-sm ${
+            settings?.gridRings
+              ? "border-accent text-accent"
+              : "border-bg-raised text-muted hover:text-primary"
+          } disabled:opacity-50`}
+        >
+          {settings?.gridRings ? "On" : "Off"}
+        </button>
+      </div>
+      <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
         <h2 className="font-display text-sm tracking-wide text-accent">Item icons</h2>
         <p className="mt-2 text-sm text-muted">
           Item tiles show Warframe art from browse.wf (DE game assets). Icons download on demand and

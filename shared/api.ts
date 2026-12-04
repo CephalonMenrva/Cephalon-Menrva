@@ -43,6 +43,8 @@ export interface AppSettings {
   relicOverlay: boolean;
   /** M6.5d: first-run "download all icons?" prompt has been answered. */
   iconPrefetchAsked: boolean;
+  /** Colour-coded status rings on item cards (green/yellow/red by stage). */
+  gridRings: boolean;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -50,6 +52,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   refreshMinutes: 10,
   relicOverlay: true,
   iconPrefetchAsked: false,
+  gridRings: true,
 };
 
 /** M6.5d: progress push while "download all icons" runs. */

@@ -3,7 +3,7 @@
 // centered detail modal with per-part farm info buttons.
 
 import { useMemo, useState } from "react";
-import type { ChecklistEntry } from "../../shared/api";
+import { DEFAULT_SETTINGS, type ChecklistEntry } from "../../shared/api";
 import ItemCard from "../app/ItemCard";
 import ChecklistToolbar from "../app/ChecklistToolbar";
 import ItemDetail from "../app/ItemDetail";
@@ -16,9 +16,12 @@ import {
   type StageFilter,
 } from "../app/checklistFilters";
 import { useCompletion } from "../app/useCompletion";
+import { useSettings } from "../app/useSettings";
 
 export default function WeaponsView(): React.ReactElement {
   const { loading, summary, entries, togglePin, toggleExclude } = useCompletion();
+  const settings = useSettings();
+  const showRings = settings?.gridRings ?? DEFAULT_SETTINGS.gridRings;
   const [query, setQuery] = useState("");
   const [stage, setStage] = useState<StageFilter>("all");
   const [selected, setSelected] = useState<string | null>(null);
@@ -63,6 +66,7 @@ export default function WeaponsView(): React.ReactElement {
                 entry={e}
                 testPrefix="weapons"
                 selected={e.uniqueName === selected}
+                showRings={showRings}
                 onSelect={() => setSelected(e.uniqueName)}
                 onPin={() => void togglePin(e.uniqueName)}
               />
