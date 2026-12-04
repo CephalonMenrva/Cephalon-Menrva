@@ -7,6 +7,7 @@ import { registerCompletionIpc } from "./completion/service";
 import { registerRelicIpc } from "./relics/service";
 import { makeOverlayWindow, registerOverlay } from "./overlay/service";
 import { registerIconScheme, registerIconService } from "./icons/service";
+import { registerUpdateIpc } from "./update/service";
 import { IPC } from "../shared/ipcChannels";
 
 const DEV_SERVER_URL = process.env.VITE_DEV_SERVER_URL;
@@ -88,6 +89,7 @@ app.whenReady().then(async () => {
   registerIpcHandlers();
   const data = registerDataService();
   registerIconService(data); // protocol.handle + IPC (scheme registered above)
+  registerUpdateIpc(); // auto-update (packaged builds only; SPEC M6.4)
   const overlay = registerOverlay({ createWindow: makeOverlayWindow });
   const inventory = registerInventoryIpc({
     onPickerOpen: (tier) => overlay.onOpen(tier),

@@ -45,7 +45,7 @@ const api: WfcApi = {
   },
   checkForUpdates: () => ipcRenderer.invoke(IPC.UPDATE_CHECK),
   downloadUpdate: () => ipcRenderer.invoke(IPC.UPDATE_DOWNLOAD),
-  installUpdate: () => void ipcRenderer.send(IPC.UPDATE_INSTALL),
+  installUpdate: () => void ipcRenderer.invoke(IPC.UPDATE_INSTALL),
   getUpdateStatus: () => ipcRenderer.invoke(IPC.UPDATE_GET_STATUS),
   onUpdateStatus: (cb) => {
     const listener = (_e: Electron.IpcRendererEvent, s: unknown) =>
