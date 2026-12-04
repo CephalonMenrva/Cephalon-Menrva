@@ -26,7 +26,7 @@ export interface ChecklistEntry {
   buildPrice: number | null;
   pinned: boolean;
   parts: ChecklistPart[];
-  /** WFM icon slug from the item DB (e.g. "AcceltraPrime.png"), UI plan M6.5. */
+  /** DE asset path from the item DB ("/Lotus/Interface/…png"), UI plan M6.5. */
   icon: string | null;
 }
 

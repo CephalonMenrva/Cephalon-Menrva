@@ -61,7 +61,9 @@ export default function ItemCard({
         className="flex flex-1 flex-col text-left"
       >
         <div className="relative flex h-24 items-center justify-center border-b border-bg-raised bg-bg-deep p-2">
-          {entry.icon !== null && !imgFailed ? (
+          {/* Truthy check: entries may omit `icon` entirely (fixtures) as well as
+              carry an explicit null (DB items PEP has no art for). */}
+          {entry.icon && !imgFailed ? (
             <img
               src={iconImgUrl(entry.icon)}
               alt=""

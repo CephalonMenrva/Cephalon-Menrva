@@ -294,8 +294,9 @@ export default function SettingsView(): React.ReactElement {
       <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
         <h2 className="font-display text-sm tracking-wide text-accent">Item icons</h2>
         <p className="mt-2 text-sm text-muted">
-          Item tiles show art from warframe.market. Icons download on demand and are cached on this
-          PC; “Download all” fetches the full set once so browsing works offline afterwards.
+          Item tiles show Warframe art from browse.wf (DE game assets). Icons download on demand and
+          are cached on this PC; “Download all” fetches the full set once so browsing works offline
+          afterwards.
         </p>
         <div className="mt-2 flex flex-wrap gap-2">
           <button

@@ -127,6 +127,22 @@ describe("mergeItemDb — filters & fallbacks", () => {
     expect(out[0].tradable).toBe(false);
   });
 
+  it("PEP DE asset paths become entry icons; entries without one stay null", () => {
+    const out = mergeItemDb({
+      wfcd: {
+        warframe: [
+          { uniqueName: "/a", name: "A", masterable: true },
+          { uniqueName: "/b", name: "B", masterable: true },
+        ],
+      },
+      pep: { "/a": { icon: "/Lotus/Interface/Icons/StoreIcons/Warframes/A.png" } },
+    });
+    expect(out.find((e) => e.uniqueName === "/a")?.icon).toBe(
+      "/Lotus/Interface/Icons/StoreIcons/Warframes/A.png",
+    );
+    expect(out.find((e) => e.uniqueName === "/b")?.icon).toBeNull();
+  });
+
   it("variant without a parentName keeps baseUniqueName null", () => {
     const out = mergeItemDb({
       wfcd: { warframe: [{ uniqueName: "/v", name: "V", masterable: true }] },
@@ -160,18 +176,17 @@ describe("mergeItemDb — filters & fallbacks", () => {
             type: "Rifle",
             tradable: true,
             buildPrice: 15000,
-            imageName: "y.png",
             components: [{ uniqueName: "/r/YResource" }, { uniqueName: "/r/YBarrelComponent" }],
           },
         ],
       },
-      pep: {},
+      pep: { "/y": { icon: "/Lotus/Interface/Icons/y.png" } },
     });
     expect(out[0]).toMatchObject({
       type: "Rifle",
       tradable: true,
       buildPrice: 15000,
-      icon: "y.png",
+      icon: "/Lotus/Interface/Icons/y.png",
       parts: [{ uniqueName: "/r/YBarrelComponent", name: "Y Barrel" }],
     });
   });

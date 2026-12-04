@@ -14,7 +14,6 @@ export interface WfcdRow {
   isPrime?: boolean;
   tradable?: boolean;
   buildPrice?: number;
-  imageName?: string;
   components?: Array<{ uniqueName?: string; itemCount?: number }>;
 }
 
@@ -22,6 +21,8 @@ export interface PepRow {
   name?: string; // i18n key — unused; kept for shape fidelity
   parentName?: string;
   variantType?: string;
+  /** DE asset path ("/Lotus/Interface/Icons/…png"); served by browse.wf. */
+  icon?: string;
 }
 
 export interface MergeInput {
@@ -84,7 +85,9 @@ export function mergeItemDb(input: MergeInput): ItemDbEntry[] {
         parts: collectParts(row),
         tradable: row.tradable === true,
         buildPrice: typeof row.buildPrice === "number" ? row.buildPrice : null,
-        icon: row.imageName ?? null,
+        // PEP's DE asset path; the legacy WFCD imageName slugs no longer
+        // resolve on any CDN, so they are not a fallback.
+        icon: pepRow?.icon ?? null,
       });
     }
   }

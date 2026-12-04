@@ -7,6 +7,13 @@ download-all on first launch (§3.3); M6.5 runs **before** M6.4 (§7).
 `wfc-icon://` cache, prefetch + Settings UI, first-run prompt, docs and E2E
 grid assertions in place.
 
+**Amendment (2026-12-04)** — shipped icon fetch was broken: warframe.market
+retired the flat `imageName` slugs this plan assumed (§3.2), so all downloads
+404'd. The item DB now stores each item's DE asset path from PEP's `icon`
+field, and `main/icons/*` fetches it from `https://browse.wf<asset path>`;
+cache filenames are the flattened path. `WFC_ICON_BASE` and the rest of the
+plan are unchanged.
+
 ## 1. The problem
 
 `v1.png` (our v1): Warframes/Weapons render as **vertical rows** — name, stage badge,

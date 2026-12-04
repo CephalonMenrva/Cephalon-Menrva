@@ -39,7 +39,7 @@ export default function DashboardView(): React.ReactElement {
         >
           <p className="text-sm text-primary">
             Item tiles can show artwork for every warframe and weapon. Download the icon set once
-            (~40 MB) and browsing works offline; icons also load on demand.
+            (~85 MB) and browsing works offline; icons also load on demand.
           </p>
           <div className="mt-2 flex gap-2">
             <button

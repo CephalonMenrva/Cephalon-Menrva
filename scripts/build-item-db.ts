@@ -47,7 +47,9 @@ async function main(): Promise<void> {
         .map(([k, v]) => `${k}=${v}`)
         .join(", ")}, ` +
       `${primes} prime, ${multiPart} multi-part) from ` +
-      `PEP ${db.sources.pep} + @wfcd/items ${db.sources.wfcdItems}`,
+      `PEP ${db.sources.pep} + @wfcd/items ${db.sources.wfcdItems}; ` +
+      `${db.entries.filter((e) => e.icon !== null).length}/${db.entries.length} ` +
+      `icons from PEP`,
   );
   console.log(`drop-rows.json: ${rows.length} rows (${fromCache ? "cached" : "fetched"})`);
   const withVariants = relicDb.tables.filter((t) => t.variants.length > 0).length;

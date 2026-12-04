@@ -3,6 +3,19 @@
 All notable changes to WFCompletionist are documented here.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- **Icon downloads (all 694 failed in 0.2.0)**: warframe.market retired
+  the flat asset slugs (`Ash.png`) that the bundled item DB carried, so
+  every icon fetch 404'd. Icon art now comes from **browse.wf** using each
+  item's DE asset path straight from PEP (`ExportWarframes`/`ExportWeapons`
+  `icon` field) — no join needed and 698/704 entries have art; the other 6
+  keep the letter-tile fallback. Cache filenames are the flattened asset
+  path (DE reuses basenames across folders, e.g. melee vs secondary
+  `Amphis.png`). `db:build` no longer calls the WFM API at all.
+
 ## [0.2.0] - 2026-12-03
 
 The V2 feature release: relic tracking, relic-picker overlay, login

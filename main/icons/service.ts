@@ -44,7 +44,10 @@ export async function iconProtocolResponse(
   const result = await resolve(slug);
   if (result.kind !== "ok") return new Response("icon not available", { status: 404 });
   return new Response(Buffer.from(result.data), {
-    headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" },
+    headers: {
+      "content-type": "image/png",
+      "cache-control": "public, max-age=86400",
+    },
   });
 }
 

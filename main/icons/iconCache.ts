@@ -1,15 +1,16 @@
 // Item-icon cache (UI plan M6.5d). Pure logic: slug validation, source URL,
 // cache-then-fetch resolution. Electron protocol/IPC glue lives in
-// service.ts (v8-ignored). WFM slugs come from item-db `icon` fields.
+// service.ts (v8-ignored). Slugs are DE asset paths from item-db `icon`
+// fields ("/Lotus/Interface/…png"), served by browse.wf.
 
-export const ICON_BASE_DEFAULT = "https://warframe.market/static/assets/";
+export const ICON_BASE_DEFAULT = "https://browse.wf";
 
 /** Custom protocol the renderer loads icons through (registered in service.ts). */
 export const ICON_SCHEME = "wfc-icon";
 
 /** <img> src for a cached/fetched icon; path form preserves slug case. */
 export function iconImgUrl(slug: string): string {
-  return `${ICON_SCHEME}://static/${slug}`;
+  return `${ICON_SCHEME}://static/${encodeIconPath(slug.replace(/^\//, ""))}`;
 }
 
 /** Inverse of iconImgUrl: protocol request URL -> slug (null if malformed). */
@@ -21,24 +22,39 @@ export function parseIconUrl(url: string): string | null {
     return null;
   }
   if (u.protocol !== `${ICON_SCHEME}:` || u.hostname !== "static") return null;
-  const p = u.pathname.startsWith("/") ? u.pathname.slice(1) : u.pathname;
-  if (p === "") return null; // wfc-icon://static with no slug
+  const p = u.pathname;
+  if (p === "" || p === "/") return null; // wfc-icon://static with no slug
   try {
+    // Authority form guarantees "" or a "/"-prefixed path; the leading slash
+    // is part of the slug and required by iconFileName.
     return decodeURIComponent(p);
   } catch {
     return null;
   }
 }
 
-/** WFM icon slugs are flat PNG filenames; anything else is rejected so the
- * slug can never escape the cache directory. */
+/**
+ * DE asset slugs are multi-segment paths ("/Lotus/Interface/…/Ash.png").
+ * Every segment must be a safe filename so the slug can never escape the
+ * cache directory; basenames collide across folders (melee vs secondary
+ * "Amphis.png"), so the flattened full path is the cache filename.
+ */
 export function iconFileName(slug: string): string | null {
-  if (slug.includes("..")) return null;
-  return /^[\w.-]{1,96}\.png$/.test(slug) ? slug : null;
+  if (!slug.startsWith("/") || slug.includes("..")) return null;
+  const segs = slug.slice(1).split("/");
+  if (segs.length > 10) return null;
+  for (const s of segs) if (!/^[\w.-]{1,96}$/.test(s)) return null;
+  if (!/\.png$/.test(segs[segs.length - 1])) return null;
+  const file = segs.join("_");
+  return file.length <= 200 ? file : null;
+}
+
+function encodeIconPath(slug: string): string {
+  return slug.split("/").map(encodeURIComponent).join("/");
 }
 
 export function iconSourceUrl(slug: string, base: string = ICON_BASE_DEFAULT): string {
-  return base + encodeURIComponent(slug);
+  return base.replace(/\/+$/, "") + encodeIconPath(slug);
 }
 
 /** Recently-failed slugs: don't re-hammer a blocked CDN while browsing. */
