@@ -42,6 +42,14 @@ This project follows [Semantic Versioning](https://semver.org/).
   env override for the CDN base. Unit-tested cache/prefetch logic,
   component tests, and E2E grid assertions (deterministic offline via
   letter-tile fallback).
+- **Auto-update (M6.4)**: installed builds (NSIS setup + AppImage) check
+  GitHub Releases ~8 s after boot; Settings → Updates shows the state
+  with manual check, download (progress line) and _Restart to update_ —
+  never silent (`autoDownload=false`). Update state folds through a pure,
+  fully unit-tested state machine; electron-updater sits behind an
+  injectable `UpdaterLike`. Unsigned builds by policy (hashes verified
+  from `latest.yml`, no Authenticode); dev runs report "packaged builds
+  only" gracefully. Version bumped to 0.2.0.
 
 ## [0.1.0] - 2026-12-03
 

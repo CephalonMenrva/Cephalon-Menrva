@@ -1,6 +1,6 @@
 {
   "name": "wfcompletionist",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Track 100% completion of Warframes and weapons, with best farm locations per item.",
   "main": "dist/electron/main/main.js",
   "private": true,
@@ -12,6 +12,11 @@
   "build": {
     "appId": "com.wfcompletionist.app",
     "productName": "WFCompletionist",
+    "publish": {
+      "provider": "github",
+      "owner": "wfcompletionist",
+      "repo": "wfcompletionist"
+    },
     "directories": {
       "output": "release"
     },

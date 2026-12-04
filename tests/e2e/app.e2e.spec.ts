@@ -66,6 +66,14 @@ test("boot -> seeded inventory -> dashboard, warframes, settings", async () => {
     await expect(page.getByTestId("data-status")).toContainText("704 items");
     await expect(page.getByTestId("data-status")).toContainText("Relic tables:");
     await expect(page.getByTestId("data-status")).toContainText("App v");
+
+    // Updates section (M6.4): dev/E2E builds report the graceful
+    // "packaged builds only" path instead of touching the network.
+    await expect(page.getByTestId("update-status")).toContainText("automatically");
+    await page.getByTestId("update-check").click();
+    await expect(page.getByTestId("update-status")).toContainText(
+      "only available in packaged builds",
+    );
   } finally {
     await app.close();
     rmSync(userData, { recursive: true, force: true });

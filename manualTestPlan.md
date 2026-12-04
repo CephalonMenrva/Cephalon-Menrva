@@ -213,6 +213,23 @@ Load test data first: Settings → Inventory → **Import inventory file…** �
 | PKG-6 | On Linux with game running under Proton: run the AppImage with `--appimage-extract-and-run` and try SCAN-1 | If ptrace is blocked, README fix applies: `sudo sysctl kernel.yama.ptrace_scope=0` → scan works                      |        |
 | PKG-7 | Packaged app full smoke: import fixture → Dashboard %, browse 200 rows, switch 2 themes, quit              | All snappy; no dev tools required; memory doesn't balloon after long listing scrolls                                 |        |
 
+### 9.1 Auto-update (M6.4)
+
+Needs a packaged build. To test the happy path, point `build.publish` in
+`package.json` at a throwaway GitHub repo with a release whose version is
+higher than the installed one.
+
+| ID   | Step                                                            | Expected                                                                                                   | Result |
+| ---- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------ |
+| UP-1 | Start a packaged build with no newer release                    | ~8 s after boot nothing visibly changes; Settings → Updates reads "You are on the latest version (x.y.z)." |        |
+| UP-2 | Settings → Updates → "Check for updates" (newer release exists) | Status line shows "Update available: x.y.z" and a **Download update** button appears.                      |        |
+| UP-3 | Click "Download update"                                         | Line switches to "Downloading x.y.z… N%" and counts up; nothing ever downloads silently on its own.        |        |
+| UP-4 | Download finishes                                               | Line shows "x.y.z downloaded — restart to apply." and **Restart to update** appears.                       |        |
+| UP-5 | Click "Restart to update"                                       | App quits, the installer runs, and after setup the app opens on the new version (Settings bottom line).    |        |
+| UP-6 | No network at check time                                        | "Update check failed: …" line; the app itself keeps working normally; a later manual check can succeed.    |        |
+| UP-7 | Portable `.exe` → Settings → Updates → Check                    | Error line (portable builds carry no update metadata) — no crash.                                          |        |
+| UP-8 | `npm run dev` → Settings → Updates → Check                      | "Update check failed: Auto-update is only available in packaged builds." — no network traffic.             |        |
+
 ## 10. Polish / feel checks (report as observations)
 
 - Search inputs don't cause visible jank on the weapons list while typing.
