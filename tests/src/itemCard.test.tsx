@@ -39,7 +39,7 @@ describe("ItemCard", () => {
     const img = screen
       .getByTestId("select-/wf/ash")
       .querySelector("img") as HTMLImageElement | null;
-    expect(img?.src).toBe("wfc-icon://Ash.png");
+    expect(img?.getAttribute("src")).toBe("wfc-icon://static/Ash.png");
     expect(screen.getByTestId("warframes-/wf/ash")).toBeTruthy();
     expect(screen.getByTestId("pin-/wf/ash")).toBeTruthy();
   });

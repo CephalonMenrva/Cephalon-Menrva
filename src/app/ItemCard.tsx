@@ -4,6 +4,7 @@
 
 import { useState } from "react";
 import type { ChecklistEntry } from "../../shared/api";
+import { iconImgUrl } from "../../main/icons/iconCache";
 import { ownedPartCount } from "./checklistFilters";
 import { PartsText, StageBadge } from "./StageBadge";
 
@@ -62,7 +63,7 @@ export default function ItemCard({
         <div className="relative flex h-24 items-center justify-center border-b border-bg-raised bg-bg-deep p-2">
           {entry.icon !== null && !imgFailed ? (
             <img
-              src={`wfc-icon://${entry.icon}`}
+              src={iconImgUrl(entry.icon)}
               alt=""
               loading="lazy"
               onError={() => setImgFailed(true)}

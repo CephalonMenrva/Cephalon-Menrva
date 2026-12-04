@@ -125,6 +125,10 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
             typeof merged.relicOverlay === "boolean"
               ? merged.relicOverlay
               : DEFAULT_SETTINGS.relicOverlay,
+          iconPrefetchAsked:
+            typeof merged.iconPrefetchAsked === "boolean"
+              ? merged.iconPrefetchAsked
+              : DEFAULT_SETTINGS.iconPrefetchAsked,
         };
       })();
     }
@@ -338,6 +342,10 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
       refreshMinutes: sanitizeRefreshMinutes(patch.refreshMinutes ?? settings.refreshMinutes),
       relicOverlay:
         typeof patch.relicOverlay === "boolean" ? patch.relicOverlay : settings.relicOverlay,
+      iconPrefetchAsked:
+        typeof patch.iconPrefetchAsked === "boolean"
+          ? patch.iconPrefetchAsked
+          : settings.iconPrefetchAsked,
     };
     await saveJsonAtomic(pdeps, settingsPath(), settings);
     armAutoRefresh();

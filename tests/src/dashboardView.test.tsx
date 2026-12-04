@@ -1,7 +1,8 @@
 /** @vitest-environment jsdom */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import DashboardView from "../../src/views/DashboardView";
+import { DEFAULT_SETTINGS } from "../../shared/api";
 import { ENTRIES, installBridge } from "./completionFixtures";
 
 afterEach(cleanup);
@@ -46,5 +47,33 @@ describe("Dashboard (M4.5)", () => {
     Object.defineProperty(window, "api", { value: undefined, configurable: true });
     render(<DashboardView />);
     expect(await screen.findByText("No completion data — bridge unavailable.")).toBeTruthy();
+  });
+
+  it("icon prompt: download marks asked and prefetches", async () => {
+    const bridge = installBridge(ENTRIES);
+    render(<DashboardView />);
+    await screen.findByTestId("icon-prompt");
+    fireEvent.click(screen.getByTestId("icon-prompt-download"));
+    await waitFor(() => expect(screen.queryByTestId("icon-prompt")).toBeNull());
+    expect(bridge.settings.iconPrefetchAsked).toBe(true);
+    expect(bridge.calls).toContain("icons-prefetch");
+  });
+
+  it("icon prompt: Later dismisses without prefetch", async () => {
+    const bridge = installBridge(ENTRIES);
+    render(<DashboardView />);
+    await screen.findByTestId("icon-prompt");
+    fireEvent.click(screen.getByTestId("icon-prompt-later"));
+    await waitFor(() => expect(screen.queryByTestId("icon-prompt")).toBeNull());
+    expect(bridge.settings.iconPrefetchAsked).toBe(true);
+    expect(bridge.calls).not.toContain("icons-prefetch");
+  });
+
+  it("icon prompt hidden once answered", async () => {
+    const bridge = installBridge(ENTRIES);
+    bridge.settings = { ...DEFAULT_SETTINGS, iconPrefetchAsked: true };
+    render(<DashboardView />);
+    await screen.findByTestId("dashboard-percent");
+    expect(screen.queryByTestId("icon-prompt")).toBeNull();
   });
 });

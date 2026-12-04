@@ -35,6 +35,14 @@ const api: WfcApi = {
     ipcRenderer.on(IPC.OVERLAY_EVENT, listener);
     return () => ipcRenderer.removeListener(IPC.OVERLAY_EVENT, listener);
   },
+  prefetchIcons: () => ipcRenderer.invoke(IPC.ICONS_PREFETCH),
+  clearIconCache: () => ipcRenderer.invoke(IPC.ICONS_CLEAR_CACHE),
+  onIconPrefetchProgress: (cb) => {
+    const listener = (_e: Electron.IpcRendererEvent, p: unknown) =>
+      cb(p as Parameters<typeof cb>[0]);
+    ipcRenderer.on(IPC.ICONS_PREFETCH_PROGRESS, listener);
+    return () => ipcRenderer.removeListener(IPC.ICONS_PREFETCH_PROGRESS, listener);
+  },
 };
 
 contextBridge.exposeInMainWorld("api", api);

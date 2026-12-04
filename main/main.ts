@@ -6,10 +6,14 @@ import { registerDataService } from "./data/service";
 import { registerCompletionIpc } from "./completion/service";
 import { registerRelicIpc } from "./relics/service";
 import { makeOverlayWindow, registerOverlay } from "./overlay/service";
+import { registerIconScheme, registerIconService } from "./icons/service";
 import { IPC } from "../shared/ipcChannels";
 
 const DEV_SERVER_URL = process.env.VITE_DEV_SERVER_URL;
 const SMOKE = process.env.WFC_SMOKE === "1";
+
+// wfc-icon:// must be registered as a standard scheme before app ready.
+registerIconScheme();
 
 function createWindow(): BrowserWindow {
   const win = new BrowserWindow({
@@ -65,7 +69,6 @@ function registerIpcHandlers(): void {
     name: app.getName(),
     version: app.getVersion(),
   }));
-
   ipcMain.on(IPC.WINDOW_MINIMIZE, (e) => BrowserWindow.fromWebContents(e.sender)?.minimize());
   ipcMain.on(IPC.WINDOW_MAXIMIZE, (e) => {
     const win = BrowserWindow.fromWebContents(e.sender);
@@ -84,6 +87,7 @@ function registerIpcHandlers(): void {
 app.whenReady().then(async () => {
   registerIpcHandlers();
   const data = registerDataService();
+  registerIconService(data); // protocol.handle + IPC (scheme registered above)
   const overlay = registerOverlay({ createWindow: makeOverlayWindow });
   const inventory = registerInventoryIpc({
     onPickerOpen: (tier) => overlay.onOpen(tier),

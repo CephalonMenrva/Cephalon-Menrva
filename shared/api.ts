@@ -41,13 +41,24 @@ export interface AppSettings {
   refreshMinutes: RefreshMinutes;
   /** M6.3: show the "what do I still need" overlay when the in-game relic picker opens. */
   relicOverlay: boolean;
+  /** M6.5d: first-run "download all icons?" prompt has been answered. */
+  iconPrefetchAsked: boolean;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
   scanConsent: false,
   refreshMinutes: 10,
   relicOverlay: true,
+  iconPrefetchAsked: false,
 };
+
+/** M6.5d: progress push while "download all icons" runs. */
+export interface IconPrefetchProgress {
+  done: boolean;
+  processed: number;
+  total: number;
+  failed: number;
+}
 
 /** Main -> overlay window push (SPEC M6.3). `tier` = active void mission era. */
 export type OverlayEvent = { kind: "open"; tier: string | null } | { kind: "close" };
@@ -87,4 +98,10 @@ export interface WfcApi {
   getRelicView(): Promise<RelicView>;
   /** Overlay window lifecycle pushes (SPEC M6.3); returns unsubscribe. */
   onOverlayEvent(cb: (ev: OverlayEvent) => void): () => void;
+  /** M6.5d: queue a background download of the full icon set (progress via event). */
+  prefetchIcons(): Promise<void>;
+  /** M6.5d: delete the local icon cache; tiles fall back to on-demand fetch. */
+  clearIconCache(): Promise<void>;
+  /** M6.5d: subscribe to icon prefetch progress; returns unsubscribe. */
+  onIconPrefetchProgress(cb: (p: IconPrefetchProgress) => void): () => void;
 }

@@ -1,6 +1,14 @@
 // Shared fixture data + fake bridge for the M4 checklist view tests.
 
-import type { ChecklistEntry, CompletionSummary, DropRow, WfcApi } from "../../shared/api";
+import type {
+  AppSettings,
+  ChecklistEntry,
+  CompletionSummary,
+  DropRow,
+  IconPrefetchProgress,
+  WfcApi,
+} from "../../shared/api";
+import { DEFAULT_SETTINGS } from "../../shared/api";
 
 function part(uniqueName: string, name: string, owned: boolean) {
   return { uniqueName, name, owned };
@@ -169,8 +177,11 @@ export function makeSummary(entries: ChecklistEntry[]): CompletionSummary {
 export interface FakeBridge {
   api: Partial<WfcApi>;
   calls: string[];
+  settings: AppSettings;
+  iconProgress: IconPrefetchProgress | null;
   setEntries(next: ChecklistEntry[]): void;
   pushStatus(): void;
+  pushIconProgress(p: IconPrefetchProgress | null): void;
   summary: CompletionSummary;
 }
 
@@ -178,6 +189,24 @@ export function installBridge(entries: ChecklistEntry[] = ENTRIES): FakeBridge {
   let current = entries.map((e) => ({ ...e, parts: e.parts.map((p) => ({ ...p })) }));
   const calls: string[] = [];
   const listeners: ((s: never) => void)[] = [];
+  const iconListeners: ((p: IconPrefetchProgress) => void)[] = [];
+  const bridge: FakeBridge = {
+    api: {} as Partial<WfcApi>,
+    calls,
+    settings: { ...DEFAULT_SETTINGS },
+    iconProgress: null,
+    setEntries(next) {
+      current = next;
+    },
+    pushStatus() {
+      for (const l of listeners) l(undefined as never);
+    },
+    pushIconProgress(p) {
+      bridge.iconProgress = p;
+      for (const l of iconListeners) l(p as IconPrefetchProgress);
+    },
+    summary: makeSummary(current),
+  };
   const api: Partial<WfcApi> = {
     getCompletionSummary: async () => makeSummary(current),
     getCompletionChecklist: async () => current,
@@ -192,23 +221,30 @@ export function installBridge(entries: ChecklistEntry[] = ENTRIES): FakeBridge {
       current = current.filter((e) => e.uniqueName !== uniqueName);
       return { pinned: [], excluded: [uniqueName] };
     },
+    getSettings: async () => bridge.settings,
+    setSettings: async (patch) => {
+      bridge.settings = { ...bridge.settings, ...patch };
+      return bridge.settings;
+    },
+    prefetchIcons: async () => {
+      calls.push("icons-prefetch");
+      return { ok: true, total: 3, cached: 0, fetched: 3, failed: 0 };
+    },
+    clearIconCache: async () => {
+      calls.push("icons-clear");
+    },
+    onIconPrefetchProgress: (cb) => {
+      iconListeners.push(cb);
+      return () => iconListeners.splice(iconListeners.indexOf(cb), 1);
+    },
     onInventoryStatus: (cb) => {
       listeners.push(cb as (s: never) => void);
       return () => listeners.splice(listeners.indexOf(cb as (s: never) => void), 1);
     },
   };
+  bridge.api = api;
   Object.defineProperty(window, "api", { value: api, configurable: true });
-  return {
-    api,
-    calls,
-    setEntries(next) {
-      current = next;
-    },
-    pushStatus() {
-      for (const l of listeners) l(undefined as never);
-    },
-    summary: makeSummary(current),
-  };
+  return bridge;
 }
 
 export function clearBridge(): void {

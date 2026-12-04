@@ -3,6 +3,7 @@ import type {
   AppSettings,
   DatabaseStatus,
   ExportResult,
+  IconPrefetchProgress,
   InventoryStatus,
   RefreshMinutes,
 } from "../../shared/api";
@@ -33,6 +34,8 @@ export default function SettingsView(): React.ReactElement {
   const [showConsent, setShowConsent] = useState(false);
   const [db, setDb] = useState<DatabaseStatus | null>(null);
   const [appVersion, setAppVersion] = useState<string | null>(null);
+  const [iconProgress, setIconProgress] = useState<IconPrefetchProgress | null>(null);
+  const [iconsBusy, setIconsBusy] = useState(false);
 
   useEffect(() => {
     if (!window.api) return;
@@ -40,7 +43,12 @@ export default function SettingsView(): React.ReactElement {
     void window.api.getSettings().then(setSettings);
     void window.api.getDatabaseStatus().then(setDb);
     void window.api.ping().then((info) => setAppVersion(info.version));
-    return window.api.onInventoryStatus(setInventory);
+    const offInventory = window.api.onInventoryStatus(setInventory);
+    const offIcons = window.api.onIconPrefetchProgress(setIconProgress);
+    return () => {
+      offInventory();
+      offIcons();
+    };
   }, []);
 
   const pickTheme = (next: ThemeName): void => {
@@ -74,6 +82,27 @@ export default function SettingsView(): React.ReactElement {
     setRefreshing(true);
     setInventory(await window.api.refreshInventory());
     setRefreshing(false);
+  };
+
+  const doDownloadIcons = async (): Promise<void> => {
+    if (!window.api) return;
+    setIconsBusy(true);
+    try {
+      await window.api.prefetchIcons();
+    } finally {
+      setIconsBusy(false);
+    }
+  };
+
+  const doClearIcons = async (): Promise<void> => {
+    if (!window.api) return;
+    setIconsBusy(true);
+    try {
+      await window.api.clearIconCache();
+      setIconProgress(null);
+    } finally {
+      setIconsBusy(false);
+    }
   };
 
   return (
@@ -258,6 +287,38 @@ export default function SettingsView(): React.ReactElement {
         </button>
       </div>
       <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
+        <h2 className="font-display text-sm tracking-wide text-accent">Item icons</h2>
+        <p className="mt-2 text-sm text-muted">
+          Item tiles show art from warframe.market. Icons download on demand and are cached on this
+          PC; “Download all” fetches the full set once so browsing works offline afterwards.
+        </p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button
+            type="button"
+            data-testid="icons-download"
+            disabled={iconsBusy || !window.api}
+            onClick={() => void doDownloadIcons()}
+            className="rounded-lg border border-accent px-3 py-2 text-sm text-accent hover:bg-bg-raised disabled:opacity-50"
+          >
+            {iconProgress !== null && !iconProgress.done ? "Downloading…" : "Download all icons"}
+          </button>
+          <button
+            type="button"
+            data-testid="icons-clear"
+            disabled={iconsBusy || !window.api}
+            onClick={() => void doClearIcons()}
+            className="rounded-lg border border-bg-raised px-3 py-2 text-sm text-primary hover:bg-bg-raised disabled:opacity-50"
+          >
+            Clear cache
+          </button>
+        </div>
+        {iconProgress && (
+          <p className="mt-2 text-xs text-muted" data-testid="icon-progress">
+            {iconProgressDoneLine(iconProgress)}
+          </p>
+        )}
+      </div>
+      <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
         <h2 className="font-display text-sm tracking-wide text-accent">Bundled data</h2>
         <p className="mt-2 text-xs text-muted" data-testid="data-status">
           {dataStatusLine(db, appVersion)}
@@ -279,6 +340,12 @@ function exportResultLine(r: ExportResult): string {
   if (r.kind === "canceled") return "Export canceled.";
   if (r.kind === "error") return `Export failed: ${r.message}`;
   return `Exported ${r.items} items to ${r.path}`;
+}
+
+function iconProgressDoneLine(p: IconPrefetchProgress): string {
+  if (!p.done) return `Downloading icons… ${p.processed}/${p.total}`;
+  const failed = p.failed > 0 ? `, ${p.failed} failed` : "";
+  return `Icon download finished: ${p.processed}/${p.total}${failed}.`;
 }
 
 function dataStatusLine(db: DatabaseStatus | null, appVersion: string | null): string {

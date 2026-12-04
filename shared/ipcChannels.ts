@@ -37,6 +37,11 @@ export const IPC = {
   // Relic-picker overlay window (implemented in M6.3)
   OVERLAY_EVENT: "overlay:event",
 
+  // Item icons (implemented in M6.5)
+  ICONS_PREFETCH: "icons:prefetch",
+  ICONS_CLEAR_CACHE: "icons:clear-cache",
+  ICONS_PREFETCH_PROGRESS: "icons:prefetch-progress",
+
   // Settings
   SETTINGS_GET: "settings:get",
   SETTINGS_SET: "settings:set",

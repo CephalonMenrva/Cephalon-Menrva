@@ -1,6 +1,8 @@
 // Dashboard (SPEC M4.5): headline completion %, per-category progress,
-// next-easiest targets, pinned list.
+// next-easiest targets, pinned list. M6.5d: one-time icon-download prompt.
 
+import { useEffect, useState } from "react";
+import type { AppSettings } from "../../shared/api";
 import { useCompletion } from "../app/useCompletion";
 import { missingParts } from "../app/checklistFilters";
 
@@ -10,10 +12,55 @@ function priceLabel(price: number | null): string {
 
 export default function DashboardView(): React.ReactElement {
   const { loading, summary, entries } = useCompletion();
+  const [settings, setSettings] = useState<AppSettings | null>(null);
+
+  useEffect(() => {
+    if (!window.api) return;
+    void window.api.getSettings().then(setSettings);
+  }, []);
+
+  const markIconsAsked = async (download: boolean): Promise<void> => {
+    if (!window.api) return;
+    setSettings(await window.api.setSettings({ iconPrefetchAsked: true }));
+    if (download) void window.api.prefetchIcons();
+  };
+
+  const showIconPrompt =
+    settings !== null && !settings.iconPrefetchAsked && entries.some((e) => e.icon !== null);
 
   return (
     <section>
       <h1 className="font-display text-2xl text-primary">Dashboard</h1>
+
+      {showIconPrompt && (
+        <div
+          className="mt-4 rounded-lg border border-accent bg-bg-surface p-4"
+          data-testid="icon-prompt"
+        >
+          <p className="text-sm text-primary">
+            Item tiles can show artwork for every warframe and weapon. Download the icon set once
+            (~40 MB) and browsing works offline; icons also load on demand.
+          </p>
+          <div className="mt-2 flex gap-2">
+            <button
+              type="button"
+              data-testid="icon-prompt-download"
+              onClick={() => void markIconsAsked(true)}
+              className="rounded-lg border border-accent bg-accent px-3 py-2 text-sm text-bg-base"
+            >
+              Download all icons now
+            </button>
+            <button
+              type="button"
+              data-testid="icon-prompt-later"
+              onClick={() => void markIconsAsked(false)}
+              className="rounded-lg border border-bg-raised px-3 py-2 text-sm text-muted hover:text-primary"
+            >
+              Later
+            </button>
+          </div>
+        </div>
+      )}
 
       {!summary && (
         <p className="mt-4 text-sm text-muted">

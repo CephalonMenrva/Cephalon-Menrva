@@ -354,11 +354,17 @@ describe("settings IPC (M3.3)", () => {
       scanConsent: false,
       refreshMinutes: 10,
       relicOverlay: true,
+      iconPrefetchAsked: false,
     });
   });
 
   it("persists updates and survives a fresh registration", async () => {
-    await call(IPC.SETTINGS_SET, { scanConsent: true, refreshMinutes: 30, relicOverlay: false });
+    await call(IPC.SETTINGS_SET, {
+      scanConsent: true,
+      refreshMinutes: 30,
+      relicOverlay: false,
+      iconPrefetchAsked: true,
+    });
     handlers.clear();
     registerInventoryIpc({
       loadBackend: () => null,
@@ -370,6 +376,7 @@ describe("settings IPC (M3.3)", () => {
       scanConsent: true,
       refreshMinutes: 30,
       relicOverlay: false,
+      iconPrefetchAsked: true,
     });
   });
 
@@ -384,10 +391,18 @@ describe("settings IPC (M3.3)", () => {
     expect(await call(IPC.SETTINGS_SET, { relicOverlay: "on" })).toMatchObject({
       relicOverlay: true, // junk ignored: keeps current value
     });
+    expect(await call(IPC.SETTINGS_SET, { iconPrefetchAsked: "yes" })).toMatchObject({
+      iconPrefetchAsked: false, // junk ignored: keeps current value
+    });
   });
 
-  it("stored junk relicOverlay falls back to the default", async () => {
-    state.data = JSON.stringify({ scanConsent: false, refreshMinutes: 5, relicOverlay: "yes" });
+  it("stored junk relicOverlay/iconPrefetchAsked fall back to the default", async () => {
+    state.data = JSON.stringify({
+      scanConsent: false,
+      refreshMinutes: 5,
+      relicOverlay: "yes",
+      iconPrefetchAsked: 7,
+    });
     handlers.clear();
     registerInventoryIpc({
       loadBackend: () => null,
@@ -395,7 +410,10 @@ describe("settings IPC (M3.3)", () => {
       readProfile: async () => null,
       eePath: () => null,
     });
-    expect(await call(IPC.SETTINGS_GET)).toMatchObject({ relicOverlay: true });
+    expect(await call(IPC.SETTINGS_GET)).toMatchObject({
+      relicOverlay: true,
+      iconPrefetchAsked: false,
+    });
   });
 
   it("stored junk refreshMinutes is sanitized on load (5-min floor policy)", async () => {

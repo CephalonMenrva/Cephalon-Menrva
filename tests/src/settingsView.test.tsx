@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import SettingsView from "../../src/views/SettingsView";
 import type {
   AppSettings,
@@ -19,7 +19,12 @@ let dbStatus: DatabaseStatus;
 const calls: string[] = [];
 
 function installApi() {
-  settings = { scanConsent: false, refreshMinutes: 10, relicOverlay: true };
+  settings = {
+    scanConsent: false,
+    refreshMinutes: 10,
+    relicOverlay: true,
+    iconPrefetchAsked: false,
+  };
   refreshQueue = [];
   exportQueue = [];
   dbStatus = {
@@ -41,6 +46,13 @@ function installApi() {
     },
     refreshInventory: async () => refreshQueue.shift() ?? { kind: "none" },
     onInventoryStatus: () => () => {},
+    prefetchIcons: async () => {
+      calls.push("icons-prefetch");
+    },
+    clearIconCache: async () => {
+      calls.push("icons-clear");
+    },
+    onIconPrefetchProgress: () => () => {},
   };
   Object.defineProperty(window, "api", { value: api, configurable: true });
 }
@@ -158,5 +170,38 @@ describe("SettingsView export + data (M5.1)", () => {
     expect((await screen.findByTestId("data-status")).textContent).toContain(
       "Item database missing",
     );
+  });
+
+  it("download icons button calls the prefetch API", async () => {
+    render(<SettingsView />);
+    fireEvent.click(screen.getByTestId("icons-download"));
+    await waitFor(() => expect(calls).toContain("icons-prefetch"));
+  });
+
+  it("clear cache button wipes the icon cache", async () => {
+    render(<SettingsView />);
+    fireEvent.click(screen.getByTestId("icons-clear"));
+    await waitFor(() => expect(calls).toContain("icons-clear"));
+  });
+
+  it("prefetch progress events render in the icon status line", async () => {
+    let push: ((p: unknown) => void) | null = null;
+    (window.api as unknown as Record<string, unknown>).onIconPrefetchProgress = (
+      cb: (p: unknown) => void,
+    ) => {
+      push = cb;
+      return () => {};
+    };
+    render(<SettingsView />);
+    await act(async () => {
+      push!({ done: false, processed: 12, total: 704, failed: 0 });
+    });
+    expect((await screen.findByTestId("icon-progress")).textContent).toContain("12/704");
+    await act(async () => {
+      push!({ done: true, processed: 704, total: 704, failed: 3 });
+    });
+    const line = (await screen.findByTestId("icon-progress")).textContent ?? "";
+    expect(line).toContain("finished");
+    expect(line).toContain("3 failed");
   });
 });
