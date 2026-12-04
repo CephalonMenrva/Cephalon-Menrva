@@ -129,6 +129,19 @@ export const DROPS: Record<string, DropRow[]> = {
       relicName: null,
       source: "relic",
     },
+    {
+      itemName: "Ash Prime Systems",
+      key: "ash prime systems",
+      rarity: null,
+      chance: null,
+      rotation: null,
+      place: "Baro Ki'Teer",
+      gameMode: null,
+      enemyName: null,
+      relicTier: null,
+      relicName: null,
+      source: "transient",
+    },
   ],
   "Mag Chassis": [
     {

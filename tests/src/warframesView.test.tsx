@@ -33,19 +33,35 @@ describe("Warframes view (M4.2)", () => {
     expect(screen.getByText("No matches.")).toBeTruthy();
   });
 
-  it("selecting a row opens detail with parts + farm rows for each missing part", async () => {
+  it("selecting a card opens a modal with parts; ⓘ expands farm rows", async () => {
     render(<WarframesView />);
     fireEvent.click(await screen.findByTestId("select-/wf/ashprime"));
     const detail = await screen.findByTestId("item-detail-/wf/ashprime");
     expect(detail.textContent).toContain("Ash Prime");
+    expect(screen.getByTestId("parts-progress-/wf/ashprime").textContent).toBe("1/3 parts");
     expect(screen.getByTestId("part-/p/ap-n").textContent).toBe("✘");
     expect(screen.getByTestId("part-/p/ap-c").textContent).toBe("✔");
+    // Farm sections stay collapsed behind their ⓘ button until clicked.
+    expect(screen.queryByTestId("farm-Ash Prime Neuroptics")).toBeNull();
+    fireEvent.click(screen.getByTestId("farm-info-/p/ap-n"));
     const neuro = screen.getByTestId("farm-Ash Prime Neuroptics");
     expect(neuro.textContent).toContain("Lith A3 Relic");
     expect(neuro.textContent).toContain("25.66%");
+    fireEvent.click(screen.getByTestId("farm-info-/p/ap-s"));
     const systems = screen.getByTestId("farm-Ash Prime Systems");
     expect(systems.textContent).toContain("rot C");
+    // ⓘ again collapses the section.
+    fireEvent.click(screen.getByTestId("farm-info-/p/ap-n"));
+    expect(screen.queryByTestId("farm-Ash Prime Neuroptics")).toBeNull();
     fireEvent.click(screen.getByTestId("detail-close-/wf/ashprime"));
+    expect(screen.queryByTestId("item-detail-/wf/ashprime")).toBeNull();
+  });
+
+  it("backdrop click closes the modal", async () => {
+    render(<WarframesView />);
+    fireEvent.click(await screen.findByTestId("select-/wf/ashprime"));
+    await screen.findByTestId("item-detail-/wf/ashprime");
+    fireEvent.click(screen.getByTestId("warframes-modal-backdrop"));
     expect(screen.queryByTestId("item-detail-/wf/ashprime")).toBeNull();
   });
 
@@ -102,8 +118,12 @@ describe("Warframes view (M4.2)", () => {
         onExclude={() => undefined}
       />,
     );
+    // Expand all three targets (whole item + 2 missing parts) via their ⓘ buttons.
+    fireEvent.click(await screen.findByTestId("farm-info-item-/wf/ashprime"));
+    fireEvent.click(screen.getByTestId("farm-info-/p/ap-n"));
+    fireEvent.click(screen.getByTestId("farm-info-/p/ap-s"));
     const notes = await screen.findAllByText(/usually bought or traded/);
-    expect(notes).toHaveLength(3); // item + its 2 missing parts
+    expect(notes).toHaveLength(3);
   });
 
   it("drop rows fetched after the detail unmounts are discarded", async () => {

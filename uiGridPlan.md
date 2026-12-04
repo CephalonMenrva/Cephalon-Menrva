@@ -134,6 +134,21 @@ prompt on first launch.**
 - Dashboard, Relics, Settings, overlay: **unchanged in M6.5** (Relics stays tabular —
   relic rows are data tables, not item tiles).
 
+### 3.5 Detail popups + ⓘ farm locations (post-6.5, user request)
+
+- Replaces the 3.4 rail: clicking a Warframes/Weapons card opens a **centered modal**
+  (`src/app/Modal.tsx`: backdrop `…-backdrop`, Esc close, click-inside ignored).
+  `ItemDetail` is the modal content; farm rows no longer render by default —
+  the whole item and each unowned part get an ⓘ button (`farm-info-*`) that
+  expands/collapses that target's top-3 drop rows (`farm-<name>`) in place.
+- Relic rows are clickable too (`RelicRow onSelect`): `RelicDetail` popup shows owned
+  states, the full needed-reward list (rarity + Intact odds) and an ⓘ that lazily calls
+  `getDropSources("<Tier> <table> Relic")` — the existing drop-row index already keys
+  relic rows, so no new channel/data. Vaulted tables (0 rows) get a "vaulted" note.
+- Tests: `modal.test.tsx` (backdrop/Esc/stop-propagation/listener cleanup),
+  relic popup + ⓘ tests in `relicsView.test.tsx`, updated warframes/weapons view
+  tests, E2E popup flow incl. `relic-farm-Lith L8`.
+
 ## 4. Stages (each: tests green, coverage gates, lint/format, commit, report)
 
 | Stage    | Scope                                                                   | Key files                                                                                                                                                                                         | Tests                                                                                                                                                                   |

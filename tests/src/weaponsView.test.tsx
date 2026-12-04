@@ -63,10 +63,12 @@ describe("Weapons view (M4.3, virtualized)", () => {
     expect(await screen.findByText("No matches.")).toBeTruthy();
   });
 
-  it("selecting a row opens the farm detail", async () => {
+  it("selecting a card opens the detail modal; ⓘ queries the item itself", async () => {
     render(<WeaponsView />);
     fireEvent.click(await screen.findByTestId("select-/w/skana"));
     const detail = await screen.findByTestId("item-detail-/w/skana");
+    expect(screen.queryByTestId("farm-Skana")).toBeNull(); // collapsed until ⓘ
+    fireEvent.click(screen.getByTestId("farm-info-item-/w/skana"));
     // single-blueprint item: farm board queries the item itself, no drop data.
     expect(detail.textContent).toContain("Where to farm — Skana");
     expect(detail.textContent).toContain("usually bought or traded");

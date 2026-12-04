@@ -45,12 +45,14 @@ test("boot -> seeded inventory -> dashboard, warframes, settings", async () => {
     await expect(ashRow).toContainText("Mastered");
 
     // Grid container, letter-tile fallback (icon fetch fails by design),
-    // live chip counts, and the click -> detail rail flow.
+    // live chip counts, and the click -> detail modal flow.
     await expect(page.getByTestId("warframes-grid")).toBeVisible();
     await expect(page.getByTestId(`tile-${ash}`)).toHaveText("A");
     await expect(page.getByTestId("warframes-count-mastered")).toBeVisible();
     await page.getByTestId(`select-${ash}`).click();
     await expect(page.getByTestId(`item-detail-${ash}`)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId(`item-detail-${ash}`)).toHaveCount(0);
 
     // Relic grid (SPEC M6): seeded projections show their owned states.
     await page.getByTestId("nav-relics").click();
@@ -60,6 +62,20 @@ test("boot -> seeded inventory -> dashboard, warframes, settings", async () => {
     await expect(page.getByTestId("relic-own-Axi A1")).toContainText("E1 · I3");
     await page.getByTestId("relics-filter-needed").click();
     await expect(page.getByTestId("relic-Axi A1")).toBeVisible();
+
+    // Popup: clicking a row opens the relic detail; ⓘ expands the missions
+    // where the relic drops (Lith L8 is on the current star chart).
+    await page.getByTestId("relic-Axi A1").click();
+    await expect(page.getByTestId("relic-detail-Axi A1")).toBeVisible();
+    await page.getByTestId("relic-detail-close-Axi A1").click();
+    await expect(page.getByTestId("relic-detail-Axi A1")).toHaveCount(0);
+    await page.getByTestId("relics-search").fill("Lith L8");
+    await page.getByTestId("relics-filter-all").click();
+    await page.getByTestId("relic-Lith L8").click();
+    await page.getByTestId("relic-info-Lith L8").click();
+    await expect(page.getByTestId("relic-farm-Lith L8")).toBeVisible();
+    await page.getByTestId("relic-detail-close-Lith L8").click();
+    await expect(page.getByTestId("relic-detail-Lith L8")).toHaveCount(0);
 
     // Settings shows bundled data stamp + app version.
     await page.getByTestId("nav-settings").click();

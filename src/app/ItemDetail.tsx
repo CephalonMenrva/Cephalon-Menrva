@@ -1,9 +1,10 @@
-// Item detail + Farm board (SPEC M4.4): parts status and, for each unowned
-// craft component, the top drop locations from the bundled drop rows.
+// Item detail popup (SPEC M4.4; popup plan): parts status with owned x/y
+// progress, and an ⓘ button per farm target (whole item + each unowned part)
+// that expands the top drop locations from the bundled drop rows.
 
 import { useEffect, useMemo, useState } from "react";
 import type { ChecklistEntry, DropRow } from "../../shared/api";
-import { missingParts } from "./checklistFilters";
+import { missingParts, ownedPartCount } from "./checklistFilters";
 import { StageBadge } from "./StageBadge";
 
 function dropRowLine(r: DropRow): string {
@@ -13,6 +14,37 @@ function dropRowLine(r: DropRow): string {
   if (r.chance != null) bits.push(`${r.chance}%`);
   const suffix = bits.length > 0 ? ` (${bits.join(", ")})` : "";
   return `${r.place}${suffix}`;
+}
+
+/** Round ⓘ button that reveals one target's farm rows (click-to-expand). */
+function InfoButton({
+  testId,
+  label,
+  expanded,
+  onClick,
+}: {
+  testId: string;
+  label: string;
+  expanded: boolean;
+  onClick(): void;
+}): React.ReactElement {
+  return (
+    <button
+      type="button"
+      data-testid={testId}
+      aria-label={`Farm locations for ${label}`}
+      aria-expanded={expanded}
+      title={`Where to get ${label}`}
+      onClick={onClick}
+      className={`ml-auto rounded-full border px-2 py-0.5 text-xs ${
+        expanded
+          ? "border-accent bg-accent/10 text-accent"
+          : "border-bg-raised text-muted hover:border-accent hover:text-accent"
+      }`}
+    >
+      i
+    </button>
+  );
 }
 
 interface ItemDetailProps {
@@ -30,12 +62,15 @@ export default function ItemDetail({
 }: ItemDetailProps): React.ReactElement {
   // Farm targets: the whole item when it can drop/buy as one piece (or is a
   // single blueprint), plus each missing craft part. Mastered -> no queries.
+  // Sources are pre-fetched (cheap, local IPC); sections stay collapsed
+  // behind their ⓘ button until clicked.
   const targets = useMemo(
     () =>
       entry.stage === "mastered" ? [] : [entry.name, ...missingParts(entry).map((p) => p.name)],
     [entry],
   );
   const [sources, setSources] = useState<Map<string, DropRow[]>>(new Map());
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     const api = window.api;
@@ -51,6 +86,16 @@ export default function ItemDetail({
     };
   }, [targets]);
 
+  const toggle = (name: string) =>
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(name)) next.delete(name);
+      else next.add(name);
+      return next;
+    });
+
+  const ownedParts = entry.parts.length > 0 ? ownedPartCount(entry) : 0;
+
   return (
     <div
       className="rounded-lg border border-accent bg-bg-surface p-4"
@@ -59,6 +104,11 @@ export default function ItemDetail({
       <div className="flex items-center gap-2">
         <h2 className="font-display text-lg text-primary">{entry.name}</h2>
         <StageBadge stage={entry.stage} />
+        {entry.parts.length > 0 && (
+          <span className="text-xs text-muted" data-testid={`parts-progress-${entry.uniqueName}`}>
+            {ownedParts}/{entry.parts.length} parts
+          </span>
+        )}
         {entry.level > 0 && <span className="text-xs text-muted">level {entry.level}/30</span>}
         {entry.buildPrice != null && (
           <span className="text-xs text-muted">{entry.buildPrice.toLocaleString()} ‡</span>
@@ -109,32 +159,54 @@ export default function ItemDetail({
                 {p.owned ? "✔" : "✘"}
               </span>
               <span className={p.owned ? "text-primary" : "text-muted"}>{p.name}</span>
+              {!p.owned && targets.includes(p.name) && (
+                <InfoButton
+                  testId={`farm-info-${p.uniqueName}`}
+                  label={p.name}
+                  expanded={expanded.has(p.name)}
+                  onClick={() => toggle(p.name)}
+                />
+              )}
             </li>
           ))}
         </ul>
       )}
 
-      {targets.map((name) => {
-        const rows = sources.get(name);
-        return (
-          <div key={name} className="mt-3" data-testid={`farm-${name}`}>
-            <h3 className="font-display text-xs tracking-wide text-accent">
-              Where to farm — {name}
-            </h3>
-            {rows && rows.length > 0 ? (
-              <ol className="mt-1 list-decimal pl-5 text-sm text-muted">
-                {rows.map((r, i) => (
-                  <li key={`${r.place}-${i}`}>{dropRowLine(r)}</li>
-                ))}
-              </ol>
-            ) : (
-              <p className="mt-1 text-sm text-muted">
-                No drop data — this item is usually bought or traded.
-              </p>
-            )}
-          </div>
-        );
-      })}
+      {targets.length > 0 && (
+        <div className="mt-3 flex items-center gap-2 text-sm">
+          <span className="text-muted">Blueprint / whole item</span>
+          <InfoButton
+            testId={`farm-info-item-${entry.uniqueName}`}
+            label={entry.name}
+            expanded={expanded.has(entry.name)}
+            onClick={() => toggle(entry.name)}
+          />
+        </div>
+      )}
+
+      {targets
+        .filter((name) => expanded.has(name))
+        .map((name) => {
+          const rows = sources.get(name);
+          return (
+            <div key={name} className="mt-3" data-testid={`farm-${name}`}>
+              <h3 className="font-display text-xs tracking-wide text-accent">
+                Where to farm — {name}
+              </h3>
+              {rows && rows.length > 0 ? (
+                <ol className="mt-1 list-decimal pl-5 text-sm text-muted">
+                  {rows.map((r, i) => (
+                    <li key={`${r.place}-${i}`}>{dropRowLine(r)}</li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="mt-1 text-sm text-muted">
+                  No drop data — this item is usually bought or traded.
+                </p>
+              )}
+            </div>
+          );
+        })}
     </div>
   );
 }

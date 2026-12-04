@@ -96,10 +96,12 @@ Load test data first: Settings → Inventory → **Import inventory file…** �
 | GR-6  | Settings → Item icons → **Clear cache**                              | `icon-cache` folder is gone; tiles re-fetch on demand (letter tile while offline)                                                                                                                     |        |
 | GR-7  | Weapons view, scroll ~580 cards to the bottom and back               | Smooth; no blank bands; only visible tiles are in the DOM (devtools: card count stays small)                                                                                                          |        |
 | GR-8  | Hover a card → pin button (☆) appears top-right; click it            | Pinned (★); pinned items sort to the top of the grid; survives restart                                                                                                                                |        |
-| GR-9  | Window ≥1280px: click a card                                         | ItemDetail opens as a sticky right rail; the grid narrows but is not squashed; the rail stays while scrolling the grid                                                                                |        |
-| GR-10 | Narrow window (<1280px): click a card                                | Detail stacks below the grid; closing it (✕) returns to full-width grid                                                                                                                               |        |
+| GR-9  | Window ≥1280px: click a card                                         | A centered popup opens over a dimmed backdrop with the item detail; the grid behind is untouched                                                                                                      |        |
+| GR-10 | Dismiss the popup                                                    | Esc, a click on the backdrop, or the Close button closes it; clicking inside the panel never closes it                                                                                                |        |
 | GR-11 | Toolbar chips All / Missing / Parts / Unmastered / Mastered          | Each chip carries a live count; counts update after import, exclude, or a new inventory                                                                                                               |        |
 | GR-12 | Card corner stat                                                     | Multi-part partials show `owned/total` parts; built-but-unmastered show the level; mastered shows a full rank bar                                                                                     |        |
+| GR-13 | Popup ⓘ buttons (item + each unowned part)                           | Clicking ⓘ expands a “Where to farm — <name>” list (place, rotation, chance, relic); clicking ⓘ again collapses it; parts already owned have no ⓘ                                                     |        |
+| GR-14 | Relic popup ⓘ                                                        | Expands the missions that relic drops (rotation + chance); a vaulted table shows “Not currently dropping from any mission — this relic is vaulted.”                                                   |        |
 
 ## 4. Dashboard
 
@@ -122,6 +124,8 @@ Load test data first: Settings → Inventory → **Import inventory file…** �
 | REL-5 | Search "Axi A1" → then search a reward name ("Trinity Prime Systems") | ID search and reward-name search both hit the same row; empty query restores                                                                           |        |
 | REL-6 | Scroll the ~800-row grid fast                                         | Virtualized: smooth, no blank bands                                                                                                                    |        |
 | REL-7 | Cross-check one relic row against the wiki                            | The listed "still needed" rewards are actually in that table's drop pool, and everything already owned/mastered is absent from the list                |        |
+| REL-8 | Click a relic row                                                     | Popup opens: owned states header, full "still needed" list (rarity + Intact odds), Close/Esc/backdrop dismiss it                                       |        |
+| REL-9 | Popup ⓘ "Where to find" button                                        | Expands the mission rows for that relic (place, rotation, chance); a vaulted table instead says it is not currently dropping                           |        |
 
 ## 6. Inventory file flows (dialogs — not unit-testable)
 

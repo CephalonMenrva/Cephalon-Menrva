@@ -5,6 +5,18 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Detail popups with ⓘ farm locations**: clicking a warframe/weapon
+  card now opens a centered popup (Esc / backdrop / Close to dismiss)
+  instead of the right rail. The whole item and each unowned part have
+  an ⓘ button that expands its top farm locations (mission, rotation,
+  chance, relic) in place from the bundled drop rows. Clicking a relic
+  row opens a relic popup — owned states, the full “still needed”
+  reward list with rarity/odds, and the same ⓘ button showing the
+  **missions where the relic drops** (from the existing drop-row index;
+  vaulted tables show a “not currently dropping” note).
+
 ### Fixed
 
 - **Icon downloads (all 694 failed in 0.2.0)**: warframe.market retired

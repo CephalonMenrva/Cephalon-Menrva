@@ -1,16 +1,16 @@
 /** @vitest-environment jsdom */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import RelicsView from "../../src/views/RelicsView";
 import type { RelicView, WfcApi } from "../../shared/api";
 
 afterEach(cleanup);
 
-const reward = (itemName: string) => ({
+const reward = (itemName: string, rarity: string | null = null, chance: number | null = null) => ({
   itemName,
   key: itemName.toLowerCase(),
-  rarity: null,
-  chance: null,
+  rarity,
+  chance,
 });
 
 const VIEW: RelicView = {
@@ -34,7 +34,7 @@ const VIEW: RelicView = {
         anyOwned: true,
       },
       helps: [
-        reward("Ash Prime Neuroptics"),
+        reward("Ash Prime Neuroptics", "Rare", 13.5),
         reward("Ash Prime Chassis"),
         reward("Ash Prime Systems"),
         reward("Braton Prime Stock"),
@@ -77,6 +77,24 @@ function installBridge() {
       relicCalls++;
       return viewPayload as RelicView;
     },
+    getDropSources: async (name) =>
+      name === "Axi A1 Relic"
+        ? [
+            {
+              itemName: "Axi A1 Relic",
+              key: "axi a1 relic",
+              rarity: "Rare",
+              chance: 8.33,
+              rotation: "A",
+              place: "Tethys / Defense",
+              gameMode: "Defense",
+              enemyName: null,
+              relicTier: null,
+              relicName: null,
+              source: "mission",
+            },
+          ]
+        : [],
     onInventoryStatus: (cb) => {
       const wrapped = () => cb({ kind: "none" });
       statusListeners.push(wrapped);
@@ -170,5 +188,48 @@ describe("Relics view (M6.1c)", () => {
     expect(relicCalls).toBe(1);
     for (const l of statusListeners) l();
     await waitFor(() => expect(relicCalls).toBe(2));
+  });
+
+  it("row click opens the relic popup; ⓘ expands its drop missions", async () => {
+    render(<RelicsView />);
+    fireEvent.click(await screen.findByTestId("relic-Axi A1"));
+    const detail = await screen.findByTestId("relic-detail-Axi A1");
+    expect(screen.getByTestId("relic-detail-own-Axi A1").textContent).toBe("E 1 · I 3");
+    // Full needed list (the row truncates, the popup does not) with odds.
+    expect(detail.textContent).toContain("Braton Prime Stock");
+    expect(detail.textContent).toContain("Rare");
+    expect(detail.textContent).toContain("13.5% (Intact)");
+    // Mission locations expand only behind the ⓘ button (lazy IPC fetch).
+    expect(screen.queryByTestId("relic-farm-Axi A1")).toBeNull();
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("relic-info-Axi A1"));
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    const farm = await screen.findByTestId("relic-farm-Axi A1");
+    await waitFor(() => expect(farm.textContent).toContain("Tethys / Defense"));
+    expect(farm.textContent).toContain("Rotation A");
+    expect(farm.textContent).toContain("8.33%");
+    fireEvent.click(screen.getByTestId("relic-detail-close-Axi A1"));
+    await waitFor(() => expect(screen.queryByTestId("relic-detail-Axi A1")).toBeNull());
+  });
+
+  it("vaulted relic popup says it is not currently dropping", async () => {
+    render(<RelicsView />);
+    fireEvent.click(await screen.findByTestId("relic-Lith M1"));
+    await screen.findByTestId("relic-detail-Lith M1");
+    expect(screen.getByTestId("relic-detail-own-Lith M1").textContent).toBe("not owned");
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("relic-info-Lith M1"));
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    const farm = await screen.findByTestId("relic-farm-Lith M1");
+    await waitFor(() => expect(farm.textContent).toContain("vaulted"));
+  });
+
+  it("popup for a relic with no needed rewards and unknown tier still renders", async () => {
+    render(<RelicsView />);
+    fireEvent.click(await screen.findByTestId("relic-Vetra Z9"));
+    const detail = await screen.findByTestId("relic-detail-Vetra Z9");
+    expect(detail.textContent).toContain("Nothing you still need drops from this relic.");
   });
 });

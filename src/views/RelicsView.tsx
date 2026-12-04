@@ -1,10 +1,14 @@
-// Relics view (SPEC M6.1c, V2 lead feature): every relic table with drop data,
-// tier-colored ids, owned-state counts and the prime parts still needed from
-// it. Search + needed/owned/missing filters, virtualized (800+ rows).
+// Relics view (SPEC M6.1c, V2 lead feature; popup plan): every relic table
+// with drop data, tier-colored ids, owned-state counts and the prime parts
+// still needed from it. Clicking a row opens a detail popup with the rewards
+// and the missions where the relic drops. Search + needed/owned/missing
+// filters, virtualized (800+ rows).
 
 import { useMemo, useState } from "react";
 import type { RelicFilter } from "../../shared/api";
 import { filterRelicEntries } from "../../main/relics/engine";
+import Modal from "../app/Modal";
+import RelicDetail from "../app/RelicDetail";
 import RelicRow from "../app/RelicRow";
 import VirtualList from "../app/VirtualList";
 import { useRelics } from "../app/useRelics";
@@ -29,6 +33,7 @@ export default function RelicsView(): React.ReactElement {
   const { loading, view } = useRelics();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<RelicFilter>("all");
+  const [selected, setSelected] = useState<string | null>(null);
 
   const rows = useMemo(() => {
     if (!view) return [];
@@ -43,6 +48,7 @@ export default function RelicsView(): React.ReactElement {
     }
     return out;
   }, [view, filter, query]);
+  const selectedEntry = view?.entries.find((e) => e.id === selected);
 
   return (
     <section>
@@ -94,13 +100,18 @@ export default function RelicsView(): React.ReactElement {
           height={560}
           rowHeight={44}
           testId="relic-list"
-          renderItem={(e) => <RelicRow key={e.id} entry={e} />}
+          renderItem={(e) => <RelicRow key={e.id} entry={e} onSelect={() => setSelected(e.id)} />}
         />
       )}
       {view && rows.length === 0 && (
         <p className="mt-2 text-sm text-muted" data-testid="relics-empty">
           No relics match.
         </p>
+      )}
+      {selectedEntry && (
+        <Modal testId="relics-modal" onClose={() => setSelected(null)}>
+          <RelicDetail entry={selectedEntry} onClose={() => setSelected(null)} />
+        </Modal>
       )}
     </section>
   );

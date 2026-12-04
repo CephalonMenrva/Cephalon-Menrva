@@ -1,5 +1,6 @@
-// One row of the relic grid (SPEC M6.1c): tier-colored table id, owned-state
-// counts (E/I/F/R), and the still-needed rewards this relic can yield.
+// One row of the relic list (SPEC M6.1c; popup plan): tier-colored table id,
+// owned-state counts (E1·I3), and the still-needed rewards this relic can
+// yield. When `onSelect` is given the whole row opens the detail popup.
 
 import type { RelicEntry } from "../../shared/api";
 
@@ -22,7 +23,12 @@ const STATE_LETTER: Record<string, string> = {
 
 const MAX_HELPS = 3;
 
-export default function RelicRow({ entry }: { entry: RelicEntry }): React.ReactElement {
+interface RelicRowProps {
+  entry: RelicEntry;
+  onSelect?(): void;
+}
+
+export default function RelicRow({ entry, onSelect }: RelicRowProps): React.ReactElement {
   const counts = Object.entries(entry.own.states)
     .filter(([, n]) => n > 0)
     .map(([state, n]) => `${STATE_LETTER[state] ?? "?"}${n}`)
@@ -30,11 +36,8 @@ export default function RelicRow({ entry }: { entry: RelicEntry }): React.ReactE
   const shown = entry.helps.slice(0, MAX_HELPS);
   const more = entry.helps.length - shown.length;
 
-  return (
-    <div
-      data-testid={`relic-${entry.id}`}
-      className="flex items-center gap-3 border-b border-bg-raised/40 py-2"
-    >
+  const content = (
+    <>
       <span
         className={`font-display w-24 shrink-0 rounded border px-2 py-0.5 text-center text-sm ${
           TIER_CLASS[entry.tier] ?? "border-bg-raised text-muted"
@@ -55,6 +58,25 @@ export default function RelicRow({ entry }: { entry: RelicEntry }): React.ReactE
           <span className="text-muted">nothing still needed</span>
         )}
       </span>
+    </>
+  );
+
+  const cls = "flex items-center gap-3 border-b border-bg-raised/40 py-2";
+  if (onSelect) {
+    return (
+      <button
+        type="button"
+        data-testid={`relic-${entry.id}`}
+        onClick={onSelect}
+        className={`${cls} w-full text-left hover:bg-bg-surface`}
+      >
+        {content}
+      </button>
+    );
+  }
+  return (
+    <div data-testid={`relic-${entry.id}`} className={cls}>
+      {content}
     </div>
   );
 }
