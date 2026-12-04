@@ -120,12 +120,14 @@ Pins and exclusions persist in `completion-overrides.json` next to the saves.
 1. Get an inventory in without the game: Settings → Inventory → **Import JSON**
    and pick any fixture, e.g. `tests/fixtures/inventory/inventory-sample.json`
    (or use a real export).
-2. Dashboard: headline percentage, per-category bars, “Next easiest targets”
-   and “Pinned targets” should all be populated.
+2. Dashboard: headline percentage with its completion bar, the Warframes and
+   Weapons sub-percent bars, per-category bars, “Next easiest targets” and
+   “Pinned targets” should all be populated.
 3. Warframes: search **“Ash Prime”** → open the row. The detail panel lists
    its three parts with ✔/✘ and, for every missing part, a “Where to farm”
    list ranked from the bundled drop data (relic tier / rotation / chance).
-4. Pin the item (★ appears, it also shows on the Dashboard); Exclude it and
+4. Pin the item (★ appears; it also shows on the Dashboard under “Pinned
+   targets”, grouped with a mini progress bar); Exclude it and
    the row disappears — reopen Settings or toggle from the overrides file to
    bring it back.
 5. Weapons: the list is virtualized; scrolling a ~600-row checklist stays

@@ -35,6 +35,9 @@ test("boot -> seeded inventory -> dashboard, warframes, settings", async () => {
 
     // Seeded snapshot -> dashboard headline.
     await expect(page.getByTestId("dashboard-percent")).toBeVisible();
+    await expect(page.getByTestId("dashboard-bar-fill")).toBeVisible();
+    await expect(page.getByTestId("subbar-warframes")).toContainText("Warframes");
+    await expect(page.getByTestId("subbar-weapons")).toContainText("Weapons");
 
     // Real checklist card for the fixture warframe, mastered (M6.5 grid).
     await page.getByTestId("nav-warframes").click();

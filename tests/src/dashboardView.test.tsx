@@ -13,6 +13,11 @@ describe("Dashboard (M4.5)", () => {
   it("headline, category bars, easiest list and pinned list", async () => {
     render(<DashboardView />);
     expect((await screen.findByTestId("dashboard-percent")).textContent).toBe("20%");
+    expect(screen.getByTestId("dashboard-bar-fill").style.width).toBe("20%");
+    expect(screen.getByTestId("subbar-warframes-pct").textContent).toBe("1/3 · 33.3%");
+    expect(screen.getByTestId("subbar-warframes-fill").style.width).toBe("33.3%");
+    expect(screen.getByTestId("subbar-weapons-pct").textContent).toBe("0/2 · 0%");
+    expect(screen.getByTestId("subbar-weapons-fill").style.width).toBe("0%");
     expect(screen.getByTestId("dashboard-counts").textContent).toContain("1 mastered");
     expect(screen.getByTestId("dashboard-counts").textContent).toContain("of 5");
     expect(screen.getByTestId("category-warframe").textContent).toContain("33.3%");
@@ -20,6 +25,25 @@ describe("Dashboard (M4.5)", () => {
     expect(screen.getByTestId("easiest-/wf/ashprime").textContent).toContain("2 parts missing");
     expect(screen.getByTestId("easiest-/wf/ashprime").textContent).toContain("25,000");
     expect(screen.getByTestId("pinned-/wf/ashprime").textContent).toContain("Ash Prime");
+  });
+
+  it("pinned items group by warframes/weapons with per-item progress", async () => {
+    installBridge(ENTRIES.map((e) => ({ ...e, pinned: true })));
+    render(<DashboardView />);
+    const warframeGroup = await screen.findByTestId("pinned-group-warframes");
+    expect(screen.getByTestId("pinned-group-weapons")).toBeTruthy();
+    expect(screen.queryByTestId("pinned-group-other")).toBeNull();
+    expect(warframeGroup.textContent).toContain("Ash Prime");
+    expect(warframeGroup.textContent).toContain("Mag");
+    // One row per stage: mastered, partial (parts), built (level), missing.
+    expect(screen.getByTestId("pinned-progress-/wf/ash").textContent).toBe("Mastered · Lv 30");
+    expect(screen.getByTestId("pinned-bar-/wf/ash").style.width).toBe("100%");
+    expect(screen.getByTestId("pinned-progress-/wf/ashprime").textContent).toBe("1/3 parts");
+    expect(screen.getByTestId("pinned-bar-/wf/ashprime").style.width).toBe("33%");
+    expect(screen.getByTestId("pinned-progress-/w/skana").textContent).toBe("Lv 7/30");
+    expect(screen.getByTestId("pinned-bar-/w/skana").style.width).toBe("23%");
+    expect(screen.getByTestId("pinned-progress-/wf/mag").textContent).toBe("Not started");
+    expect(screen.getByTestId("pinned-bar-/wf/mag").style.width).toBe("0%");
   });
 
   it("no inventory loaded -> import prompt, no headline", async () => {

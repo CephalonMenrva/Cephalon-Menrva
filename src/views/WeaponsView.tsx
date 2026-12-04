@@ -9,10 +9,13 @@ import ChecklistToolbar from "../app/ChecklistToolbar";
 import ItemDetail from "../app/ItemDetail";
 import Modal from "../app/Modal";
 import VirtualGrid from "../app/VirtualGrid";
-import { applyFilters, stageCounts, type StageFilter } from "../app/checklistFilters";
+import {
+  applyFilters,
+  stageCounts,
+  WEAPON_CATEGORIES,
+  type StageFilter,
+} from "../app/checklistFilters";
 import { useCompletion } from "../app/useCompletion";
-
-const WEAPON_CATEGORIES = new Set(["primary", "secondary", "melee"]);
 
 export default function WeaponsView(): React.ReactElement {
   const { loading, summary, entries, togglePin, toggleExclude } = useCompletion();

@@ -1,8 +1,12 @@
-// Pure checklist filtering helpers (SPEC M4.2/M4.3 search + stage filters).
+// Pure checklist filtering + progress helpers (SPEC M4.2/M4.3 search + stage
+// filters; dashboard bars + pinned progress for the M6 "in progress" widget).
 
-import type { ChecklistEntry, ChecklistPart, Stage } from "../../shared/api";
+import type { ChecklistEntry, ChecklistPart, CompletionSummary, Stage } from "../../shared/api";
 
 export type StageFilter = Stage | "all";
+
+/** Categories counted as weapons — shared by the Weapons view and the dashboard. */
+export const WEAPON_CATEGORIES = new Set(["primary", "secondary", "melee"]);
 
 /** Live chip counts for the toolbar (UI plan §3.4: WFHelper-style pills). */
 export function stageCounts(entries: ChecklistEntry[]): Record<StageFilter, number> {
@@ -34,4 +38,46 @@ export function ownedPartCount(e: ChecklistEntry): number {
 
 export function missingParts(e: ChecklistEntry): ChecklistPart[] {
   return e.parts.filter((p) => !p.owned);
+}
+
+export interface GroupStats {
+  total: number;
+  mastered: number;
+  percent: number; // mastered/total, 0..100 rounded to 1 decimal
+}
+
+/** Roll the summary's per-category rows up into one bar (warframes/weapons). */
+export function groupStats(
+  byCategory: CompletionSummary["byCategory"],
+  match: (category: string) => boolean,
+): GroupStats {
+  let total = 0;
+  let mastered = 0;
+  for (const c of byCategory) {
+    if (!match(c.category)) continue;
+    total += c.total;
+    mastered += c.counts.mastered;
+  }
+  return {
+    total,
+    mastered,
+    percent: total === 0 ? 0 : Math.round((mastered / total) * 1000) / 10,
+  };
+}
+
+/** How far along one item is: bar percent (0..100) + short human label. */
+export function entryProgress(e: ChecklistEntry): { percent: number; label: string } {
+  switch (e.stage) {
+    case "mastered":
+      return { percent: 100, label: `Mastered · Lv ${e.level}` };
+    case "built":
+      return { percent: Math.round((e.level / 30) * 100), label: `Lv ${e.level}/30` };
+    case "partial": {
+      const owned = ownedPartCount(e);
+      const percent = e.parts.length === 0 ? 0 : Math.round((owned / e.parts.length) * 100);
+      return { percent, label: `${owned}/${e.parts.length} parts` };
+    }
+    default:
+      return { percent: 0, label: "Not started" };
+  }
 }

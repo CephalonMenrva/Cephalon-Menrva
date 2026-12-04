@@ -105,13 +105,15 @@ Load test data first: Settings → Inventory → **Import inventory file…** �
 
 ## 4. Dashboard
 
-| ID     | Step                                                                           | Expected                                                                  | Result |
-| ------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------- | ------ |
-| DASH-1 | Headline % and counts                                                          | Matches the Warframes/Weapons header percents (same snapshot)             |        |
-| DASH-2 | Category bars (Warframes / Weapons / Archwing / gear…)                         | Percentages match the respective views; bar widths match their numbers    |        |
-| DASH-3 | "Next easiest targets"                                                         | Only missing/partial items; plausible ranking (fewer/cheaper parts first) |        |
-| DASH-4 | After pinning an item in LIST-7                                                | Appears in "Pinned targets" on Dashboard                                  |        |
-| DASH-5 | Import `snapshot-sample.json`, compare Dashboard %, then import the other file | % changes immediately without restart                                     |        |
+| ID     | Step                                                                           | Expected                                                                                                                                                                 | Result |
+| ------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ |
+| DASH-1 | Headline % and counts                                                          | Matches the Warframes/Weapons header percents (same snapshot); the headline card shows a full-width completion bar filled to that %                                      |        |
+| DASH-2 | Category bars (Warframes / Weapons / Archwing / gear…)                         | Percentages match the respective views; bar widths match their numbers                                                                                                   |        |
+| DASH-3 | "Next easiest targets"                                                         | Only missing/partial items; plausible ranking (fewer/cheaper parts first)                                                                                                |        |
+| DASH-4 | After pinning an item in LIST-7                                                | Appears in "Pinned targets" on Dashboard                                                                                                                                 |        |
+| DASH-5 | Import `snapshot-sample.json`, compare Dashboard %, then import the other file | % changes immediately without restart                                                                                                                                    |        |
+| DASH-6 | Warframes / Weapons sub-bars under the headline                                | Each shows `mastered/total · %` and a bar width matching the %; percentages match the respective views' "x/y mastered" headers                                           |        |
+| DASH-7 | Pinned targets with a mix of pins                                              | Starred items grouped under Warframes / Weapons (/ Other); each row shows progress: `1/3 parts`, `Lv 7/30`, `Mastered · Lv 30` or "Not started" with a matching mini bar |        |
 
 ## 5. Relics view
 

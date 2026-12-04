@@ -7,6 +7,12 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Dashboard progress bars + pinned widget**: the headline card gains a
+  full-width completion bar plus **Warframes** and **Weapons** sub-percent
+  bars; “Pinned targets” now groups starred items into Warframes / Weapons
+  (with an Other group when needed) and shows each one's progress — parts
+  owned, mastery level or “Not started” — as a mini bar, so the things
+  you're actively working on read at a glance.
 - **Detail popups with ⓘ farm locations**: clicking a warframe/weapon
   card now opens a centered popup (Esc / backdrop / Close to dismiss)
   instead of the right rail. The whole item and each unowned part have

@@ -1,10 +1,17 @@
-// Dashboard (SPEC M4.5): headline completion %, per-category progress,
-// next-easiest targets, pinned list. M6.5d: one-time icon-download prompt.
+// Dashboard (SPEC M4.5): headline completion % with a progress bar,
+// warframes/weapons sub-bars, per-category progress, next-easiest targets,
+// and pinned ("working on") items grouped with per-item progress bars.
+// M6.5d: one-time icon-download prompt.
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { AppSettings } from "../../shared/api";
 import { useCompletion } from "../app/useCompletion";
-import { missingParts } from "../app/checklistFilters";
+import {
+  entryProgress,
+  groupStats,
+  missingParts,
+  WEAPON_CATEGORIES,
+} from "../app/checklistFilters";
 
 function priceLabel(price: number | null): string {
   return price == null ? "" : ` · ${price.toLocaleString()} ‡`;
@@ -27,6 +34,48 @@ export default function DashboardView(): React.ReactElement {
 
   const showIconPrompt =
     settings !== null && !settings.iconPrefetchAsked && entries.some((e) => e.icon !== null);
+
+  const subBars = useMemo(
+    () =>
+      summary
+        ? [
+            {
+              key: "warframes",
+              label: "Warframes",
+              stats: groupStats(summary.byCategory, (c) => c === "warframe"),
+            },
+            {
+              key: "weapons",
+              label: "Weapons",
+              stats: groupStats(summary.byCategory, (c) => WEAPON_CATEGORIES.has(c)),
+            },
+          ]
+        : [],
+    [summary],
+  );
+
+  const pinnedGroups = useMemo(() => {
+    const pinned = entries.filter((e) => e.pinned);
+    return [
+      {
+        key: "warframes",
+        label: "Warframes",
+        items: pinned.filter((e) => e.category === "warframe"),
+      },
+      {
+        key: "weapons",
+        label: "Weapons",
+        items: pinned.filter((e) => WEAPON_CATEGORIES.has(e.category)),
+      },
+      {
+        key: "other",
+        label: "Other",
+        items: pinned.filter(
+          (e) => e.category !== "warframe" && !WEAPON_CATEGORIES.has(e.category),
+        ),
+      },
+    ].filter((g) => g.items.length > 0);
+  }, [entries]);
 
   return (
     <section>
@@ -84,13 +133,43 @@ export default function DashboardView(): React.ReactElement {
             className="mt-4 rounded-lg border border-bg-raised bg-bg-surface p-6"
             data-testid="dashboard-headline"
           >
+            <h2 className="font-display text-sm tracking-wide text-accent">Total completion</h2>
             <div className="font-display text-5xl text-accent" data-testid="dashboard-percent">
               {summary.percent}%
             </div>
-            <p className="mt-1 text-sm text-muted" data-testid="dashboard-counts">
+            <div
+              className="mt-3 h-3 overflow-hidden rounded bg-bg-raised"
+              data-testid="dashboard-bar"
+            >
+              <div
+                className="h-3 rounded bg-accent"
+                data-testid="dashboard-bar-fill"
+                style={{ width: `${summary.percent}%` }}
+              />
+            </div>
+            <p className="mt-2 text-sm text-muted" data-testid="dashboard-counts">
               {summary.counts.mastered} mastered · {summary.counts.built} unmastered ·{" "}
               {summary.counts.partial} parts · {summary.counts.missing} missing of {summary.total}
             </p>
+            <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+              {subBars.map((b) => (
+                <li key={b.key} data-testid={`subbar-${b.key}`}>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-primary">{b.label}</span>
+                    <span className="text-muted" data-testid={`subbar-${b.key}-pct`}>
+                      {b.stats.mastered}/{b.stats.total} · {b.stats.percent}%
+                    </span>
+                  </div>
+                  <div className="mt-1 h-2 overflow-hidden rounded bg-bg-raised">
+                    <div
+                      className="h-2 rounded bg-accent"
+                      data-testid={`subbar-${b.key}-fill`}
+                      style={{ width: `${b.stats.percent}%` }}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ul>
           </div>
 
           <div className="mt-4 rounded-lg border border-bg-raised bg-bg-surface p-4">
@@ -131,21 +210,54 @@ export default function DashboardView(): React.ReactElement {
           </div>
 
           <div className="mt-4 rounded-lg border border-bg-raised bg-bg-surface p-4">
-            <h2 className="font-display text-sm tracking-wide text-accent">Pinned targets</h2>
-            <ul className="mt-2 text-sm">
-              {entries
-                .filter((e) => e.pinned)
-                .map((e) => (
-                  <li key={e.uniqueName} className="py-0.5" data-testid={`pinned-${e.uniqueName}`}>
-                    <span className="text-accent">★</span>{" "}
-                    <span className="text-primary">{e.name}</span>{" "}
-                    <span className="text-muted">({e.stage})</span>
-                  </li>
-                ))}
-              {!entries.some((e) => e.pinned) && (
-                <li className="text-muted">Nothing pinned — pin targets from a checklist.</li>
-              )}
-            </ul>
+            <h2 className="font-display text-sm tracking-wide text-accent">
+              Pinned targets — what you are working on
+            </h2>
+            {pinnedGroups.map((g) => (
+              <div key={g.key} data-testid={`pinned-group-${g.key}`}>
+                <h3 className="mt-3 font-display text-xs tracking-wide text-muted">{g.label}</h3>
+                <ul className="mt-1">
+                  {g.items.map((e) => {
+                    const p = entryProgress(e);
+                    return (
+                      <li
+                        key={e.uniqueName}
+                        className="py-1"
+                        data-testid={`pinned-${e.uniqueName}`}
+                      >
+                        <div className="flex items-baseline justify-between text-sm">
+                          <span>
+                            <span className="text-accent">★</span>{" "}
+                            <span className="text-primary">{e.name}</span>{" "}
+                            <span className="text-muted">({e.type})</span>
+                          </span>
+                          <span
+                            className="text-xs text-muted"
+                            data-testid={`pinned-progress-${e.uniqueName}`}
+                          >
+                            {p.label}
+                          </span>
+                        </div>
+                        <div className="mt-1 h-1.5 overflow-hidden rounded bg-bg-raised">
+                          <div
+                            className={`h-1.5 rounded ${
+                              e.stage === "mastered" ? "bg-stage-mastered" : "bg-accent"
+                            }`}
+                            data-testid={`pinned-bar-${e.uniqueName}`}
+                            style={{ width: `${p.percent}%` }}
+                          />
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+            {pinnedGroups.length === 0 && (
+              <p className="mt-2 text-sm text-muted">
+                Nothing pinned — pin targets from a checklist to track them here.
+              </p>
+            )}
           </div>
         </>
       )}
