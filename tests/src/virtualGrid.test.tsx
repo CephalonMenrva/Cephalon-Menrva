@@ -1,10 +1,13 @@
 /** @vitest-environment jsdom */
-import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import VirtualGrid from "../../src/app/VirtualGrid";
 import type { ChecklistEntry } from "../../shared/api";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 function makeEntries(n: number): ChecklistEntry[] {
   return Array.from({ length: n }, (_, i): ChecklistEntry => ({
@@ -88,5 +91,50 @@ describe("VirtualGrid", () => {
     );
     expect(screen.getByTestId("item-/t/1")).toBeTruthy(); // 2 rows fit -> index 1 visible
     expect(screen.queryByTestId("item-/t/2")).toBeNull(); // single column
+  });
+
+  it("omitted height -> fixed fallback viewport when unmeasured (jsdom)", () => {
+    render(
+      <VirtualGrid
+        items={makeEntries(40)}
+        testId="grid"
+        width={700}
+        cardHeight={180}
+        gap={12}
+        overscan={0}
+        renderItem={(e) => <span data-testid={`item-${e.uniqueName}`}>{e.name}</span>}
+      />,
+    );
+    // 3 cols; viewport falls back to 560px -> ceil(560/192) = 3 rows -> 9 items
+    expect(screen.getByTestId("item-/t/8")).toBeTruthy();
+    expect(screen.queryByTestId("item-/t/9")).toBeNull();
+    expect(screen.getByTestId("grid").className).toContain("absolute inset-0");
+  });
+
+  it("omitted height -> ResizeObserver-measured viewport fills an ultrawide window", () => {
+    let cb: ((entries: { contentRect: { width: number; height: number } }[]) => void) | undefined;
+    class FakeRO {
+      constructor(callback: typeof cb) {
+        cb = callback;
+      }
+      observe(): void {}
+      disconnect(): void {}
+    }
+    vi.stubGlobal("ResizeObserver", FakeRO);
+    render(
+      <VirtualGrid
+        items={makeEntries(40)}
+        testId="grid"
+        cardHeight={180}
+        gap={12}
+        overscan={0}
+        renderItem={(e) => <span data-testid={`item-${e.uniqueName}`}>{e.name}</span>}
+      />,
+    );
+    act(() => cb?.([{ contentRect: { width: 1476, height: 1228 } }])); // max ultrawide box
+    // 1476px -> 8 cols; 1228px -> 7 rows fit but only 5 exist -> everything visible
+    expect(screen.getByTestId("item-/t/39")).toBeTruthy();
+    expect(screen.queryByTestId("grid-spacer-bottom")).toBeNull();
+    expect(screen.getByTestId("grid").getAttribute("style")).toBeNull();
   });
 });

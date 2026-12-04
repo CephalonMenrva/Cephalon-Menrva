@@ -1,7 +1,9 @@
-// Windowed item grid (UI plan M6.5b): all math lives in gridModel.ts (pure,
-// fully unit-tested); this is the scroll/measure glue, same split as
-// VirtualList.tsx. Tests pass `width` explicitly — production measures with
-// ResizeObserver (absent in jsdom, hence the guard).
+// Windowed item grid (UI plan M6.5b; ultrawide fix): all math lives in
+// gridModel.ts (pure, fully unit-tested); this is the scroll/measure glue,
+// same split as VirtualList.tsx. Tests pass `width`/`height` explicitly —
+// production omits `height` and measures the container with a ResizeObserver
+// (absent in jsdom, hence the fallback), so the grid fills the whole window
+// on tall/ultrawide screens instead of stopping at a fixed band.
 
 import { useEffect, useRef, useState } from "react";
 import { columnCount, spacerHeight, windowFor } from "./gridModel";
@@ -9,10 +11,17 @@ import { columnCount, spacerHeight, windowFor } from "./gridModel";
 export const GRID_MIN_COL_WIDTH = 168;
 export const GRID_GAP = 12;
 export const GRID_CARD_HEIGHT = 190;
+/** Pre-measure / no-ResizeObserver fallback viewport when `height` is omitted. */
+export const GRID_FALLBACK_HEIGHT = 560;
 
 interface VirtualGridProps<T> {
   items: T[];
-  height: number;
+  /**
+   * Fixed viewport height (px). Omit in production: the grid then fills its
+   * parent (`relative` + sized, e.g. `flex-1 min-h-0`) and scales with the
+   * window — column *and* row counts grow on ultrawide monitors.
+   */
+  height?: number;
   testId: string;
   /** Tests only: deterministic container width (px). */
   width?: number;
@@ -35,28 +44,34 @@ export default function VirtualGrid<T>({
   renderItem,
 }: VirtualGridProps<T>): React.ReactElement {
   const [scrollTop, setScrollTop] = useState(0);
-  const [measured, setMeasured] = useState(0);
+  const [measured, setMeasured] = useState({ width: 0, height: 0 });
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (width !== undefined) return;
     const node = rootRef.current;
     if (!node || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver((entries) => setMeasured(entries[0].contentRect.width));
+    const ro = new ResizeObserver((entries) => {
+      const box = entries[0].contentRect;
+      setMeasured({ width: box.width, height: box.height });
+    });
     ro.observe(node);
     return () => ro.disconnect();
   }, [width]);
 
-  const cols = columnCount(width ?? measured, minColWidth, gap);
-  const win = windowFor(scrollTop, height, items.length, cols, cardHeight, gap, overscan);
+  const cols = columnCount(width ?? measured.width, minColWidth, gap);
+  const viewportHeight = height ?? (measured.height || GRID_FALLBACK_HEIGHT);
+  const win = windowFor(scrollTop, viewportHeight, items.length, cols, cardHeight, gap, overscan);
   const slice = items.slice(win.start, win.end);
 
   return (
     <div
       ref={rootRef}
       data-testid={testId}
-      className="overflow-y-auto"
-      style={{ height }}
+      // Explicit height -> fixed band (tests); omitted -> stretch to the
+      // sized `relative` parent, so the grid grows with the window.
+      className={`overflow-y-auto ${height === undefined ? "absolute inset-0" : ""}`}
+      style={height === undefined ? undefined : { height }}
       onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
     >
       <div

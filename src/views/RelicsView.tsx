@@ -43,17 +43,17 @@ export default function RelicsView(): React.ReactElement {
   const selectedEntry = view?.entries.find((e) => e.id === selected);
 
   return (
-    <section>
-      <h1 className="font-display text-2xl text-primary">Relics</h1>
+    <section className="flex h-full min-h-0 flex-col">
+      <h1 className="font-display shrink-0 text-2xl text-primary">Relics</h1>
       {view && (
-        <p className="mt-1 text-sm text-muted" data-testid="relics-summary">
+        <p className="mt-1 shrink-0 text-sm text-muted" data-testid="relics-summary">
           {view.hasInventory
             ? `${view.ownedTables}/${view.totalTables} relic tables owned, ${view.neededTables} still drop something you need`
             : "No inventory loaded — import one in Settings to see which relics you own."}
         </p>
       )}
       {view && view.byTier.length > 0 && (
-        <div className="mt-2 flex flex-wrap gap-3 text-xs" data-testid="relics-tiers">
+        <div className="mt-2 flex shrink-0 flex-wrap gap-3 text-xs" data-testid="relics-tiers">
           {view.byTier.map((t) => (
             <span key={t.tier} className={TIER_TEXT[t.tier] ?? "text-muted"}>
               {t.tier} {t.owned}/{t.total}
@@ -61,7 +61,7 @@ export default function RelicsView(): React.ReactElement {
           ))}
         </div>
       )}
-      <div className="mt-3 flex flex-wrap items-center gap-2">
+      <div className="mt-3 flex shrink-0 flex-wrap items-center gap-2">
         <input
           data-testid="relics-search"
           value={query}
@@ -84,17 +84,16 @@ export default function RelicsView(): React.ReactElement {
           </button>
         ))}
       </div>
-      {loading && !view ? (
-        <p className="mt-4 text-sm text-muted">Loading relics…</p>
-      ) : rows.length === 0 ? (
-        <p className="mt-3 py-2 text-sm text-muted" data-testid="relics-empty">
-          No relics match.
-        </p>
-      ) : (
-        <div className="mt-3">
+      <div className="relative mt-3 min-h-0 flex-1">
+        {loading && !view ? (
+          <p className="mt-4 text-sm text-muted">Loading relics…</p>
+        ) : rows.length === 0 ? (
+          <p className="mt-1 py-2 text-sm text-muted" data-testid="relics-empty">
+            No relics match.
+          </p>
+        ) : (
           <VirtualGrid
             items={rows}
-            height={560}
             testId="relics-grid"
             renderItem={(e) => (
               <RelicTile
@@ -104,8 +103,8 @@ export default function RelicsView(): React.ReactElement {
               />
             )}
           />
-        </div>
-      )}
+        )}
+      </div>
       {selectedEntry && (
         <Modal testId="relics-modal" onClose={() => setSelected(null)}>
           <RelicDetail entry={selectedEntry} onClose={() => setSelected(null)} />

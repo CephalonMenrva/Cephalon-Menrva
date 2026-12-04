@@ -30,7 +30,7 @@ export default function ChecklistToolbar({
   counts,
 }: ToolbarProps): React.ReactElement {
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-2">
+    <div className="mt-3 flex shrink-0 flex-wrap items-center gap-2">
       <input
         type="search"
         data-testid={`${testPrefix}-search`}

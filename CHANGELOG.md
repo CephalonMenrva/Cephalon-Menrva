@@ -7,6 +7,11 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Grids fill the window (ultrawide-friendly)**: the Warframes / Weapons /
+  Relics grids no longer stop at a fixed 560px band — the grid viewport is
+  measured with a ResizeObserver and stretches to the full window height, so
+  maximizing on an ultrawide/tall monitor shows many more tiles at once
+  (columns were already unlimited via `auto-fill`).
 - **Relics as a tile grid**: the Relics view now browses like Warframes/
   Weapons — windowed grid of WFHelper-style cards (`relics-grid`) where
   the tile art is the table id in the tier's color, with a needed-reward

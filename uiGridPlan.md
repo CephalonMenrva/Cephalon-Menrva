@@ -160,6 +160,17 @@ prompt on first launch.**
   `relicTiers.ts` (view header, overlay rows, tiles). Overlay keeps `RelicRow`
   (its `onSelect` support dropped — unused once the view switched).
 
+### 3.7 Full-height grids (ultrawide fix)
+
+- `height={560}` on the three grids was the only thing that capped the layout:
+  columns already grew without limit (`auto-fill, minmax(168px,1fr)`), but the
+  grid stayed a fixed 560px band with dead space under it on big monitors.
+- `VirtualGrid` now takes `height` as an optional test-only prop; production
+  omits it, the root renders `absolute inset-0` inside a `relative flex-1
+min-h-0` wrapper, and the existing ResizeObserver measures BOTH width and
+  height for the windowing math. jsdom/pre-measure fallback:
+  `GRID_FALLBACK_HEIGHT = 560` keeps view tests and the first frame unchanged.
+
 ## 4. Stages (each: tests green, coverage gates, lint/format, commit, report)
 
 | Stage    | Scope                                                                   | Key files                                                                                                                                                                                         | Tests                                                                                                                                                                   |

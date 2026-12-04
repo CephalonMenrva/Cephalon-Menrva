@@ -114,6 +114,9 @@ The Dashboard, Warframes and Weapons views track every craftable item through
 `Missing → Parts → Unmastered → Mastered` (level 30 = mastered). Prime/Dex
 variants are separate rows; Zaw components are excluded from the checklist.
 Pins and exclusions persist in `completion-overrides.json` next to the saves.
+The card grids are windowed and fully responsive — they keep adding columns
+and rows as the window grows, so a maximized ultrawide monitor shows far more
+tiles at once.
 
 ### Manual acceptance walkthrough
 

@@ -24,10 +24,10 @@ export default function WarframesView(): React.ReactElement {
   const selectedEntry: ChecklistEntry | undefined = entries.find((e) => e.uniqueName === selected);
 
   return (
-    <section>
-      <h1 className="font-display text-2xl text-primary">Warframes</h1>
+    <section className="flex h-full min-h-0 flex-col">
+      <h1 className="font-display shrink-0 text-2xl text-primary">Warframes</h1>
       {summary && (
-        <p className="mt-1 text-sm text-muted" data-testid="warframes-percent">
+        <p className="mt-1 shrink-0 text-sm text-muted" data-testid="warframes-percent">
           {summary.hasInventory
             ? `${summary.counts.mastered}/${summary.total} mastered`
             : "No inventory loaded — import one in Settings to track progress."}
@@ -41,7 +41,7 @@ export default function WarframesView(): React.ReactElement {
         onStage={setStage}
         counts={counts}
       />
-      <div className="mt-3">
+      <div className="relative mt-3 min-h-0 flex-1">
         {loading && !summary ? (
           <p className="mt-4 text-sm text-muted">Loading checklist…</p>
         ) : rows.length === 0 ? (
@@ -49,7 +49,6 @@ export default function WarframesView(): React.ReactElement {
         ) : (
           <VirtualGrid
             items={rows}
-            height={560}
             testId="warframes-grid"
             renderItem={(e) => (
               <ItemCard
