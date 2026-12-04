@@ -1,12 +1,13 @@
-// Weapons checklist view (SPEC M4.3): ~580 rows, virtualized list.
+// Weapons checklist view (SPEC M4.3; grid redesign M6.5c): ~580 items in a
+// windowed tile grid, detail/Farm board in a right rail on wide layouts.
 
 import { useMemo, useState } from "react";
 import type { ChecklistEntry } from "../../shared/api";
-import ChecklistRow from "../app/ChecklistRow";
+import ItemCard from "../app/ItemCard";
 import ChecklistToolbar from "../app/ChecklistToolbar";
 import ItemDetail from "../app/ItemDetail";
-import VirtualList from "../app/VirtualList";
-import { applyFilters, type StageFilter } from "../app/checklistFilters";
+import VirtualGrid from "../app/VirtualGrid";
+import { applyFilters, stageCounts, type StageFilter } from "../app/checklistFilters";
 import { useCompletion } from "../app/useCompletion";
 
 const WEAPON_CATEGORIES = new Set(["primary", "secondary", "melee"]);
@@ -17,15 +18,12 @@ export default function WeaponsView(): React.ReactElement {
   const [stage, setStage] = useState<StageFilter>("all");
   const [selected, setSelected] = useState<string | null>(null);
 
-  const rows = useMemo(
-    () =>
-      applyFilters(
-        entries.filter((e) => WEAPON_CATEGORIES.has(e.category)),
-        query,
-        stage,
-      ),
-    [entries, query, stage],
+  const byCategory = useMemo(
+    () => entries.filter((e) => WEAPON_CATEGORIES.has(e.category)),
+    [entries],
   );
+  const rows = useMemo(() => applyFilters(byCategory, query, stage), [byCategory, query, stage]);
+  const counts = useMemo(() => stageCounts(byCategory), [byCategory]);
   const selectedEntry: ChecklistEntry | undefined = entries.find((e) => e.uniqueName === selected);
 
   return (
@@ -44,41 +42,42 @@ export default function WeaponsView(): React.ReactElement {
         stage={stage}
         onQuery={setQuery}
         onStage={setStage}
+        counts={counts}
       />
-      {loading && !summary ? (
-        <p className="mt-4 text-sm text-muted">Loading checklist…</p>
-      ) : rows.length === 0 ? (
-        <p className="mt-4 text-sm text-muted">No matches.</p>
-      ) : (
-        <VirtualList
-          items={rows}
-          height={560}
-          rowHeight={36}
-          overscan={4}
-          testId="weapons-list"
-          renderItem={(e) => (
-            <div key={e.uniqueName} style={{ height: 36 }}>
-              <ChecklistRow
-                entry={e}
-                testPrefix="weapons"
-                selected={e.uniqueName === selected}
-                onSelect={() => setSelected(e.uniqueName)}
-                onPin={() => void togglePin(e.uniqueName)}
-              />
-            </div>
+      <div className="mt-3 grid gap-3 xl:grid-cols-[minmax(0,1fr)_360px] xl:gap-4">
+        <div>
+          {loading && !summary ? (
+            <p className="mt-4 text-sm text-muted">Loading checklist…</p>
+          ) : rows.length === 0 ? (
+            <p className="mt-1 py-2 text-sm text-muted">No matches.</p>
+          ) : (
+            <VirtualGrid
+              items={rows}
+              height={560}
+              testId="weapons-grid"
+              renderItem={(e) => (
+                <ItemCard
+                  entry={e}
+                  testPrefix="weapons"
+                  selected={e.uniqueName === selected}
+                  onSelect={() => setSelected(e.uniqueName)}
+                  onPin={() => void togglePin(e.uniqueName)}
+                />
+              )}
+            />
           )}
-        />
-      )}
-      {selectedEntry && (
-        <div className="mt-4">
-          <ItemDetail
-            entry={selectedEntry}
-            onClose={() => setSelected(null)}
-            onPin={() => void togglePin(selectedEntry.uniqueName)}
-            onExclude={() => void toggleExclude(selectedEntry.uniqueName)}
-          />
         </div>
-      )}
+        {selectedEntry && (
+          <div className="xl:sticky xl:top-0">
+            <ItemDetail
+              entry={selectedEntry}
+              onClose={() => setSelected(null)}
+              onPin={() => void togglePin(selectedEntry.uniqueName)}
+              onExclude={() => void toggleExclude(selectedEntry.uniqueName)}
+            />
+          </div>
+        )}
+      </div>
     </section>
   );
 }

@@ -49,7 +49,7 @@ export default function ItemCard({
     <div
       data-testid={`${testPrefix}-${entry.uniqueName}`}
       data-stage={entry.stage}
-      className={`relative flex flex-col overflow-hidden rounded-lg border ${border} ${
+      className={`relative flex h-full flex-col overflow-hidden rounded-lg border ${border} ${
         entry.stage === "missing" ? "opacity-60" : ""
       }`}
     >

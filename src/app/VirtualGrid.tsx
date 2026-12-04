@@ -8,7 +8,7 @@ import { columnCount, spacerHeight, windowFor } from "./gridModel";
 
 export const GRID_MIN_COL_WIDTH = 168;
 export const GRID_GAP = 12;
-export const GRID_CARD_HEIGHT = 170;
+export const GRID_CARD_HEIGHT = 190;
 
 interface VirtualGridProps<T> {
   items: T[];

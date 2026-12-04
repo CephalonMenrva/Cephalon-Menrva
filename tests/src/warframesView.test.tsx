@@ -11,12 +11,14 @@ afterEach(cleanup);
 beforeEach(() => installBridge(ENTRIES));
 
 describe("Warframes view (M4.2)", () => {
-  it("lists warframe rows with badges and part progress, no weapons", async () => {
+  it("renders warframe cards with badges and part progress, no weapons", async () => {
     render(<WarframesView />);
     expect(await screen.findByTestId("warframes-/wf/ashprime")).toBeTruthy();
+    expect(screen.getByTestId("warframes-grid")).toBeTruthy();
     expect(screen.getByTestId("warframes-/wf/ash")).toBeTruthy();
     expect(screen.queryByTestId("warframes-/w/skana")).toBeNull();
     expect(screen.getByTestId("warframes-percent").textContent).toContain("1/5 mastered");
+    expect(screen.getByTestId("warframes-count-mastered").textContent).toBe("1");
     expect(screen.getByTestId("warframes-/wf/ashprime").textContent).toContain("1/3 parts");
     expect(screen.getByTestId("warframes-/wf/ash").textContent).toContain("Mastered");
   });

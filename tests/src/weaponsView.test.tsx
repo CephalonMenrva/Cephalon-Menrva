@@ -17,24 +17,34 @@ const GENERATED: ChecklistEntry[] = Array.from({ length: 100 }, (_, i) => ({
   buildPrice: 1000 + i,
   pinned: false,
   parts: [],
+  icon: null,
 }));
 
 beforeEach(() => installBridge([...ENTRIES, ...GENERATED]));
 
 describe("Weapons view (M4.3, virtualized)", () => {
-  it("lists only weapons and renders a windowed slice of the rows", async () => {
+  it("renders the weapon grid and a windowed slice of the cards", async () => {
     render(<WeaponsView />);
-    const list = await screen.findByTestId("weapons-list");
+    const grid = await screen.findByTestId("weapons-grid");
     expect(screen.getByTestId("weapons-/w/skana")).toBeTruthy();
     expect(screen.queryByTestId("weapons-/wf/ash")).toBeNull();
-    // windowed: early rows present, far-away rows absent until scrolled.
-    expect(screen.getByTestId("weapons-/w/gen/5")).toBeTruthy();
-    expect(screen.queryByTestId("weapons-/w/gen/99")).toBeNull();
+    // windowed (jsdom measures one column; rows 0-4 in the slice):
+    expect(screen.getByTestId("weapons-/w/gen/2")).toBeTruthy();
+    expect(screen.queryByTestId("weapons-/w/gen/3")).toBeNull();
+    expect(screen.getByTestId("weapons-grid-spacer-bottom")).toBeTruthy();
 
-    list.scrollTop = 3000;
-    fireEvent.scroll(list);
+    grid.scrollTop = 20000;
+    fireEvent.scroll(grid);
     await waitFor(() => expect(screen.getByTestId("weapons-/w/gen/99")).toBeTruthy());
-    expect(screen.queryByTestId("weapons-/w/gen/5")).toBeNull();
+    expect(screen.queryByTestId("weapons-/w/gen/2")).toBeNull();
+  });
+
+  it("toolbar chips carry live stage counts (M6.5)", async () => {
+    render(<WeaponsView />);
+    await screen.findByTestId("weapons-grid");
+    expect(screen.getByTestId("weapons-count-all").textContent).toBe("102");
+    expect(screen.getByTestId("weapons-count-missing").textContent).toBe("101");
+    expect(screen.getByTestId("weapons-count-built").textContent).toBe("1");
   });
 
   it("percent line covers the whole checklist, and search filters the list", async () => {

@@ -4,6 +4,19 @@ import type { ChecklistEntry, ChecklistPart, Stage } from "../../shared/api";
 
 export type StageFilter = Stage | "all";
 
+/** Live chip counts for the toolbar (UI plan §3.4: WFHelper-style pills). */
+export function stageCounts(entries: ChecklistEntry[]): Record<StageFilter, number> {
+  const counts: Record<StageFilter, number> = {
+    all: entries.length,
+    missing: 0,
+    partial: 0,
+    built: 0,
+    mastered: 0,
+  };
+  for (const e of entries) counts[e.stage]++;
+  return counts;
+}
+
 export function applyFilters(
   entries: ChecklistEntry[],
   query: string,

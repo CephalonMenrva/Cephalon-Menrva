@@ -17,6 +17,8 @@ interface ToolbarProps {
   stage: StageFilter;
   onQuery(next: string): void;
   onStage(next: StageFilter): void;
+  /** Live per-stage chip counts over the category-filtered entries (M6.5c). */
+  counts?: Record<StageFilter, number>;
 }
 
 export default function ChecklistToolbar({
@@ -25,6 +27,7 @@ export default function ChecklistToolbar({
   stage,
   onQuery,
   onStage,
+  counts,
 }: ToolbarProps): React.ReactElement {
   return (
     <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -52,6 +55,11 @@ export default function ChecklistToolbar({
             }`}
           >
             {STAGE_LABELS[opt]}
+            {counts && (
+              <span data-testid={`${testPrefix}-count-${opt}`} className="ml-1 opacity-70">
+                {counts[opt]}
+              </span>
+            )}
           </button>
         ))}
       </div>
