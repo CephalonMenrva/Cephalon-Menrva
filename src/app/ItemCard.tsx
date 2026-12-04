@@ -1,0 +1,122 @@
+// Checklist grid card (UI plan M6.5b): icon tile + stage line + rank bar,
+// WFHelper-style (uiGridPlan §3.1). Same test IDs as ChecklistRow so the
+// view tests survive the list -> grid switch.
+
+import { useState } from "react";
+import type { ChecklistEntry } from "../../shared/api";
+import { ownedPartCount } from "./checklistFilters";
+import { PartsText, StageBadge } from "./StageBadge";
+
+// Mirrors main/completion (level 30 = mastered).
+const MASTERY_LEVEL = 30;
+
+/** WFHelper shows the corner stat only where it says something:
+ * multi-part partials show parts owned; built-but-unmastered show the level. */
+export function cardCornerText(entry: ChecklistEntry): string | null {
+  if (entry.stage === "partial" && entry.parts.length > 0) {
+    return `${ownedPartCount(entry)}/${entry.parts.length}`;
+  }
+  if (entry.level > 0 && entry.stage !== "mastered") return String(entry.level);
+  return null;
+}
+
+interface ItemCardProps {
+  entry: ChecklistEntry;
+  testPrefix: string;
+  selected: boolean;
+  onSelect(): void;
+  onPin(): void;
+}
+
+export default function ItemCard({
+  entry,
+  testPrefix,
+  selected,
+  onSelect,
+  onPin,
+}: ItemCardProps): React.ReactElement {
+  const [imgFailed, setImgFailed] = useState(false);
+  const parts = PartsText(entry);
+  const corner = cardCornerText(entry);
+  const rankPct =
+    entry.stage === "mastered" ? 100 : Math.min(100, (entry.level / MASTERY_LEVEL) * 100);
+  const border = selected
+    ? "border-accent bg-bg-raised"
+    : entry.stage === "mastered"
+      ? "border-accent/40 bg-bg-surface"
+      : "border-bg-raised bg-bg-surface";
+  return (
+    <div
+      data-testid={`${testPrefix}-${entry.uniqueName}`}
+      data-stage={entry.stage}
+      className={`relative flex flex-col overflow-hidden rounded-lg border ${border} ${
+        entry.stage === "missing" ? "opacity-60" : ""
+      }`}
+    >
+      <button
+        type="button"
+        data-testid={`select-${entry.uniqueName}`}
+        onClick={onSelect}
+        className="flex flex-1 flex-col text-left"
+      >
+        <div className="relative flex h-24 items-center justify-center border-b border-bg-raised bg-bg-deep p-2">
+          {entry.icon !== null && !imgFailed ? (
+            <img
+              src={`wfc-icon://${entry.icon}`}
+              alt=""
+              loading="lazy"
+              onError={() => setImgFailed(true)}
+              className="max-h-full max-w-full object-contain"
+            />
+          ) : (
+            <span aria-hidden className="font-display text-3xl text-muted">
+              {entry.name.slice(0, 1).toUpperCase()}
+            </span>
+          )}
+          {corner && (
+            <span
+              data-testid={`corner-${entry.uniqueName}`}
+              className="absolute right-1.5 bottom-1 font-display text-sm font-bold text-primary"
+            >
+              {corner}
+            </span>
+          )}
+        </div>
+        <div className="flex flex-col gap-1 p-2">
+          <span className="truncate font-display text-sm font-semibold text-primary">
+            {entry.name}
+          </span>
+          <span className="flex items-center gap-1.5">
+            <StageBadge stage={entry.stage} />
+            {parts && <span className="text-xs text-muted">{parts}</span>}
+          </span>
+          <span
+            data-testid={`rank-${entry.uniqueName}`}
+            className="h-1 w-full overflow-hidden rounded-full bg-bg-raised"
+          >
+            <span
+              className={`block h-full rounded-full ${
+                entry.stage === "mastered" ? "bg-success" : "bg-accent"
+              }`}
+              style={{ width: `${rankPct}%` }}
+            />
+          </span>
+        </div>
+      </button>
+      <button
+        type="button"
+        data-testid={`pin-${entry.uniqueName}`}
+        onClick={onPin}
+        aria-pressed={entry.pinned}
+        title={entry.pinned ? "Unpin target" : "Pin target"}
+        className={`absolute top-1.5 right-1.5 rounded border px-1.5 py-0.5 text-xs ${
+          entry.pinned
+            ? "border-accent text-accent"
+            : "border-bg-raised text-muted hover:text-accent"
+        }`}
+      >
+        {entry.pinned ? "★" : "☆"}
+      </button>
+    </div>
+  );
+}

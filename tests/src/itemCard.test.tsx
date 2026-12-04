@@ -1,0 +1,150 @@
+/** @vitest-environment jsdom */
+import { describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import ItemCard, { cardCornerText } from "../../src/app/ItemCard";
+import type { ChecklistEntry } from "../../shared/api";
+import { ENTRIES } from "./completionFixtures";
+import { afterEach } from "vitest";
+
+afterEach(cleanup);
+
+const byName = (name: string): ChecklistEntry => {
+  const e = ENTRIES.find((x) => x.name === name);
+  if (!e) throw new Error(`fixture ${name} missing`);
+  return e;
+};
+
+const noop = (): void => undefined;
+
+describe("cardCornerText", () => {
+  it("multi-part partial shows parts owned; built shows level; mastered/missing show nothing", () => {
+    expect(cardCornerText(byName("Ash Prime"))).toBe("1/3");
+    expect(cardCornerText(byName("Skana"))).toBe("7");
+    expect(cardCornerText(byName("Ash"))).toBeNull();
+    expect(cardCornerText(byName("Mag"))).toBeNull();
+  });
+});
+
+describe("ItemCard", () => {
+  it("renders icon via wfc-icon scheme with row-compatible test IDs", () => {
+    render(
+      <ItemCard
+        entry={byName("Ash")}
+        testPrefix="warframes"
+        selected={false}
+        onSelect={noop}
+        onPin={noop}
+      />,
+    );
+    const img = screen
+      .getByTestId("select-/wf/ash")
+      .querySelector("img") as HTMLImageElement | null;
+    expect(img?.src).toBe("wfc-icon://Ash.png");
+    expect(screen.getByTestId("warframes-/wf/ash")).toBeTruthy();
+    expect(screen.getByTestId("pin-/wf/ash")).toBeTruthy();
+  });
+
+  it("failed icon load falls back to the letter tile", () => {
+    render(
+      <ItemCard
+        entry={byName("Ash")}
+        testPrefix="warframes"
+        selected={false}
+        onSelect={noop}
+        onPin={noop}
+      />,
+    );
+    const img = screen.getByTestId("select-/wf/ash").querySelector("img");
+    expect(img).toBeTruthy();
+    fireEvent.error(img as Element);
+    expect(screen.getByTestId("select-/wf/ash").querySelector("img")).toBeNull();
+    expect(screen.getByTestId("select-/wf/ash").textContent).toContain("A");
+  });
+
+  it("null-icon entries render the letter tile straight away", () => {
+    const noIcon = { ...byName("Skana"), icon: null };
+    render(
+      <ItemCard
+        entry={noIcon}
+        testPrefix="weapons"
+        selected={false}
+        onSelect={noop}
+        onPin={noop}
+      />,
+    );
+    expect(screen.getByTestId("select-/w/skana").querySelector("img")).toBeNull();
+    expect(screen.getByTestId("select-/w/skana").textContent).toContain("S");
+  });
+
+  it("corner stat shows parts for partial and level for built", () => {
+    const { unmount } = render(
+      <ItemCard
+        entry={byName("Ash Prime")}
+        testPrefix="warframes"
+        selected={false}
+        onSelect={noop}
+        onPin={noop}
+      />,
+    );
+    expect(screen.getByTestId("corner-/wf/ashprime").textContent).toBe("1/3");
+    unmount();
+    render(
+      <ItemCard
+        entry={byName("Skana")}
+        testPrefix="weapons"
+        selected={false}
+        onSelect={noop}
+        onPin={noop}
+      />,
+    );
+    expect(screen.getByTestId("corner-/w/skana").textContent).toBe("7");
+  });
+
+  it("rank bar: full success for mastered, proportional accent otherwise", () => {
+    const { rerender } = render(
+      <ItemCard
+        entry={byName("Ash")}
+        testPrefix="warframes"
+        selected={false}
+        onSelect={noop}
+        onPin={noop}
+      />,
+    );
+    let bar = screen.getByTestId("rank-/wf/ash").firstElementChild as HTMLElement;
+    expect(bar.style.width).toBe("100%");
+    expect(bar.className).toContain("bg-success");
+    rerender(
+      <ItemCard
+        entry={byName("Skana")}
+        testPrefix="weapons"
+        selected={false}
+        onSelect={noop}
+        onPin={noop}
+      />,
+    );
+    bar = screen.getByTestId("rank-/w/skana").firstElementChild as HTMLElement;
+    expect(parseFloat(bar.style.width)).toBeCloseTo((7 / 30) * 100);
+    expect(bar.className).toContain("bg-accent");
+  });
+
+  it("select + pin callbacks fire; pinned state is reflected", () => {
+    const onSelect = vi.fn();
+    const onPin = vi.fn();
+    render(
+      <ItemCard
+        entry={byName("Ash Prime")}
+        testPrefix="warframes"
+        selected
+        onSelect={onSelect}
+        onPin={onPin}
+      />,
+    );
+    fireEvent.click(screen.getByTestId("select-/wf/ashprime"));
+    fireEvent.click(screen.getByTestId("pin-/wf/ashprime"));
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onPin).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("pin-/wf/ashprime").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("pin-/wf/ashprime").textContent).toBe("★");
+    expect(screen.getByTestId("warframes-/wf/ashprime").className).toContain("border-accent");
+  });
+});
