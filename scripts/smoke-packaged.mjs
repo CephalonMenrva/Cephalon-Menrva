@@ -9,7 +9,13 @@ import { clearTimeout, setTimeout } from "node:timers";
 
 function findArtifact() {
   if (process.platform === "win32") {
-    return path.join("release", "win-unpacked", "WFCompletionist.exe");
+    const dir = path.join("release", "win-unpacked");
+    if (!existsSync(dir)) return null;
+    // The exe is named after productName ("Cephalon Menrva.exe"); match
+    // case-insensitively so a future rename cannot silently break the smoke.
+    const exes = readdirSync(dir).filter((f) => f.endsWith(".exe"));
+    const exe = exes.find((f) => /menrva/i.test(f)) ?? exes[0];
+    return exe ? path.join(dir, exe) : null;
   }
   if (process.platform === "linux") {
     const dir = path.join("release");

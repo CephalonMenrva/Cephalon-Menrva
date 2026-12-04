@@ -43,7 +43,7 @@ From `src/views/MasteryView.svelte` + `src/styles/components.css` + `src/lib/win
   top/bottom **spacer rows** — windowing math on rows, not items.
 - Filter bar carries **counts** ("Owned: 84 / Unowned: 38").
 
-## 3. Target design for WFCompletionist
+## 3. Target design for Cephalon Menrva
 
 Keep the existing shell (title bar, sidebar, status bar) and the existing toolbar +
 ItemDetail/Farm board. Change only the item list itself.

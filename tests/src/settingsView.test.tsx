@@ -41,7 +41,7 @@ function installApi() {
     error: null,
   };
   const api: Partial<WfcApi> = {
-    ping: async () => ({ name: "WFCompletionist", version: "0.1.0" }),
+    ping: async () => ({ name: "Cephalon Menrva", version: "0.1.0" }),
     getInventoryStatus: async () => ({ kind: "none" }),
     getSettings: async () => settings,
     getDatabaseStatus: async () => dbStatus,

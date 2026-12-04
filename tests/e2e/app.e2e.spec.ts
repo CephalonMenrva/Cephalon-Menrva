@@ -187,7 +187,7 @@ test("relic picker overlay opens/closes from EE.log lines (M6.3)", async () => {
         () =>
           app.evaluate(({ BrowserWindow }) =>
             BrowserWindow.getAllWindows().every(
-              (w) => w.getTitle() !== "WFCompletionist relic helper" || !w.isVisible(),
+              (w) => w.getTitle() !== "Cephalon Menrva relic helper" || !w.isVisible(),
             ),
           ),
         { timeout: 15_000 },

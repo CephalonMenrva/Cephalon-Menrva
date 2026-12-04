@@ -1,12 +1,21 @@
 # Changelog
 
-All notable changes to WFCompletionist are documented here.
+All notable changes to Cephalon Menrva are documented here.
 This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
 ### Changed
 
+- **Renamed to Cephalon Menrva**: the product takes its final name across
+  windows, artifacts and identifiers — package `cephalon-menrva`, product
+  `Cephalon Menrva`, appId `com.cephalonmenrva.app`; installers are now
+  `Cephalon Menrva-<version>-Setup.exe`, `-Portable.exe` and `.AppImage`.
+  The app-data folder moves to `%APPDATA%\Cephalon Menrva` (Linux
+  `~/.config/Cephalon Menrva`); on first launch the app copies existing
+  inventory, settings, overrides and the icon cache over from the old
+  `wfcompletionist` folder (nothing is deleted). The GitHub `publish`
+  config still points at the old repo names until the repository moves.
 - **Weapons split into categories in the sidebar**: the Weapons nav entry
   unfolds into **Primary / Secondary / Melee / Archwing / Companion /
   Modular / RailJack** — clicking a category drills the grid into that

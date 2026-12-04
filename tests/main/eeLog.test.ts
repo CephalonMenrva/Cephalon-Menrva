@@ -147,7 +147,7 @@ describe("EE.log watcher (M6.2)", () => {
     // no fs/interval injected: exercises the readFileSync default + POLL default
     let logins = 0;
     const stop = startEeLogWatcher({
-      eeLogPath: "Z:/definitely-not-here/WFCompletionist-test-EE.log",
+      eeLogPath: "Z:/definitely-not-here/CephalonMenrva-test-EE.log",
       onLogin: () => logins++,
     });
     await sleep(20); // well inside the 500 ms default interval

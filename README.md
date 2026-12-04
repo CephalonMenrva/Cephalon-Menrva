@@ -1,4 +1,4 @@
-# WFCompletionist
+# Cephalon Menrva
 
 Desktop app that tracks your Warframe **100% completion** — every Warframe,
 Prime variant and weapon — and tells you the best place to farm each part
@@ -302,7 +302,7 @@ npm run dist:linux   # AppImage
 npm run test:packaged  # after dist: boots release/ artifact, WFC_SMOKE=1
 ```
 
-Artifacts land in `release/` (`WFCompletionist-<version>-Portable.exe`,
+Artifacts land in `release/` (`Cephalon Menrva-<version>-Portable.exe`,
 `-Setup.exe`, `.AppImage`). CI builds + smoke-tests them on `v*` tags.
 
 ## Linux notes
@@ -344,6 +344,6 @@ nothing but local files.
 
 ---
 
-WFCompletionist is an unofficial, fan-made tool. It is **not affiliated with,
+Cephalon Menrva is an unofficial, fan-made tool. It is **not affiliated with,
 endorsed by, or sponsored by Digital Extremes**. Warframe and all related
 content are trademarks of Digital Extremes Ltd.

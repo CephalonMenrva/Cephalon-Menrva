@@ -1,4 +1,5 @@
 import { app, BrowserWindow, ipcMain, shell } from "electron";
+import { copyFileSync, cpSync, existsSync, mkdirSync } from "node:fs";
 import { readFile as fsRead, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { registerInventoryIpc } from "./inventory/service";
@@ -14,15 +15,50 @@ import { IPC } from "../shared/ipcChannels";
 const DEV_SERVER_URL = process.env.VITE_DEV_SERVER_URL;
 const SMOKE = process.env.WFC_SMOKE === "1";
 
+// One-time data migration for the WFCompletionist -> Cephalon Menrva rename:
+// pre-rename builds stored saves under %APPDATA%\<package name> (Electron
+// resolves app.name from the package.json `name` field when no top-level
+// productName exists). Carry the JSON saves and the icon cache over so the
+// first renamed launch never looks like data loss. Best effort: missing
+// files are re-created by the app, and the legacy folder is left untouched.
+function migrateLegacyUserData(): void {
+  // Harnesses (e2e/smoke via CI) pass an explicit --user-data-dir and seed
+  // their own data; never migrate into those.
+  if (process.argv.some((a) => a.startsWith("--user-data-dir"))) return;
+  const target = app.getPath("userData");
+  if (existsSync(path.join(target, "settings.json"))) return; // new folder already live
+  for (const legacyName of ["wfcompletionist", "WFCompletionist"]) {
+    const legacy = path.join(app.getPath("appData"), legacyName);
+    if (!existsSync(legacy)) continue;
+    try {
+      mkdirSync(target, { recursive: true });
+      for (const file of ["inventory.json", "settings.json", "completion-overrides.json"]) {
+        const from = path.join(legacy, file);
+        const to = path.join(target, file);
+        if (existsSync(from) && !existsSync(to)) copyFileSync(from, to);
+      }
+      const legacyIcons = path.join(legacy, "icon-cache");
+      const targetIcons = path.join(target, "icon-cache");
+      if (existsSync(legacyIcons) && !existsSync(targetIcons)) {
+        cpSync(legacyIcons, targetIcons, { recursive: true });
+      }
+    } catch {
+      // best effort only: a fresh start is acceptable
+    }
+    return; // first existing candidate wins (Windows folders are case-insensitive)
+  }
+}
+
 // wfc-icon:// must be registered as a standard scheme before app ready.
 registerIconScheme();
+migrateLegacyUserData();
 
 function createWindow(): BrowserWindow {
   const win = new BrowserWindow({
     width: 1200,
     height: 800,
     show: false,
-    title: "WFCompletionist",
+    title: "Cephalon Menrva",
     // Custom titlebar in the renderer (SPEC §3).
     frame: false,
     titleBarStyle: "hidden",

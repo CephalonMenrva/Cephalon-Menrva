@@ -211,7 +211,7 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
       return { kind: "error", message: "no inventory loaded to export" } satisfies ExportResult;
     const { canceled, filePath } = await dialog.showSaveDialog({
       title: "Export inventory snapshot",
-      defaultPath: "wfcompletionist-inventory.json",
+      defaultPath: "cephalon-menrva-inventory.json",
       filters: [{ name: "JSON", extensions: ["json"] }],
     });
     if (canceled || filePath === undefined || filePath === "")

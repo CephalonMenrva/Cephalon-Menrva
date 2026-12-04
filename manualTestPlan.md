@@ -1,4 +1,4 @@
-# WFCompletionist — Manual Test Plan
+# Cephalon Menrva — Manual Test Plan
 
 For human testers. Automated tests (unit, component, Playwright E2E) cover logic
 and boot; **this plan targets what machines cannot verify**: real game data,
@@ -31,8 +31,8 @@ Result codes: `P` pass · `F` fail · `B` blocked · `N/A`
 | `broken.json` (or a text file renamed `.json`) | bad-file rejection                             |
 
 **Where app data lives** (for wipe/verify steps): the Electron `userData`
-folder — Windows: `%APPDATA%\wfcompletionist`, Linux:
-`~/.config/wfcompletionist`. Files: `inventory.json` (snapshot),
+folder — Windows: `%APPDATA%\Cephalon Menrva`, Linux:
+`~/.config/Cephalon Menrva`. Files: `inventory.json` (snapshot),
 `settings.json` (consent, refresh interval), `completion-overrides.json`
 (pins/exclusions).
 
@@ -278,8 +278,8 @@ For every **F**: file an issue with —
 1. App version (Settings bottom line) + artifact used (portable/setup/AppImage/dev).
 2. OS + version, and whether the game was running.
 3. Steps, expected vs actual, screenshot/screen recording.
-4. A copy of the app data folder (`%APPDATA%\wfcompletionist` or
-   `~/.config/wfcompletionist`) — especially `inventory.json`,
+4. A copy of the app data folder (`%APPDATA%\Cephalon Menrva` or
+   `~/.config/Cephalon Menrva`) — especially `inventory.json`,
    `settings.json`, `completion-overrides.json`.
 5. For scan/watcher failures: the game's own `EE.log` tail around the time of
    the test.

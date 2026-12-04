@@ -198,9 +198,9 @@ export default function SettingsView(): React.ReactElement {
             data-testid="consent-gate"
           >
             <p className="text-sm text-primary">
-              Reading game memory may conflict with DE&apos;s End User License Agreement.
-              WFCompletionist only reads the session auth string already present in memory, never
-              writes to the game. Use at your own risk.
+              Reading game memory may conflict with DE&apos;s End User License Agreement. Cephalon
+              Menrva only reads the session auth string already present in memory, never writes to
+              the game. Use at your own risk.
             </p>
             <div className="mt-2 flex gap-2">
               <button

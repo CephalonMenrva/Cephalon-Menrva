@@ -1,17 +1,18 @@
 {
-  "name": "wfcompletionist",
+  "name": "cephalon-menrva",
   "version": "0.2.0",
+  "productName": "Cephalon Menrva",
   "description": "Track 100% completion of Warframes and weapons, with best farm locations per item.",
   "main": "dist/electron/main/main.js",
   "private": true,
   "engines": {
     "node": ">=22"
   },
-  "author": "WFCompletionist contributors",
+  "author": "Cephalon Menrva contributors",
   "license": "MIT",
   "build": {
-    "appId": "com.wfcompletionist.app",
-    "productName": "WFCompletionist",
+    "appId": "com.cephalonmenrva.app",
+    "productName": "Cephalon Menrva",
     "publish": {
       "provider": "github",
       "owner": "wfcompletionist",

@@ -52,7 +52,7 @@ jobs:
         if: runner.os == 'Windows'
       - uses: actions/upload-artifact@v4
         with:
-          name: wfcompletionist-${{ matrix.os }}
+          name: cephalon-menrva-${{ matrix.os }}
           path: |
             release/*.exe
             release/*.AppImage

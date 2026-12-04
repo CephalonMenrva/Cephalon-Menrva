@@ -64,7 +64,7 @@ Trade-offs (why it's alternative, not primary):
   certification review per release.
 - Electron on MSIX runs in a packaged-app sandbox: userData paths move
   into `%LOCALAPPDATA%\Packages\…` — existing users' `%APPDATA%\
-wfcompletionist` data would not carry over without a migration step.
+Cephalon Menrva` data would not carry over without a migration step.
 - Auto-update: the Store updates the app itself; electron-updater must be
   disabled for MSIX builds (keep GitHub Releases for the .exe builds).
 

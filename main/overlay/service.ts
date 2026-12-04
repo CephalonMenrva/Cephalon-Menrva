@@ -106,7 +106,7 @@ export function makeOverlayWindow(): OverlayWin {
     minimizable: false,
     maximizable: false,
     fullscreenable: false,
-    title: "WFCompletionist relic helper",
+    title: "Cephalon Menrva relic helper",
     webPreferences: {
       preload: path.join(__dirname, "..", "preload.js"), // dist/electron/main/preload.js
       contextIsolation: true,
