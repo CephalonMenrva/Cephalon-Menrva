@@ -1,5 +1,7 @@
 // Weapons checklist view (SPEC M4.3; grid redesign M6.5c; detail popup
-// M6.7): ~580 items in a windowed tile grid. Clicking a card opens a
+// M6.7; sidebar category split): all weapon categories in a windowed tile
+// grid; the sidebar can drill into a single category (Primary, Secondary,
+// Melee, Archwing, Companion, Modular, RailJack). Clicking a card opens a
 // centered detail modal with per-part farm info buttons.
 
 import { useMemo, useState } from "react";
@@ -13,12 +15,18 @@ import {
   applyFilters,
   stageCounts,
   WEAPON_CATEGORIES,
+  WEAPON_CATEGORY_ORDER,
   type StageFilter,
 } from "../app/checklistFilters";
 import { useCompletion } from "../app/useCompletion";
 import { useSettings } from "../app/useSettings";
 
-export default function WeaponsView(): React.ReactElement {
+interface Props {
+  /** Sidebar-selected weapon category (null/undefined = all categories). */
+  weaponCategory?: string | null;
+}
+
+export default function WeaponsView({ weaponCategory }: Props): React.ReactElement {
   const { loading, summary, entries, togglePin, toggleExclude } = useCompletion();
   const settings = useSettings();
   const showRings = settings?.gridRings ?? DEFAULT_SETTINGS.gridRings;
@@ -28,16 +36,23 @@ export default function WeaponsView(): React.ReactElement {
   const [selected, setSelected] = useState<string | null>(null);
 
   const byCategory = useMemo(
-    () => entries.filter((e) => WEAPON_CATEGORIES.has(e.category)),
-    [entries],
+    () =>
+      entries.filter(
+        (e) =>
+          WEAPON_CATEGORIES.has(e.category) && (!weaponCategory || e.category === weaponCategory),
+      ),
+    [entries, weaponCategory],
   );
   const rows = useMemo(() => applyFilters(byCategory, query, stage), [byCategory, query, stage]);
   const counts = useMemo(() => stageCounts(byCategory), [byCategory]);
   const selectedEntry: ChecklistEntry | undefined = entries.find((e) => e.uniqueName === selected);
+  const activeLabel = WEAPON_CATEGORY_ORDER.find((c) => c.key === weaponCategory)?.label;
 
   return (
     <section className="flex h-full min-h-0 flex-col">
-      <h1 className="font-display shrink-0 text-2xl text-primary">Weapons</h1>
+      <h1 className="font-display shrink-0 text-2xl text-primary" data-testid="weapons-heading">
+        Weapons{activeLabel ? <span className="text-muted"> / {activeLabel}</span> : null}
+      </h1>
       {summary && (
         <p className="mt-1 shrink-0 text-sm text-muted" data-testid="weapons-percent">
           {summary.hasInventory

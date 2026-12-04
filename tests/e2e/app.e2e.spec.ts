@@ -59,6 +59,21 @@ test("boot -> seeded inventory -> dashboard, warframes, settings", async () => {
     await page.keyboard.press("Escape");
     await expect(page.getByTestId(`item-detail-${ash}`)).toHaveCount(0);
 
+    // Weapons view: sidebar category split drills the grid into one category.
+    await page.getByTestId("nav-weapons").click();
+    await expect(page.getByTestId("weapon-categories")).toBeVisible();
+    const amesha = "/Lotus/Powersuits/Archwing/SupportJetPack/SupportJetPack";
+    await page.getByTestId("weapon-cat-archwing").click();
+    await expect(page.getByTestId("weapons-heading")).toContainText("Archwing");
+    await expect(page.getByTestId(`weapons-${amesha}`)).toBeVisible();
+    await expect(page.getByTestId("weapons-count-all")).toHaveText("33"); // archwing only
+    await page.getByTestId("nav-weapons").click(); // back to all categories
+    await expect(page.getByTestId("weapons-heading")).not.toContainText("Archwing");
+    await page.getByTestId("weapons-search").fill("Ignis"); // windowing-safe: 2 matches
+    const ignis = "/Lotus/Weapons/ClanTech/Chemical/FlameThrower";
+    await expect(page.getByTestId(`weapons-${ignis}`)).toBeVisible();
+    await page.getByTestId("weapons-search").fill("");
+
     // Relic grid (SPEC M6): seeded projections show their owned states.
     await page.getByTestId("nav-relics").click();
     await expect(page.getByTestId("relics-summary")).toContainText("relic tables owned");
@@ -86,7 +101,7 @@ test("boot -> seeded inventory -> dashboard, warframes, settings", async () => {
 
     // Settings shows bundled data stamp + app version.
     await page.getByTestId("nav-settings").click();
-    await expect(page.getByTestId("data-status")).toContainText("704 items");
+    await expect(page.getByTestId("data-status")).toContainText("761 items");
     await expect(page.getByTestId("data-status")).toContainText("Relic tables:");
     await expect(page.getByTestId("data-status")).toContainText("App v");
 

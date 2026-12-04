@@ -88,7 +88,16 @@ function summarizeGroup(entries: ChecklistEntry[]): {
   };
 }
 
-const CATEGORY_ORDER: ItemCategory[] = ["warframe", "primary", "secondary", "melee"];
+const CATEGORY_ORDER: ItemCategory[] = [
+  "warframe",
+  "primary",
+  "secondary",
+  "melee",
+  "archwing",
+  "companion",
+  "modular",
+  "railjack",
+];
 
 export function summarize(
   entries: ChecklistEntry[],

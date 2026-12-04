@@ -7,6 +7,15 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Weapons split into categories in the sidebar**: the Weapons nav entry
+  unfolds into **Primary / Secondary / Melee / Archwing / Companion /
+  Modular / RailJack** — clicking a category drills the grid into that
+  category (heading shows `Weapons / <category>`, chips count only it);
+  clicking Weapons itself resets to all. The item DB grew from 704 to
+  **761 items**: Archwing (suits + arch-guns + arch-melee, 33) and
+  companion weapons (24) are now tracked; Modular and RailJack have no
+  masterable rows in the current data packages and fill automatically once
+  upstream marks any.
 - **Settings moved to a cog**: the sidebar lists Dashboard / Warframes /
   Weapons / Relics only; Settings now lives behind a ⚙ cog pinned to the
   bottom-left (works collapsed too). Sidebar orders saved before the move

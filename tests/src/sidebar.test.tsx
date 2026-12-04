@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import Sidebar from "../../src/app/Sidebar";
 import type { SidebarState } from "../../src/app/sidebarState";
+import type { ViewName } from "../../shared/views";
 
 afterEach(cleanup);
 
@@ -12,11 +13,21 @@ const baseState: SidebarState = {
   order: ["dashboard", "warframes", "weapons", "relics"],
 };
 
-function renderSidebar(state = baseState) {
+function renderSidebar(
+  state = baseState,
+  current: ViewName = "dashboard",
+  weaponCategory: string | null = null,
+) {
   const onSelect = vi.fn();
   const onStateChange = vi.fn();
   render(
-    <Sidebar current="dashboard" onSelect={onSelect} state={state} onStateChange={onStateChange} />,
+    <Sidebar
+      current={current}
+      weaponCategory={weaponCategory}
+      onSelect={onSelect}
+      state={state}
+      onStateChange={onStateChange}
+    />,
   );
   return { onSelect, onStateChange };
 }
@@ -46,6 +57,47 @@ describe("Sidebar", () => {
     const { onSelect } = renderSidebar();
     fireEvent.click(screen.getByTestId("nav-weapons"));
     expect(onSelect).toHaveBeenCalledWith("weapons");
+  });
+
+  it("shows the weapon category list when on the Weapons view", () => {
+    renderSidebar(baseState, "weapons");
+    const categories = screen.getByTestId("weapon-categories");
+    expect(Array.from(categories.querySelectorAll("button")).map((b) => b.textContent)).toEqual([
+      "Primary",
+      "Secondary",
+      "Melee",
+      "Archwing",
+      "Companion",
+      "Modular",
+      "RailJack",
+    ]);
+  });
+
+  it("hides the weapon category list on other views and when collapsed", () => {
+    renderSidebar(); // dashboard
+    expect(screen.queryByTestId("weapon-categories")).toBeNull();
+
+    cleanup();
+    renderSidebar({ ...baseState, collapsed: true }, "weapons");
+    expect(screen.queryByTestId("weapon-categories")).toBeNull();
+  });
+
+  it("category click drills into that category; toggle collapses the list", () => {
+    const { onSelect } = renderSidebar(baseState, "weapons");
+    fireEvent.click(screen.getByTestId("weapon-cat-primary"));
+    expect(onSelect).toHaveBeenCalledWith("weapons", "primary");
+
+    fireEvent.click(screen.getByTestId("weapon-categories-toggle"));
+    expect(screen.queryByTestId("weapon-categories")).toBeNull();
+    fireEvent.click(screen.getByTestId("weapon-categories-toggle"));
+    expect(screen.getByTestId("weapon-categories")).toBeTruthy();
+  });
+
+  it("active category is highlighted", () => {
+    renderSidebar(baseState, "weapons", "melee");
+    const active = screen.getByTestId("weapon-cat-melee");
+    expect(active.className).toContain("text-accent");
+    expect(screen.getByTestId("weapon-cat-primary").className).not.toContain("text-accent");
   });
 
   it("collapses and expands, hiding labels when collapsed", () => {

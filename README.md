@@ -113,6 +113,8 @@ verify it by hand:
 The Dashboard, Warframes and Weapons views track every craftable item through
 `Missing → Parts → Unmastered → Mastered` (level 30 = mastered). Prime/Dex
 variants are separate rows; Zaw components are excluded from the checklist.
+The Weapons view can be drilled into per category from the sidebar —
+Primary, Secondary, Melee, Archwing, Companion, Modular and RailJack.
 Pins and exclusions persist in `completion-overrides.json` next to the saves.
 The card grids are windowed and fully responsive — they keep adding columns
 and rows as the window grows, so a maximized ultrawide monitor shows far more
@@ -218,7 +220,7 @@ opens a centered detail popup (dismiss with Esc, a backdrop
 click, or Close); each part and single-blueprint items get an ⓘ button that
 expands the top farm locations for that target right inside the popup. The
 grid is windowed —
-only visible tiles are in the DOM, so scrolling the ~580-item weapons
+only visible tiles are in the DOM, so scrolling the ~760-item weapons
 catalog stays smooth.
 
 Icons are DE game art served by **browse.wf** and are **cached on this PC**

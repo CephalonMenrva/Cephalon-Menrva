@@ -22,6 +22,7 @@ const VIEWS: Record<ViewName, React.ComponentType> = {
 
 export default function App(): React.ReactElement {
   const [view, setView] = useState<ViewName>("dashboard");
+  const [weaponCategory, setWeaponCategory] = useState<string | null>(null);
   const [sidebar, setSidebar] = useState<SidebarState>(() => loadSidebarState());
   const [bridge, setBridge] = useState<BridgeStatus>("loading");
   const [version, setVersion] = useState<string | undefined>(undefined);
@@ -49,6 +50,13 @@ export default function App(): React.ReactElement {
     saveSidebarState(next); // persisted immediately: survives restart (SPEC §3)
   };
 
+  // Sidebar nav: only the Weapons view carries a category filter — clicking
+  // a category drills in, clicking Weapons itself (or any other view) resets.
+  const onNavSelect = (next: ViewName, category?: string | null): void => {
+    setView(next);
+    setWeaponCategory(next === "weapons" ? (category ?? null) : null);
+  };
+
   const ActiveView = VIEWS[view];
 
   return (
@@ -57,12 +65,13 @@ export default function App(): React.ReactElement {
       <div className="flex min-h-0 flex-1">
         <Sidebar
           current={view}
-          onSelect={setView}
+          weaponCategory={weaponCategory}
+          onSelect={onNavSelect}
           state={sidebar}
           onStateChange={onSidebarChange}
         />
         <main className="min-w-0 flex-1 overflow-y-auto bg-bg-base p-6">
-          <ActiveView />
+          {view === "weapons" ? <WeaponsView weaponCategory={weaponCategory} /> : <ActiveView />}
         </main>
       </div>
       <StatusBar bridge={bridge} version={version} inventory={inventory} />

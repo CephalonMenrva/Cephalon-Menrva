@@ -1,18 +1,33 @@
 import { useEffect, useRef, useState } from "react";
 import type { ViewName } from "../../shared/views";
+import { WEAPON_CATEGORY_ORDER } from "./checklistFilters";
 import { clampWidth, labelFor, type SidebarState } from "./sidebarState";
 
 interface Props {
   current: ViewName;
-  onSelect: (view: ViewName) => void;
+  /** Active weapon category while on the Weapons view (null = all). */
+  weaponCategory: string | null;
+  onSelect: (view: ViewName, weaponCategory?: string | null) => void;
   state: SidebarState;
   onStateChange: (state: SidebarState) => void;
 }
 
-export default function Sidebar({ current, onSelect, state, onStateChange }: Props) {
+export default function Sidebar({
+  current,
+  weaponCategory,
+  onSelect,
+  state,
+  onStateChange,
+}: Props) {
   const [resizing, setResizing] = useState(false);
+  const [weaponsOpen, setWeaponsOpen] = useState(false);
   const stateRef = useRef(state);
   stateRef.current = state;
+
+  // The category list unfolds whenever the user lands on Weapons.
+  useEffect(() => {
+    if (current === "weapons") setWeaponsOpen(true);
+  }, [current]);
 
   // Drag-to-resize handle between sidebar and content (SPEC §3: 180-420px).
   useEffect(() => {
@@ -57,39 +72,77 @@ export default function Sidebar({ current, onSelect, state, onStateChange }: Pro
       </div>
 
       {state.order.map((view) => (
-        <div key={view} className="group flex items-center gap-1">
-          <button
-            data-testid={`nav-${view}`}
-            onClick={() => onSelect(view)}
-            className={`font-display flex flex-1 items-center gap-3 rounded-lg px-3 py-2 text-left text-sm tracking-wide ${
-              current === view
-                ? "bg-bg-surface text-accent"
-                : "text-muted hover:bg-bg-surface hover:text-primary"
-            }`}
-            title={labelFor(view)}
-          >
-            <span className="grid h-7 w-7 shrink-0 place-items-center rounded border border-bg-raised bg-bg-deep text-xs">
-              {labelFor(view).slice(0, 1)}
-            </span>
-            {!state.collapsed && <span className="truncate">{labelFor(view)}</span>}
-          </button>
-          {!state.collapsed && (
-            <span className="hidden flex-col group-hover:flex">
+        <div key={view}>
+          <div className="group flex items-center gap-1">
+            <button
+              data-testid={`nav-${view}`}
+              onClick={() => onSelect(view)}
+              className={`font-display flex flex-1 items-center gap-3 rounded-lg px-3 py-2 text-left text-sm tracking-wide ${
+                current === view
+                  ? "bg-bg-surface text-accent"
+                  : "text-muted hover:bg-bg-surface hover:text-primary"
+              }`}
+              title={labelFor(view)}
+            >
+              <span className="grid h-7 w-7 shrink-0 place-items-center rounded border border-bg-raised bg-bg-deep text-xs">
+                {labelFor(view).slice(0, 1)}
+              </span>
+              {!state.collapsed && <span className="truncate">{labelFor(view)}</span>}
+            </button>
+            {!state.collapsed && view === "weapons" && (
               <button
-                aria-label={`Move ${view} up`}
-                className="text-xs text-muted hover:text-primary"
-                onClick={() => move(view, -1)}
+                data-testid="weapon-categories-toggle"
+                aria-label={weaponsOpen ? "Collapse weapon categories" : "Expand weapon categories"}
+                aria-expanded={weaponsOpen}
+                className="px-1 text-xs text-muted hover:text-primary"
+                onClick={() => setWeaponsOpen((open) => !open)}
               >
-                ▲
+                {weaponsOpen ? "▾" : "▸"}
               </button>
-              <button
-                aria-label={`Move ${view} down`}
-                className="text-xs text-muted hover:text-primary"
-                onClick={() => move(view, 1)}
-              >
-                ▼
-              </button>
-            </span>
+            )}
+            {!state.collapsed && (
+              <span className="hidden flex-col group-hover:flex">
+                <button
+                  aria-label={`Move ${view} up`}
+                  className="text-xs text-muted hover:text-primary"
+                  onClick={() => move(view, -1)}
+                >
+                  ▲
+                </button>
+                <button
+                  aria-label={`Move ${view} down`}
+                  className="text-xs text-muted hover:text-primary"
+                  onClick={() => move(view, 1)}
+                >
+                  ▼
+                </button>
+              </span>
+            )}
+          </div>
+
+          {/* Weapon categories unfold under the Weapons entry (Arsenal-style
+              split). Clicking a category filters the grid; clicking Weapons
+              itself resets to "all". Hidden while the sidebar is collapsed. */}
+          {view === "weapons" && weaponsOpen && !state.collapsed && (
+            <div
+              data-testid="weapon-categories"
+              className="my-0.5 ml-5 flex flex-col gap-0.5 border-l border-bg-raised pl-3"
+            >
+              {WEAPON_CATEGORY_ORDER.map((cat) => (
+                <button
+                  key={cat.key}
+                  data-testid={`weapon-cat-${cat.key}`}
+                  onClick={() => onSelect("weapons", cat.key)}
+                  className={`rounded px-2 py-1 text-left text-xs ${
+                    current === "weapons" && weaponCategory === cat.key
+                      ? "bg-bg-surface text-accent"
+                      : "text-muted hover:bg-bg-surface hover:text-primary"
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              ))}
+            </div>
           )}
         </div>
       ))}

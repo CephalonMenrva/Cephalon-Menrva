@@ -20,6 +20,19 @@ const GENERATED: ChecklistEntry[] = Array.from({ length: 100 }, (_, i) => ({
   icon: null,
 }));
 
+const ODONATA: ChecklistEntry = {
+  uniqueName: "/w/odonata",
+  name: "Odonata",
+  category: "archwing",
+  type: "Archwing",
+  stage: "missing",
+  level: 0,
+  buildPrice: 25000,
+  pinned: false,
+  parts: [],
+  icon: null,
+};
+
 beforeEach(() => installBridge([...ENTRIES, ...GENERATED]));
 
 describe("Weapons view (M4.3, virtualized)", () => {
@@ -79,5 +92,27 @@ describe("Weapons view (M4.3, virtualized)", () => {
     await screen.findByTestId("weapons-/w/gen/0");
     fireEvent.click(screen.getByTestId("weapons-stage-mastered"));
     expect(await screen.findByText("No matches.")).toBeTruthy();
+  });
+
+  it("sidebar category prop drills into one category", async () => {
+    installBridge([...ENTRIES, ...GENERATED, ODONATA]);
+    render(<WeaponsView weaponCategory="archwing" />);
+    expect((await screen.findByTestId("weapons-heading")).textContent).toContain("Archwing");
+    expect(await screen.findByTestId("weapons-/w/odonata")).toBeTruthy();
+    expect(screen.queryByTestId("weapons-/w/skana")).toBeNull();
+    // stage chips count only the drilled-in category
+    expect(screen.getByTestId("weapons-count-all").textContent).toBe("1");
+  });
+
+  it("no category prop shows every weapon category", async () => {
+    // odonata before the generated bulk so it lands inside the first window
+    const frames = ENTRIES.filter((e) => e.category === "warframe");
+    const guns = ENTRIES.filter((e) => e.category !== "warframe");
+    installBridge([...frames, ODONATA, ...guns, ...GENERATED]);
+    render(<WeaponsView />);
+    expect(screen.getByTestId("weapons-heading").textContent).toBe("Weapons");
+    expect(await screen.findByTestId("weapons-/w/odonata")).toBeTruthy();
+    expect(screen.getByTestId("weapons-/w/skana")).toBeTruthy();
+    expect(screen.queryByTestId("weapons-/wf/ash")).toBeNull(); // warframes stay out
   });
 });

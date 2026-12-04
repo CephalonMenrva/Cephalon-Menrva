@@ -29,15 +29,24 @@ export function buildItemDbEntries(): ItemDbEntry[] {
     Object.assign(pep, readJson(`${PEP_DIR}/${f}`));
   }
 
-  const wfcdFile: Record<ItemCategory, string> = {
-    warframe: "Warframes",
-    primary: "Primary",
-    secondary: "Secondary",
-    melee: "Melee",
+  // WFCD file(s) per checklist category — several files merge into one
+  // category (Archwing = suits + arch-guns + arch-melee). "modular" and
+  // "railjack" have no masterable rows in the current data packages, so
+  // they stay empty today and fill automatically if upstream ever marks
+  // items masterable.
+  const wfcdFiles: Record<ItemCategory, string[]> = {
+    warframe: ["Warframes"],
+    primary: ["Primary"],
+    secondary: ["Secondary"],
+    melee: ["Melee"],
+    archwing: ["Archwing", "Arch-Gun", "Arch-Melee"],
+    companion: ["SentinelWeapons"],
+    modular: [],
+    railjack: [],
   };
   const wfcd: Partial<Record<ItemCategory, WfcdRow[]>> = {};
-  for (const [category, file] of Object.entries(wfcdFile) as [ItemCategory, string][]) {
-    wfcd[category] = asRows(readJson(`${WFCD_DIR}/data/json/${file}.json`));
+  for (const [category, files] of Object.entries(wfcdFiles) as [ItemCategory, string[]][]) {
+    wfcd[category] = files.flatMap((f) => asRows(readJson(`${WFCD_DIR}/data/json/${f}.json`)));
   }
 
   return mergeItemDb({ wfcd, pep });

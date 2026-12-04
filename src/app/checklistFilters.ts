@@ -5,8 +5,22 @@ import type { ChecklistEntry, ChecklistPart, CompletionSummary, Stage } from "..
 
 export type StageFilter = Stage | "all";
 
+/** Arsenal-style weapon categories, in sidebar nav order. Shared by the
+ *  Weapons view, the dashboard bars and the sidebar category list. */
+export const WEAPON_CATEGORY_ORDER = [
+  { key: "primary", label: "Primary" },
+  { key: "secondary", label: "Secondary" },
+  { key: "melee", label: "Melee" },
+  { key: "archwing", label: "Archwing" },
+  { key: "companion", label: "Companion" },
+  { key: "modular", label: "Modular" },
+  { key: "railjack", label: "RailJack" },
+] as const;
+
 /** Categories counted as weapons — shared by the Weapons view and the dashboard. */
-export const WEAPON_CATEGORIES = new Set(["primary", "secondary", "melee"]);
+export const WEAPON_CATEGORIES: ReadonlySet<string> = new Set(
+  WEAPON_CATEGORY_ORDER.map((c) => c.key),
+);
 
 /** Live chip counts for the toolbar (UI plan §3.4: WFHelper-style pills). */
 export function stageCounts(entries: ChecklistEntry[]): Record<StageFilter, number> {

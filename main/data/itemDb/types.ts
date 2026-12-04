@@ -1,6 +1,14 @@
 // Item DB types (SPEC §5). Pure data — no Electron imports (coverage mandate).
 
-export type ItemCategory = "warframe" | "primary" | "secondary" | "melee";
+export type ItemCategory =
+  | "warframe"
+  | "primary"
+  | "secondary"
+  | "melee"
+  | "archwing"
+  | "companion"
+  | "modular"
+  | "railjack";
 
 // PEP variant taxonomy (subset observed in ExportWarframes/ExportWeapons).
 export const VARIANT_TYPES = [
