@@ -212,7 +212,8 @@ badge, corner stat (owned parts or mastery level), rank bar and hover-pin.
 Each card also carries a colored **status ring** — green = mastered, yellow =
 blueprint or parts owned but not finished, red = blueprint still missing —
 toggleable in Settings → Item status rings (on by default), with a
-color-blind palette option that swaps green → blue and red → orange. Clicking a tile
+color-blind palette option that swaps green → blue and red → orange.
+Mastered cards also show DE's own completion icon as a non-colour cue. Clicking a tile
 opens a centered detail popup (dismiss with Esc, a backdrop
 click, or Close); each part and single-blueprint items get an ⓘ button that
 expands the top farm locations for that target right inside the popup. The

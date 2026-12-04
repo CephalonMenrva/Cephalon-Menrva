@@ -47,6 +47,7 @@ test("boot -> seeded inventory -> dashboard, warframes, settings", async () => {
     await expect(ashRow).toContainText("Ash");
     await expect(ashRow).toContainText("Mastered");
     await expect(ashRow).toHaveClass(/ring-success/); // status ring (on by default)
+    await expect(page.getByTestId(`mastered-${ash}`)).toBeVisible(); // DE completed icon
 
     // Grid container, letter-tile fallback (icon fetch fails by design),
     // live chip counts, and the click -> detail modal flow.

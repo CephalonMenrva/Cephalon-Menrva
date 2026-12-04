@@ -7,6 +7,7 @@ import type { ChecklistEntry } from "../../shared/api";
 import { iconImgUrl } from "../../main/icons/iconCache";
 import { ownedPartCount } from "./checklistFilters";
 import { PartsText, StageBadge } from "./StageBadge";
+import completedIcon from "../assets/IconNormalCompleted.png";
 
 // Mirrors main/completion (level 30 = mastered).
 const MASTERY_LEVEL = 30;
@@ -103,6 +104,18 @@ export default function ItemCard({
             >
               {corner}
             </span>
+          )}
+          {/* Non-colour mastery cue (DE completion art), top-left so it never
+              collides with the pin button or the corner stat. Always shown —
+              readable without the status rings or with any ring palette. */}
+          {entry.stage === "mastered" && (
+            <img
+              src={completedIcon}
+              alt="Mastered"
+              title="Mastered"
+              data-testid={`mastered-${entry.uniqueName}`}
+              className="absolute top-1.5 left-1.5 h-5 w-5"
+            />
           )}
         </div>
         <div className="flex flex-col gap-1 p-2">

@@ -13,7 +13,9 @@ This project follows [Semantic Versioning](https://semver.org/).
   blueprint still missing. Toggleable in Settings → Item status rings
   (on by default, persisted in `settings.json`). A **color-blind
   palette** option swaps green → blue and red → orange (yellow is
-  unaffected by red-green color blindness).
+  unaffected by red-green color blindness). Mastered cards additionally
+  carry a non-colour cue: DE's `IconNormalCompleted` art in the corner,
+  visible with or without rings.
 - **Grids fill the window (ultrawide-friendly)**: the Warframes / Weapons /
   Relics grids no longer stop at a fixed 560px band — the grid viewport is
   measured with a ResizeObserver and stretches to the full window height, so

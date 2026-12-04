@@ -107,6 +107,7 @@ Load test data first: Settings → Inventory → **Import inventory file…** �
 | GR-16 | Settings → Item status rings → **Off**, revisit the grids, restart   | Rings disappear everywhere; setting survives a restart; **On** brings them back                                                                                                                       |        |
 | GR-17 | Settings → Item status rings → Color-blind palette **On**, grids     | Mastered cards are **blue** (not green), missing cards are **orange** (not red); yellow (owned-but-unfinished) is unchanged; both toggles survive a restart                                           |        |
 | GR-18 | Rings toggled **Off**                                                | The color-blind palette switch is disabled (no visible effect while rings are hidden)                                                                                                                 |        |
+| GR-19 | Mastered cards (any ring setting, any palette)                       | A small DE "completed" icon sits in the top-left of the tile art; non-mastered cards never show it — mastery is readable without relying on color                                                     |        |
 
 ## 4. Dashboard
 

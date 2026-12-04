@@ -16,6 +16,11 @@ const byName = (name: string): ChecklistEntry => {
 
 const noop = (): void => undefined;
 
+/** The mastered DE icon is a second <img> on the card, so icon queries scope
+ *  to the wfc-icon:// art only. */
+const iconImg = (sel: string): HTMLImageElement | null =>
+  screen.getByTestId(sel).querySelector('img[src^="wfc-icon:"]');
+
 describe("cardCornerText", () => {
   it("multi-part partial shows parts owned; built shows level; mastered/missing show nothing", () => {
     expect(cardCornerText(byName("Ash Prime"))).toBe("1/3");
@@ -52,9 +57,8 @@ describe("ItemCard", () => {
         onPin={noop}
       />,
     );
-    const img = screen
-      .getByTestId("select-/wf/ash")
-      .querySelector("img") as HTMLImageElement | null;
+    // The mastered DE icon is a second <img>, so scope to the wfc-icon art.
+    const img = iconImg("select-/wf/ash");
     expect(img?.getAttribute("src")).toBe("wfc-icon://static/Ash.png");
     expect(screen.getByTestId("warframes-/wf/ash")).toBeTruthy();
     expect(screen.getByTestId("pin-/wf/ash")).toBeTruthy();
@@ -70,10 +74,10 @@ describe("ItemCard", () => {
         onPin={noop}
       />,
     );
-    const img = screen.getByTestId("select-/wf/ash").querySelector("img");
+    const img = iconImg("select-/wf/ash");
     expect(img).toBeTruthy();
     fireEvent.error(img as Element);
-    expect(screen.getByTestId("select-/wf/ash").querySelector("img")).toBeNull();
+    expect(iconImg("select-/wf/ash")).toBeNull();
     expect(screen.getByTestId("tile-/wf/ash").textContent).toBe("A");
   });
 
@@ -215,5 +219,28 @@ describe("ItemCard", () => {
       />,
     );
     expect(screen.getByTestId("warframes-/wf/ash").className).not.toContain("ring-");
+  });
+
+  it("mastered cards show the DE completed icon; others do not", () => {
+    render(
+      <ItemCard
+        entry={byName("Ash")}
+        testPrefix="warframes"
+        selected={false}
+        onSelect={noop}
+        onPin={noop}
+      />,
+    );
+    expect(screen.getByTestId("mastered-/wf/ash").getAttribute("alt")).toBe("Mastered");
+    render(
+      <ItemCard
+        entry={byName("Mag")}
+        testPrefix="warframes"
+        selected={false}
+        onSelect={noop}
+        onPin={noop}
+      />,
+    );
+    expect(screen.queryByTestId("mastered-/wf/mag")).toBeNull();
   });
 });
