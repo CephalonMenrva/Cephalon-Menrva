@@ -42,6 +42,13 @@ export const IPC = {
   ICONS_CLEAR_CACHE: "icons:clear-cache",
   ICONS_PREFETCH_PROGRESS: "icons:prefetch-progress",
 
+  // Auto-update (implemented in M6.4)
+  UPDATE_CHECK: "update:check",
+  UPDATE_DOWNLOAD: "update:download",
+  UPDATE_INSTALL: "update:install",
+  UPDATE_GET_STATUS: "update:get-status",
+  UPDATE_STATUS: "update:status",
+
   // Settings
   SETTINGS_GET: "settings:get",
   SETTINGS_SET: "settings:set",

@@ -63,6 +63,17 @@ export interface IconPrefetchProgress {
 /** Main -> overlay window push (SPEC M6.3). `tier` = active void mission era. */
 export type OverlayEvent = { kind: "open"; tier: string | null } | { kind: "close" };
 
+/** M6.4: auto-update lifecycle, merged into one status for the UI
+ *  (SPEC §9 "auto-update"; unsigned builds — NSIS + AppImage only). */
+export type UpdateStatus =
+  | { kind: "idle" }
+  | { kind: "checking" }
+  | { kind: "not-available"; current: string }
+  | { kind: "available"; version: string; releaseNotes: string | null }
+  | { kind: "downloading"; version: string; percent: number }
+  | { kind: "downloaded"; version: string }
+  | { kind: "error"; message: string };
+
 /** Bundled-data readiness for the status bar (SPEC §6 "data:" segment). */
 export interface DatabaseStatus {
   itemDb: { ready: boolean; builtAt: string | null; entries: number };
@@ -104,4 +115,13 @@ export interface WfcApi {
   clearIconCache(): Promise<void>;
   /** M6.5d: subscribe to icon prefetch progress; returns unsubscribe. */
   onIconPrefetchProgress(cb: (p: IconPrefetchProgress) => void): () => void;
+  /** M6.4: ask the updater for a new release (packaged builds only). */
+  checkForUpdates(): Promise<UpdateStatus>;
+  /** M6.4: start downloading the pending release. */
+  downloadUpdate(): Promise<UpdateStatus>;
+  /** M6.4: quit + run the downloaded installer. */
+  installUpdate(): void;
+  getUpdateStatus(): Promise<UpdateStatus>;
+  /** M6.4: subscribe to update status pushes; returns unsubscribe. */
+  onUpdateStatus(cb: (s: UpdateStatus) => void): () => void;
 }

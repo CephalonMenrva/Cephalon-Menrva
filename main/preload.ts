@@ -43,6 +43,16 @@ const api: WfcApi = {
     ipcRenderer.on(IPC.ICONS_PREFETCH_PROGRESS, listener);
     return () => ipcRenderer.removeListener(IPC.ICONS_PREFETCH_PROGRESS, listener);
   },
+  checkForUpdates: () => ipcRenderer.invoke(IPC.UPDATE_CHECK),
+  downloadUpdate: () => ipcRenderer.invoke(IPC.UPDATE_DOWNLOAD),
+  installUpdate: () => void ipcRenderer.send(IPC.UPDATE_INSTALL),
+  getUpdateStatus: () => ipcRenderer.invoke(IPC.UPDATE_GET_STATUS),
+  onUpdateStatus: (cb) => {
+    const listener = (_e: Electron.IpcRendererEvent, s: unknown) =>
+      cb(s as Parameters<typeof cb>[0]);
+    ipcRenderer.on(IPC.UPDATE_STATUS, listener);
+    return () => ipcRenderer.removeListener(IPC.UPDATE_STATUS, listener);
+  },
 };
 
 contextBridge.exposeInMainWorld("api", api);
