@@ -28,6 +28,20 @@ This project follows [Semantic Versioning](https://semver.org/).
   OCR. Auto-hide safety timer (2 min); Settings → Relic helper overlay
   toggle; consent-gated like M6.2. Covered by unit tests + E2E through a
   fixture EE.log.
+- **Icon grid UI (M6.5)**: Warframes and Weapons browsing rebuilt as a
+  WFHelper-style tile grid (`ItemCard` + windowed `VirtualGrid`): icon
+  tile, stage badge + corner stat (owned parts / level), mastery rank
+  bar, hover pin, dimmed missing cards. Item detail became a sticky
+  right rail on wide windows. Toolbar stage chips carry live counts.
+  Icons come from a local cache served over a custom `wfc-icon://`
+  protocol: lazy per-tile fetch from warframe.market, negative cache for
+  offline browsing, letter-tile fallback on failure, and a userData
+  `icon-cache` folder. Settings → Item icons: _Download all icons_
+  (batched, progress line) and _Clear cache_; first launch with items
+  offers a one-time download prompt on the Dashboard. `WFC_ICON_BASE`
+  env override for the CDN base. Unit-tested cache/prefetch logic,
+  component tests, and E2E grid assertions (deterministic offline via
+  letter-tile fallback).
 
 ## [0.1.0] - 2026-12-03
 

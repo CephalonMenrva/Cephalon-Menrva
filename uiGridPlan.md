@@ -3,6 +3,10 @@
 **Status: APPROVED (2026-12-03)** — decisions: runtime icon cache with an opt-in
 download-all on first launch (§3.3); M6.5 runs **before** M6.4 (§7).
 
+**Status: SHIPPED (2026-12-04)** — stages 6.5a–6.5e all committed; grid views,
+`wfc-icon://` cache, prefetch + Settings UI, first-run prompt, docs and E2E
+grid assertions in place.
+
 ## 1. The problem
 
 `v1.png` (our v1): Warframes/Weapons render as **vertical rows** — name, stage badge,

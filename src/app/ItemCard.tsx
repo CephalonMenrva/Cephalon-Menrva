@@ -70,7 +70,11 @@ export default function ItemCard({
               className="max-h-full max-w-full object-contain"
             />
           ) : (
-            <span aria-hidden className="font-display text-3xl text-muted">
+            <span
+              aria-hidden
+              data-testid={`tile-${entry.uniqueName}`}
+              className="font-display text-3xl text-muted"
+            >
               {entry.name.slice(0, 1).toUpperCase()}
             </span>
           )}

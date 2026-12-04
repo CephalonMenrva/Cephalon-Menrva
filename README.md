@@ -194,6 +194,33 @@ Ownership only: no prices, no screen OCR (SPEC §9 scope).
 Manual check: follow manualTestPlan.md §7.5 (OV-1 … OV-10). Headless check:
 `npm run test:e2e` drives it through a fixture EE.log via `WFC_EE_LOG`.
 
+## Icon grid & icon cache (M6.5)
+
+Warframes and Weapons browse as a WFHelper-style tile grid: art icon, stage
+badge, corner stat (owned parts or mastery level), rank bar and hover-pin.
+At window widths ≥1280px the item detail opens as a sticky right rail
+next to the grid; narrower windows stack it below. The grid is windowed —
+only visible tiles are in the DOM, so scrolling the ~580-item weapons
+catalog stays smooth.
+
+Icons come from warframe.market and are **cached on this PC**:
+
+- Each tile's `<img>` loads through a custom `wfc-icon://` protocol; on a
+  cache miss the main process downloads the PNG once into
+  `<userData>/icon-cache/` and serves it. Failed lookups go into a
+  in-memory negative cache, so offline browsing doesn't re-hammer the CDN;
+  tiles then fall back to a letter tile.
+- Settings → Item icons: **Download all icons** (one batched pass over the
+  whole catalog with a progress line — browsing works offline afterwards)
+  and **Clear cache**.
+- First launch with items to display shows a one-time prompt on the
+  Dashboard offering the download; “Later” never asks again.
+- `WFC_ICON_BASE` overrides the CDN base URL (dev/testing escape hatch).
+
+Manual check: manualTestPlan.md §3.2 (GR-1 … GR-12). Headless: E2E boots
+with `WFC_ICON_BASE` pointed at a dead port and asserts the letter-tile
+fallback, grid container, chip counts and the detail rail.
+
 ## Packaging
 
 ```bash

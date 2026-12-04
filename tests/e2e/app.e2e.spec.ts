@@ -20,6 +20,9 @@ test("boot -> seeded inventory -> dashboard, warframes, settings", async () => {
     cwd: ROOT,
     executablePath: electronPath,
     args: [".", `--user-data-dir=${userData}`],
+    // Point the icon CDN at a dead port: tiles must fall back to letter art
+    // deterministically, with or without network (UI plan M6.5e).
+    env: { ...process.env, WFC_ICON_BASE: "http://127.0.0.1:9/" },
   });
   const pageErrors: string[] = [];
   try {
@@ -33,12 +36,21 @@ test("boot -> seeded inventory -> dashboard, warframes, settings", async () => {
     // Seeded snapshot -> dashboard headline.
     await expect(page.getByTestId("dashboard-percent")).toBeVisible();
 
-    // Real checklist row for the fixture warframe, mastered.
+    // Real checklist card for the fixture warframe, mastered (M6.5 grid).
     await page.getByTestId("nav-warframes").click();
-    const ashRow = page.getByTestId("warframes-/Lotus/Powersuits/Ninja/Ninja");
+    const ash = "/Lotus/Powersuits/Ninja/Ninja";
+    const ashRow = page.getByTestId(`warframes-${ash}`);
     await expect(ashRow).toBeVisible();
     await expect(ashRow).toContainText("Ash");
     await expect(ashRow).toContainText("Mastered");
+
+    // Grid container, letter-tile fallback (icon fetch fails by design),
+    // live chip counts, and the click -> detail rail flow.
+    await expect(page.getByTestId("warframes-grid")).toBeVisible();
+    await expect(page.getByTestId(`tile-${ash}`)).toHaveText("A");
+    await expect(page.getByTestId("warframes-count-mastered")).toBeVisible();
+    await page.getByTestId(`select-${ash}`).click();
+    await expect(page.getByTestId(`item-detail-${ash}`)).toBeVisible();
 
     // Relic grid (SPEC M6): seeded projections show their owned states.
     await page.getByTestId("nav-relics").click();

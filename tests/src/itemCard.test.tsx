@@ -58,7 +58,7 @@ describe("ItemCard", () => {
     expect(img).toBeTruthy();
     fireEvent.error(img as Element);
     expect(screen.getByTestId("select-/wf/ash").querySelector("img")).toBeNull();
-    expect(screen.getByTestId("select-/wf/ash").textContent).toContain("A");
+    expect(screen.getByTestId("tile-/wf/ash").textContent).toBe("A");
   });
 
   it("null-icon entries render the letter tile straight away", () => {
