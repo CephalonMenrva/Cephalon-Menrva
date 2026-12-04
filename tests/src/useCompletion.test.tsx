@@ -63,4 +63,34 @@ describe("useCompletion hook (M4.2)", () => {
     });
     expect(result.current.loading).toBe(true); // state never updated post-unmount
   });
+
+  it("M6.8: exposes the crafting-usage payload once loaded", async () => {
+    const bridge = installBridge(ENTRIES);
+    bridge.usage = {
+      source: "bundled",
+      generatedAt: "2026-12-04T00:00:00Z",
+      unmapped: [],
+      edges: [],
+    };
+    const { result } = renderHook(() => useCompletion());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await waitFor(() => expect(result.current.usage?.source).toBe("bundled"));
+  });
+
+  it("M6.8: a usage fetch failure leaves usage null without breaking the checklist", async () => {
+    const bridge = installBridge(ENTRIES);
+    bridge.api.getCraftingUsage = async () => Promise.reject(new Error("offline"));
+    const { result } = renderHook(() => useCompletion());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.usage).toBeNull();
+    expect(result.current.entries).toHaveLength(5);
+  });
+
+  it("M6.8: bridges without the API (old preload) simply get no usage data", async () => {
+    const bridge = installBridge(ENTRIES);
+    delete bridge.api.getCraftingUsage;
+    const { result } = renderHook(() => useCompletion());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.usage).toBeNull();
+  });
 });

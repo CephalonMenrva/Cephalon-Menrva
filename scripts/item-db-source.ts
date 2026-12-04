@@ -13,6 +13,18 @@ const ROOT = process.cwd();
 const PEP_DIR = "node_modules/warframe-public-export-plus";
 const WFCD_DIR = "node_modules/@wfcd/items";
 
+/** Every WFCD file that carries weapon rows (the crafting-usage build
+ *  derives ingredient edges across all of them, categories merged). */
+export const WEAPON_WFCD_FILES = [
+  "Primary",
+  "Secondary",
+  "Melee",
+  "Archwing",
+  "Arch-Gun",
+  "Arch-Melee",
+  "SentinelWeapons",
+];
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function readJson(p: string): any {
   return JSON.parse(readFileSync(path.join(ROOT, p), "utf8"));

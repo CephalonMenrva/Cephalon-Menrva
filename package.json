@@ -40,6 +40,10 @@
       {
         "from": "resources/drop-rows.json",
         "to": "drop-rows.json"
+      },
+      {
+        "from": "resources/crafting-usage.json",
+        "to": "crafting-usage.json"
       }
     ],
     "win": {

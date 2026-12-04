@@ -4,6 +4,7 @@ import path from "node:path";
 import { registerInventoryIpc } from "./inventory/service";
 import { registerDataService } from "./data/service";
 import { registerCompletionIpc } from "./completion/service";
+import { registerCraftingUsageIpc } from "./crafting/service";
 import { registerRelicIpc } from "./relics/service";
 import { makeOverlayWindow, registerOverlay } from "./overlay/service";
 import { registerIconScheme, registerIconService } from "./icons/service";
@@ -115,6 +116,9 @@ app.whenReady().then(async () => {
     getInventory: inventory.getInventory,
     getChecklist: completion.getChecklist,
   });
+  // M6.8: crafting-ingredient usage — live wiki check on boot, bundled
+  // fallback when offline (default deps handle fetch + resource lookup).
+  registerCraftingUsageIpc({ getItemDb: data.getItemDb });
   // Restore the stored snapshot BEFORE the window exists, so the first
   // completion query on boot already sees the saved inventory.
   await inventory.restore();

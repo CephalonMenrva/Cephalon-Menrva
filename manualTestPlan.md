@@ -245,7 +245,22 @@ higher than the installed one.
 | UP-7 | Portable `.exe` → Settings → Updates → Check                    | Error line (portable builds carry no update metadata) — no crash.                                          |        |
 | UP-8 | `npm run dev` → Settings → Updates → Check                      | "Update check failed: Auto-update is only available in packaged builds." — no network traffic.             |        |
 
-## 10. Polish / feel checks (report as observations)
+## 10. Crafting-ingredient warnings (M6.8)
+
+Weapons other weapons consume as building materials carry a **!** badge
+until their consumers are mastered. Source of truth: the wiki guide page,
+with a bundled WFCD-derived fallback.
+
+| ID   | Step                                                                                                           | Expected                                                                                        | Result |
+| ---- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------ |
+| CG-1 | Boot the app online, open Weapons, search "Cernos" (nothing mastered)                                          | Cernos card shows an orange **!** badge (Mutalist Cernos is unmastered).                        |        |
+| CG-2 | Click the Cernos card                                                                                          | Popup section "Used as crafting ingredient" lists Mutalist Cernos with its stage badge.         |        |
+| CG-3 | Master Mutalist Cernos in-game (or temporarily raise its level in the data folder's `inventory.json`), restart | Cernos badge is gone; Proboscis Cernos now shows its own **!** (it consumes Mutalist Cernos).   |        |
+| CG-4 | Exclude an ingredient's consumer (e.g. Mutalist Cernos) via the popup, restart                                 | The excluded consumer no longer blocks — Cernos badge stays hidden if it was the only consumer. |        |
+| CG-5 | Boot with no network (`WFC_CRAFTING_WIKI=http://127.0.0.1:9/raw npm run dev`)                                  | App starts normally; badges still appear from the bundled dataset; no crash, no stuck loading.  |        |
+| CG-6 | Search a weapon that is nobody's ingredient (e.g. "Ignis")                                                     | No badge, and the popup shows no "Used as crafting ingredient" section.                         |        |
+
+## 11. Polish / feel checks (report as observations)
 
 - Search inputs don't cause visible jank on the weapons list while typing.
 - Stage badges and relic tier colors are distinguishable in each theme.

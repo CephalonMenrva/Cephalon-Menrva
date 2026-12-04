@@ -22,6 +22,7 @@ const api: WfcApi = {
   getCompletionChecklist: () => ipcRenderer.invoke(IPC.COMPLETION_GET_CHECKLIST),
   setCompletionPin: (uniqueName) => ipcRenderer.invoke(IPC.COMPLETION_SET_PIN, uniqueName),
   setCompletionExclude: (uniqueName) => ipcRenderer.invoke(IPC.COMPLETION_SET_EXCLUDE, uniqueName),
+  getCraftingUsage: () => ipcRenderer.invoke(IPC.CRAFTING_GET_USAGE),
   getRelicView: () => ipcRenderer.invoke(IPC.RELICS_GET_VIEW),
   onInventoryStatus: (cb) => {
     const listener = (_e: Electron.IpcRendererEvent, status: unknown) =>

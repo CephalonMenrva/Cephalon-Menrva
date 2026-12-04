@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ChecklistEntry, DropRow } from "../../shared/api";
 import { missingParts, ownedPartCount } from "./checklistFilters";
+import type { IngredientConsumer } from "./craftingUsage";
 import { StageBadge } from "./StageBadge";
 
 function dropRowLine(r: DropRow): string {
@@ -49,6 +50,8 @@ function InfoButton({
 
 interface ItemDetailProps {
   entry: ChecklistEntry;
+  /** Weapons consuming this one as a crafting ingredient (M6.8). */
+  consumers?: IngredientConsumer[];
   onClose(): void;
   onPin(): void;
   onExclude(): void;
@@ -56,6 +59,7 @@ interface ItemDetailProps {
 
 export default function ItemDetail({
   entry,
+  consumers,
   onClose,
   onPin,
   onExclude,
@@ -170,6 +174,30 @@ export default function ItemDetail({
             </li>
           ))}
         </ul>
+      )}
+
+      {consumers && consumers.length > 0 && (
+        <div className="mt-3" data-testid={`crafting-usage-${entry.uniqueName}`}>
+          <h3 className="font-display text-xs tracking-wide text-accent">
+            Used as crafting ingredient
+          </h3>
+          <ul className="mt-1 space-y-0.5">
+            {consumers.map((c) => (
+              <li key={c.uniqueName} className="flex items-center gap-2 text-sm">
+                <span
+                  aria-hidden
+                  className={c.stage === "mastered" ? "text-accent" : "font-bold text-warning"}
+                >
+                  {c.stage === "mastered" ? "✔" : "!"}
+                </span>
+                <span className={c.stage === "mastered" ? "text-muted" : "text-primary"}>
+                  {c.name}
+                </span>
+                <StageBadge stage={c.stage} />
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       {targets.length > 0 && (

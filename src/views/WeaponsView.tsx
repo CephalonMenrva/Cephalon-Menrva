@@ -1,8 +1,9 @@
 // Weapons checklist view (SPEC M4.3; grid redesign M6.5c; detail popup
-// M6.7; sidebar category split): all weapon categories in a windowed tile
-// grid; the sidebar can drill into a single category (Primary, Secondary,
-// Melee, Archwing, Companion, Modular, RailJack). Clicking a card opens a
-// centered detail modal with per-part farm info buttons.
+// M6.7; sidebar category split; crafting-ingredient warnings M6.8): all
+// weapon categories in a windowed tile grid; the sidebar can drill into a
+// single category (Primary, Secondary, Melee, Archwing, Companion, Modular,
+// RailJack). Clicking a card opens a centered detail modal with per-part
+// farm info buttons.
 
 import { useMemo, useState } from "react";
 import { DEFAULT_SETTINGS, type ChecklistEntry } from "../../shared/api";
@@ -18,6 +19,7 @@ import {
   WEAPON_CATEGORY_ORDER,
   type StageFilter,
 } from "../app/checklistFilters";
+import { indexIngredientConsumers } from "../app/craftingUsage";
 import { useCompletion } from "../app/useCompletion";
 import { useSettings } from "../app/useSettings";
 
@@ -27,7 +29,7 @@ interface Props {
 }
 
 export default function WeaponsView({ weaponCategory }: Props): React.ReactElement {
-  const { loading, summary, entries, togglePin, toggleExclude } = useCompletion();
+  const { loading, summary, entries, usage, togglePin, toggleExclude } = useCompletion();
   const settings = useSettings();
   const showRings = settings?.gridRings ?? DEFAULT_SETTINGS.gridRings;
   const colorBlind = settings?.colorBlindRings ?? DEFAULT_SETTINGS.colorBlindRings;
@@ -45,6 +47,7 @@ export default function WeaponsView({ weaponCategory }: Props): React.ReactEleme
   );
   const rows = useMemo(() => applyFilters(byCategory, query, stage), [byCategory, query, stage]);
   const counts = useMemo(() => stageCounts(byCategory), [byCategory]);
+  const consumers = useMemo(() => indexIngredientConsumers(usage, entries), [usage, entries]);
   const selectedEntry: ChecklistEntry | undefined = entries.find((e) => e.uniqueName === selected);
   const activeLabel = WEAPON_CATEGORY_ORDER.find((c) => c.key === weaponCategory)?.label;
 
@@ -84,6 +87,7 @@ export default function WeaponsView({ weaponCategory }: Props): React.ReactEleme
                 selected={e.uniqueName === selected}
                 showRings={showRings}
                 colorBlind={colorBlind}
+                consumers={consumers.get(e.uniqueName)}
                 onSelect={() => setSelected(e.uniqueName)}
                 onPin={() => void togglePin(e.uniqueName)}
               />
@@ -95,6 +99,7 @@ export default function WeaponsView({ weaponCategory }: Props): React.ReactEleme
         <Modal testId="weapons-modal" onClose={() => setSelected(null)}>
           <ItemDetail
             entry={selectedEntry}
+            consumers={consumers.get(selectedEntry.uniqueName)}
             onClose={() => setSelected(null)}
             onPin={() => void togglePin(selectedEntry.uniqueName)}
             onExclude={() => void toggleExclude(selectedEntry.uniqueName)}

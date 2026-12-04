@@ -6,6 +6,7 @@ import { useState } from "react";
 import type { ChecklistEntry } from "../../shared/api";
 import { iconImgUrl } from "../../main/icons/iconCache";
 import { ownedPartCount } from "./checklistFilters";
+import type { IngredientConsumer } from "./craftingUsage";
 import { PartsText, StageBadge } from "./StageBadge";
 import completedIcon from "../assets/IconNormalCompleted.png";
 
@@ -40,6 +41,8 @@ interface ItemCardProps {
   showRings?: boolean;
   /** Blue/orange instead of green/red (AppSettings.colorBlindRings). */
   colorBlind?: boolean;
+  /** Weapons consuming this one as a crafting ingredient (M6.8). */
+  consumers?: IngredientConsumer[];
   onSelect(): void;
   onPin(): void;
 }
@@ -50,12 +53,16 @@ export default function ItemCard({
   selected,
   showRings,
   colorBlind,
+  consumers,
   onSelect,
   onPin,
 }: ItemCardProps): React.ReactElement {
   const [imgFailed, setImgFailed] = useState(false);
   const parts = PartsText(entry);
   const corner = cardCornerText(entry);
+  // M6.8: the "!" warns only while a consumer is still unmastered; once all
+  // consuming weapons are mastered the ingredient is safe to use up.
+  const blockingConsumers = (consumers ?? []).filter((c) => c.stage !== "mastered");
   const rankPct =
     entry.stage === "mastered" ? 100 : Math.min(100, (entry.level / MASTERY_LEVEL) * 100);
   const border = selected
@@ -103,6 +110,23 @@ export default function ItemCard({
               className="absolute right-1.5 bottom-1 font-display text-sm font-bold text-primary"
             >
               {corner}
+            </span>
+          )}
+          {/* M6.8 crafting-ingredient warning: this weapon is consumed when
+              building another weapon that is not mastered yet. Bottom-left,
+              clear of the mastered icon (top-left), pin (top-right) and
+              corner stat (bottom-right). */}
+          {blockingConsumers.length > 0 && (
+            <span
+              data-testid={`crafting-warn-${entry.uniqueName}`}
+              title={`Consumed when crafting: ${blockingConsumers
+                .map((c) => c.name)
+                .join(", ")} — the warning clears once ${
+                blockingConsumers.length === 1 ? "it is" : "they are"
+              } mastered`}
+              className="absolute bottom-1 left-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-warning text-[10px] font-bold text-bg-deep"
+            >
+              !
             </span>
           )}
           {/* Non-colour mastery cue (DE completion art), top-left so it never

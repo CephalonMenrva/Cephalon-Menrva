@@ -31,6 +31,9 @@ export const IPC = {
   COMPLETION_SET_PIN: "completion:set-pin",
   COMPLETION_SET_EXCLUDE: "completion:set-exclude",
 
+  // Crafting-ingredient usage (implemented in M6.8)
+  CRAFTING_GET_USAGE: "crafting:get-usage",
+
   // Relic tracking (implemented in M6)
   RELICS_GET_VIEW: "relics:get-view",
 

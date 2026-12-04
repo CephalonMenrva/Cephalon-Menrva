@@ -20,9 +20,14 @@ test("boot -> seeded inventory -> dashboard, warframes, settings", async () => {
     cwd: ROOT,
     executablePath: electronPath,
     args: [".", `--user-data-dir=${userData}`],
-    // Point the icon CDN at a dead port: tiles must fall back to letter art
-    // deterministically, with or without network (UI plan M6.5e).
-    env: { ...process.env, WFC_ICON_BASE: "http://127.0.0.1:9/" },
+    // Point the icon CDN and the crafting-usage wiki at dead ports: tiles
+    // must fall back to letter art and usage to the bundled WFCD data
+    // deterministically, with or without network (UI plan M6.5e / M6.8).
+    env: {
+      ...process.env,
+      WFC_ICON_BASE: "http://127.0.0.1:9/",
+      WFC_CRAFTING_WIKI: "http://127.0.0.1:9/raw",
+    },
   });
   const pageErrors: string[] = [];
   try {
@@ -72,6 +77,21 @@ test("boot -> seeded inventory -> dashboard, warframes, settings", async () => {
     await page.getByTestId("weapons-search").fill("Ignis"); // windowing-safe: 2 matches
     const ignis = "/Lotus/Weapons/ClanTech/Chemical/FlameThrower";
     await expect(page.getByTestId(`weapons-${ignis}`)).toBeVisible();
+    await expect(page.getByTestId(`crafting-warn-${ignis}`)).toHaveCount(0); // not an ingredient
+
+    // M6.8 crafting-ingredient warnings: the dead-port wiki forces the bundled
+    // fallback, and the fixture masters nothing but Ash, so ingredient weapons
+    // warn (Cernos -> Mutalist Cernos; Mutalist Cernos -> Proboscis Cernos).
+    const cernos = "/Lotus/Weapons/Tenno/Bows/AntlerBow/AntlerBow";
+    const infCernos = "/Lotus/Weapons/Infested/Bow/InfCernosBow/InfCernos";
+    await page.getByTestId("weapons-search").fill("Cernos");
+    await expect(page.getByTestId(`crafting-warn-${cernos}`)).toBeVisible();
+    await expect(page.getByTestId(`crafting-warn-${infCernos}`)).toBeVisible();
+    await page.getByTestId(`select-${cernos}`).click();
+    await expect(page.getByTestId(`crafting-usage-${cernos}`)).toContainText("Mutalist Cernos");
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId(`crafting-usage-${cernos}`)).toHaveCount(0);
+
     await page.getByTestId("weapons-search").fill("");
 
     // Relic grid (SPEC M6): seeded projections show their owned states.
@@ -137,7 +157,7 @@ test("relic picker overlay opens/closes from EE.log lines (M6.3)", async () => {
     cwd: ROOT,
     executablePath: electronPath,
     args: [".", `--user-data-dir=${userData}`],
-    env: { ...process.env, WFC_EE_LOG: eeLog },
+    env: { ...process.env, WFC_EE_LOG: eeLog, WFC_CRAFTING_WIKI: "http://127.0.0.1:9/raw" },
   });
   const pageErrors: string[] = [];
   try {

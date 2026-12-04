@@ -7,11 +7,13 @@ import type {
   CompletionSummary,
   Stage,
 } from "../main/completion/types";
+import type { CraftingUsage, CraftingUsageEdge } from "../main/crafting/types";
 import type { DropRow } from "../main/data/dropData";
 import type { ItemDb } from "../main/data/itemDb/types";
 import type { RelicEntry, RelicFilter, RelicTierStat, RelicView } from "../main/relics/engine";
 
 export type { ChecklistEntry, ChecklistPart, CompletionOverrides, CompletionSummary, Stage };
+export type { CraftingUsage, CraftingUsageEdge };
 export type { DropRow, ItemDb, RelicEntry, RelicFilter, RelicTierStat, RelicView };
 
 export interface AppInfo {
@@ -111,6 +113,8 @@ export interface WfcApi {
   /** Toggle user pin/exclusion; returns the updated override lists. */
   setCompletionPin(uniqueName: string): Promise<CompletionOverrides>;
   setCompletionExclude(uniqueName: string): Promise<CompletionOverrides>;
+  /** M6.8: weapons used as crafting ingredients (live wiki, bundled fallback). */
+  getCraftingUsage(): Promise<CraftingUsage>;
   /** Relic grid data: tables + ownership + "still helps" rewards (SPEC M6). */
   getRelicView(): Promise<RelicView>;
   /** Overlay window lifecycle pushes (SPEC M6.3); returns unsubscribe. */

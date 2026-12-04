@@ -10,11 +10,12 @@ import ItemDetail from "../app/ItemDetail";
 import Modal from "../app/Modal";
 import VirtualGrid from "../app/VirtualGrid";
 import { applyFilters, stageCounts, type StageFilter } from "../app/checklistFilters";
+import { indexIngredientConsumers } from "../app/craftingUsage";
 import { useCompletion } from "../app/useCompletion";
 import { useSettings } from "../app/useSettings";
 
 export default function WarframesView(): React.ReactElement {
-  const { loading, summary, entries, togglePin, toggleExclude } = useCompletion();
+  const { loading, summary, entries, usage, togglePin, toggleExclude } = useCompletion();
   const settings = useSettings();
   const showRings = settings?.gridRings ?? DEFAULT_SETTINGS.gridRings;
   const colorBlind = settings?.colorBlindRings ?? DEFAULT_SETTINGS.colorBlindRings;
@@ -25,6 +26,7 @@ export default function WarframesView(): React.ReactElement {
   const byCategory = useMemo(() => entries.filter((e) => e.category === "warframe"), [entries]);
   const rows = useMemo(() => applyFilters(byCategory, query, stage), [byCategory, query, stage]);
   const counts = useMemo(() => stageCounts(byCategory), [byCategory]);
+  const consumers = useMemo(() => indexIngredientConsumers(usage, entries), [usage, entries]);
   const selectedEntry: ChecklistEntry | undefined = entries.find((e) => e.uniqueName === selected);
 
   return (
@@ -61,6 +63,7 @@ export default function WarframesView(): React.ReactElement {
                 selected={e.uniqueName === selected}
                 showRings={showRings}
                 colorBlind={colorBlind}
+                consumers={consumers.get(e.uniqueName)}
                 onSelect={() => setSelected(e.uniqueName)}
                 onPin={() => void togglePin(e.uniqueName)}
               />
@@ -72,6 +75,7 @@ export default function WarframesView(): React.ReactElement {
         <Modal testId="warframes-modal" onClose={() => setSelected(null)}>
           <ItemDetail
             entry={selectedEntry}
+            consumers={consumers.get(selectedEntry.uniqueName)}
             onClose={() => setSelected(null)}
             onPin={() => void togglePin(selectedEntry.uniqueName)}
             onExclude={() => void toggleExclude(selectedEntry.uniqueName)}

@@ -4,6 +4,7 @@ import type {
   AppSettings,
   ChecklistEntry,
   CompletionSummary,
+  CraftingUsage,
   DropRow,
   IconPrefetchProgress,
   UpdateStatus,
@@ -194,6 +195,8 @@ export interface FakeBridge {
   settings: AppSettings;
   iconProgress: IconPrefetchProgress | null;
   update: UpdateStatus;
+  /** M6.8 payload served by getCraftingUsage; null = not loaded. */
+  usage: CraftingUsage | null;
   setEntries(next: ChecklistEntry[]): void;
   pushStatus(): void;
   pushIconProgress(p: IconPrefetchProgress | null): void;
@@ -213,6 +216,7 @@ export function installBridge(entries: ChecklistEntry[] = ENTRIES): FakeBridge {
     settings: { ...DEFAULT_SETTINGS },
     iconProgress: null,
     update: { kind: "idle" },
+    usage: null,
     setEntries(next) {
       current = next;
     },
@@ -244,6 +248,7 @@ export function installBridge(entries: ChecklistEntry[] = ENTRIES): FakeBridge {
       return { pinned: [], excluded: [uniqueName] };
     },
     getSettings: async () => bridge.settings,
+    getCraftingUsage: async () => bridge.usage,
     setSettings: async (patch) => {
       bridge.settings = { ...bridge.settings, ...patch };
       return bridge.settings;

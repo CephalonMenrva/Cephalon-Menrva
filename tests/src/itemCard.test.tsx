@@ -243,4 +243,55 @@ describe("ItemCard", () => {
     );
     expect(screen.queryByTestId("mastered-/wf/mag")).toBeNull();
   });
+
+  it("M6.8: crafting warning shows while a consumer is unmastered", () => {
+    render(
+      <ItemCard
+        entry={byName("Skana")}
+        testPrefix="weapons"
+        selected={false}
+        consumers={[
+          { uniqueName: "/w/akjagara", name: "Akjagara", stage: "missing" },
+          { uniqueName: "/w/dualkamas", name: "Dual Kamas", stage: "mastered" },
+          { uniqueName: "/w/prismaskana", name: "Prisma Skana", stage: "built" },
+        ]}
+        onSelect={noop}
+        onPin={noop}
+      />,
+    );
+    const badge = screen.getByTestId("crafting-warn-/w/skana");
+    expect(badge.textContent).toBe("!");
+    // only the unmastered consumers are named; two of them -> plural wording
+    const title = badge.getAttribute("title") ?? "";
+    expect(title).toContain("Akjagara");
+    expect(title).toContain("Prisma Skana");
+    expect(title).not.toContain("Dual Kamas");
+    expect(title).toContain("they are");
+    expect(badge.className).toContain("bg-warning");
+  });
+
+  it("M6.8: no warning when every consumer is mastered or unknown", () => {
+    const { unmount } = render(
+      <ItemCard
+        entry={byName("Skana")}
+        testPrefix="weapons"
+        selected={false}
+        consumers={[{ uniqueName: "/w/x", name: "X", stage: "mastered" }]}
+        onSelect={noop}
+        onPin={noop}
+      />,
+    );
+    expect(screen.queryByTestId("crafting-warn-/w/skana")).toBeNull();
+    unmount();
+    render(
+      <ItemCard
+        entry={byName("Skana")}
+        testPrefix="weapons"
+        selected={false}
+        onSelect={noop}
+        onPin={noop}
+      />,
+    );
+    expect(screen.queryByTestId("crafting-warn-/w/skana")).toBeNull();
+  });
 });

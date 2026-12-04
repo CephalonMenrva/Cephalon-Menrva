@@ -26,6 +26,18 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Crafting-ingredient warnings (M6.8)**: weapons that are consumed as
+  building materials by other weapons (e.g. Cernos → Mutalist Cernos,
+  Bolto ×2 → Akbolto) now carry a **!** badge on their card. The check runs
+  on app open against the WARFRAME Wiki guide page
+  (_Weapons Required as Crafting Ingredients_); the badge only shows while
+  at least one consuming weapon is **not mastered** and clears itself once
+  those are — weapons you excluded (or that aren't masterable) never block.
+  The detail popup lists every consumer with its stage. Offline or if the
+  page ever moves, the app falls back to a bundled WFCD-derived dataset
+  (`resources/crafting-usage.json`, built by `db:build`; verified identical
+  to the wiki, 54/54 pairs incl. multiplicities). `WFC_CRAFTING_WIKI`
+  overrides the page URL (dev/testing escape hatch).
 - **Item status rings**: every Warframe/Weapon card is outlined with a
   colored ring showing where you are on it — **green** = mastered,
   **yellow** = blueprint or parts owned but not finished, **red** =

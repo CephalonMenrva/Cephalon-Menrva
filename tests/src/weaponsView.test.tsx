@@ -115,4 +115,43 @@ describe("Weapons view (M4.3, virtualized)", () => {
     expect(screen.getByTestId("weapons-/w/skana")).toBeTruthy();
     expect(screen.queryByTestId("weapons-/wf/ash")).toBeNull(); // warframes stay out
   });
+
+  it("M6.8: ingredient weapons carry the warning while a consumer is unmastered", async () => {
+    const bridge = installBridge([...ENTRIES, ...GENERATED]);
+    // Skana (built) is consumed by Latron Wraith (missing) -> badge shows;
+    // Ash (mastered) also consumes Skana -> listed as done in the popup.
+    // Latron Wraith consumes nothing -> stays clean.
+    bridge.usage = {
+      source: "bundled",
+      generatedAt: "2026-12-04T00:00:00Z",
+      unmapped: [],
+      edges: [
+        {
+          ingredient: "/w/skana",
+          ingredientName: "Skana",
+          count: 1,
+          consumer: "/w/latron",
+          consumerName: "Latron Wraith",
+        },
+        {
+          ingredient: "/w/skana",
+          ingredientName: "Skana",
+          count: 1,
+          consumer: "/wf/ash",
+          consumerName: "Ash",
+        },
+      ],
+    };
+    render(<WeaponsView />);
+    expect(await screen.findByTestId("crafting-warn-/w/skana")).toBeTruthy();
+    expect(screen.queryByTestId("crafting-warn-/w/latron")).toBeNull();
+
+    // the popup lists both consuming weapons with their stages
+    fireEvent.click(screen.getByTestId("select-/w/skana"));
+    const usage = await screen.findByTestId("crafting-usage-/w/skana");
+    expect(usage.textContent).toContain("Latron Wraith");
+    expect(usage.textContent).toContain("Missing");
+    expect(usage.textContent).toContain("Ash");
+    expect(usage.textContent).toContain("Mastered");
+  });
 });

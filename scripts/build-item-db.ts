@@ -7,6 +7,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { flattenDropData } from "../main/data/dropData";
 import { loadDropData } from "../main/data/dropFetch";
+import { buildCraftingUsage } from "./crafting-usage-source";
 import { buildItemDb, buildRelicDb } from "./item-db-source";
 
 async function main(): Promise<void> {
@@ -41,6 +42,12 @@ async function main(): Promise<void> {
   const relicDb = buildRelicDb(rows);
   await writeFile(path.join(process.cwd(), "resources", "relics.json"), JSON.stringify(relicDb));
 
+  const usage = buildCraftingUsage();
+  await writeFile(
+    path.join(process.cwd(), "resources", "crafting-usage.json"),
+    JSON.stringify(usage),
+  );
+
   console.log(
     `item-db.json: ${db.entries.length} entries ` +
       `(${Object.entries(counts)
@@ -52,6 +59,7 @@ async function main(): Promise<void> {
       `icons from PEP`,
   );
   console.log(`drop-rows.json: ${rows.length} rows (${fromCache ? "cached" : "fetched"})`);
+  console.log(`crafting-usage.json: ${usage.edges.length} ingredient edges (${usage.source})`);
   const withVariants = relicDb.tables.filter((t) => t.variants.length > 0).length;
   console.log(
     `relics.json: ${relicDb.tables.length} relic tables (${withVariants} with inventory variants)`,
