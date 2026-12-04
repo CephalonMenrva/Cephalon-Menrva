@@ -3,7 +3,11 @@
 All notable changes to WFCompletionist are documented here.
 This project follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased] (M6 — V2 features in progress)
+## [0.2.0] - 2026-12-03
+
+The V2 feature release: relic tracking, relic-picker overlay, login
+auto-refresh, WFHelper-style icon grid with cached icons, and
+auto-update. Release notes: `release-notes-v0.2.0.md`.
 
 ### Added
 
