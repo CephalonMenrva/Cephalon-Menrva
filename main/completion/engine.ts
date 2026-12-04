@@ -59,6 +59,7 @@ export function buildChecklist(
       buildPrice: e.buildPrice,
       pinned: pinned.has(e.uniqueName),
       parts: toParts(e, inv),
+      icon: e.icon,
     });
   }
   return out;

@@ -42,6 +42,7 @@ function entry(partial: Partial<ItemDbEntry> & { uniqueName: string; name: strin
 const ASH = entry({
   uniqueName: "/wf/ash",
   name: "Ash",
+  icon: "Ash.png",
   buildPrice: 15000,
   parts: [
     { uniqueName: "/part/ash chassis", name: "Ash Chassis" },
@@ -54,6 +55,7 @@ const ASH_PRIME = entry({
   name: "Ash Prime",
   isPrime: true,
   category: "warframe",
+  icon: "AshPrime.png",
   buildPrice: 25000,
 });
 const SKANA = entry({
@@ -100,6 +102,7 @@ describe("buildChecklist", () => {
   it("one row per in-scope entry; Zaw components excluded", () => {
     const rows = buildChecklist(DB, null, EMPTY_OVERRIDES);
     expect(rows.map((r) => r.uniqueName)).toEqual(["/wf/ash", "/wf/ashprime", "/w/skana"]);
+    expect(rows.map((r) => r.icon)).toEqual(["Ash.png", "AshPrime.png", null]); // M6.5 passthrough
     expect(CHECKLIST_EXCLUDED_TYPES.has("Zaw Component")).toBe(true);
   });
 

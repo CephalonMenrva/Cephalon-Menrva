@@ -21,6 +21,7 @@ export const ENTRIES: ChecklistEntry[] = [
       part("/p/ash-n", "Ash Neuroptics", true),
       part("/p/ash-s", "Ash Systems", true),
     ],
+    icon: "Ash.png",
   },
   {
     uniqueName: "/wf/ashprime",
