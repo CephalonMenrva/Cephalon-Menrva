@@ -6,6 +6,7 @@ import type {
   IconPrefetchProgress,
   InventoryStatus,
   RefreshMinutes,
+  UpdateStatus,
 } from "../../shared/api";
 import { THEME_LABELS, THEME_NAMES, type ThemeName } from "../config/themes";
 import { applyTheme, getStoredTheme, saveTheme } from "../lib/theme";
@@ -36,6 +37,7 @@ export default function SettingsView(): React.ReactElement {
   const [appVersion, setAppVersion] = useState<string | null>(null);
   const [iconProgress, setIconProgress] = useState<IconPrefetchProgress | null>(null);
   const [iconsBusy, setIconsBusy] = useState(false);
+  const [update, setUpdate] = useState<UpdateStatus | null>(null);
 
   useEffect(() => {
     if (!window.api) return;
@@ -43,11 +45,14 @@ export default function SettingsView(): React.ReactElement {
     void window.api.getSettings().then(setSettings);
     void window.api.getDatabaseStatus().then(setDb);
     void window.api.ping().then((info) => setAppVersion(info.version));
+    void window.api.getUpdateStatus().then(setUpdate);
     const offInventory = window.api.onInventoryStatus(setInventory);
     const offIcons = window.api.onIconPrefetchProgress(setIconProgress);
+    const offUpdate = window.api.onUpdateStatus(setUpdate);
     return () => {
       offInventory();
       offIcons();
+      offUpdate();
     };
   }, []);
 
@@ -319,6 +324,43 @@ export default function SettingsView(): React.ReactElement {
         )}
       </div>
       <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
+        <h2 className="font-display text-sm tracking-wide text-accent">Updates</h2>
+        <p className="mt-2 text-sm text-muted" data-testid="update-status">
+          {updateStatusLine(update)}
+        </p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button
+            type="button"
+            data-testid="update-check"
+            disabled={update?.kind === "checking" || !window.api}
+            onClick={() => void window.api?.checkForUpdates().then(setUpdate)}
+            className="rounded-lg border border-accent px-3 py-2 text-sm text-accent hover:bg-bg-raised disabled:opacity-50"
+          >
+            Check for updates
+          </button>
+          {update?.kind === "available" && (
+            <button
+              type="button"
+              data-testid="update-download"
+              onClick={() => void window.api?.downloadUpdate().then(setUpdate)}
+              className="rounded-lg border border-accent bg-accent px-3 py-2 text-sm text-bg-base"
+            >
+              Download update
+            </button>
+          )}
+          {update?.kind === "downloaded" && (
+            <button
+              type="button"
+              data-testid="update-install"
+              onClick={() => window.api?.installUpdate()}
+              className="rounded-lg border border-accent bg-accent px-3 py-2 text-sm text-bg-base"
+            >
+              Restart to update
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
         <h2 className="font-display text-sm tracking-wide text-accent">Bundled data</h2>
         <p className="mt-2 text-xs text-muted" data-testid="data-status">
           {dataStatusLine(db, appVersion)}
@@ -346,6 +388,25 @@ function iconProgressDoneLine(p: IconPrefetchProgress): string {
   if (!p.done) return `Downloading icons… ${p.processed}/${p.total}`;
   const failed = p.failed > 0 ? `, ${p.failed} failed` : "";
   return `Icon download finished: ${p.processed}/${p.total}${failed}.`;
+}
+
+function updateStatusLine(s: UpdateStatus | null): string {
+  if (!s || s.kind === "idle")
+    return "Installed builds check for updates automatically at startup.";
+  switch (s.kind) {
+    case "checking":
+      return "Checking for updates…";
+    case "not-available":
+      return `You are on the latest version (${s.current}).`;
+    case "available":
+      return `Update available: ${s.version}${s.releaseNotes ? ` — ${s.releaseNotes}` : ""}`;
+    case "downloading":
+      return `Downloading ${s.version}… ${s.percent}%`;
+    case "downloaded":
+      return `${s.version} downloaded — restart to apply.`;
+    case "error":
+      return `Update check failed: ${s.message}`;
+  }
 }
 
 function dataStatusLine(db: DatabaseStatus | null, appVersion: string | null): string {

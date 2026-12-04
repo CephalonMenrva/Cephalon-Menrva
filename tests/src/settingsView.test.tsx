@@ -7,6 +7,7 @@ import type {
   DatabaseStatus,
   ExportResult,
   InventoryStatus,
+  UpdateStatus,
   WfcApi,
 } from "../../shared/api";
 
@@ -15,6 +16,8 @@ afterEach(cleanup);
 let settings: AppSettings;
 let refreshQueue: InventoryStatus[];
 let exportQueue: ExportResult[];
+let updateStatus: UpdateStatus;
+const updateListeners: ((s: UpdateStatus) => void)[] = [];
 let dbStatus: DatabaseStatus;
 const calls: string[] = [];
 
@@ -27,6 +30,8 @@ function installApi() {
   };
   refreshQueue = [];
   exportQueue = [];
+  updateStatus = { kind: "idle" };
+  updateListeners.length = 0;
   dbStatus = {
     itemDb: { ready: true, builtAt: "2026-12-01T00:00:00Z", entries: 704 },
     drops: { ready: true, rows: 33853 },
@@ -53,6 +58,22 @@ function installApi() {
       calls.push("icons-clear");
     },
     onIconPrefetchProgress: () => () => {},
+    checkForUpdates: async () => {
+      calls.push("update-check");
+      return updateStatus;
+    },
+    downloadUpdate: async () => {
+      calls.push("update-download");
+      return updateStatus;
+    },
+    installUpdate: () => {
+      calls.push("update-install");
+    },
+    getUpdateStatus: async () => updateStatus,
+    onUpdateStatus: (cb) => {
+      updateListeners.push(cb);
+      return () => updateListeners.splice(updateListeners.indexOf(cb), 1);
+    },
   };
   Object.defineProperty(window, "api", { value: api, configurable: true });
 }
@@ -203,5 +224,51 @@ describe("SettingsView export + data (M5.1)", () => {
     const line = (await screen.findByTestId("icon-progress")).textContent ?? "";
     expect(line).toContain("finished");
     expect(line).toContain("3 failed");
+  });
+
+  function pushUpdate(s: UpdateStatus): void {
+    updateStatus = s;
+    act(() => {
+      for (const l of updateListeners) l(s);
+    });
+  }
+
+  it("updates section starts idle with a manual check button", async () => {
+    render(<SettingsView />);
+    expect((await screen.findByTestId("update-status")).textContent).toContain("automatically");
+    fireEvent.click(screen.getByTestId("update-check"));
+    await waitFor(() => expect(calls).toContain("update-check"));
+    expect(screen.queryByTestId("update-download")).toBeNull();
+  });
+
+  it("available update -> notes line + download button wired", async () => {
+    render(<SettingsView />);
+    await screen.findByTestId("update-check");
+    pushUpdate({ kind: "available", version: "0.2.0", releaseNotes: "grid UI" });
+    expect((await screen.findByTestId("update-status")).textContent).toContain(
+      "Update available: 0.2.0 — grid UI",
+    );
+    fireEvent.click(screen.getByTestId("update-download"));
+    await waitFor(() => expect(calls).toContain("update-download"));
+  });
+
+  it("downloading percent + downloaded install button wired", async () => {
+    render(<SettingsView />);
+    await screen.findByTestId("update-check");
+    pushUpdate({ kind: "downloading", version: "0.2.0", percent: 42 });
+    expect((await screen.findByTestId("update-status")).textContent).toContain("42%");
+    pushUpdate({ kind: "downloaded", version: "0.2.0" });
+    fireEvent.click(await screen.findByTestId("update-install"));
+    await waitFor(() => expect(calls).toContain("update-install"));
+    expect((await screen.findByTestId("update-status")).textContent).toContain("restart to apply");
+  });
+
+  it("not-available and error render their lines", async () => {
+    render(<SettingsView />);
+    await screen.findByTestId("update-check");
+    pushUpdate({ kind: "not-available", current: "0.1.0" });
+    expect((await screen.findByTestId("update-status")).textContent).toContain("latest version");
+    pushUpdate({ kind: "error", message: "no latest.yml" });
+    expect((await screen.findByTestId("update-status")).textContent).toContain("no latest.yml");
   });
 });

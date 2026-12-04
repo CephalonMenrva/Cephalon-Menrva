@@ -6,6 +6,7 @@ import type {
   CompletionSummary,
   DropRow,
   IconPrefetchProgress,
+  UpdateStatus,
   WfcApi,
 } from "../../shared/api";
 import { DEFAULT_SETTINGS } from "../../shared/api";
@@ -179,9 +180,11 @@ export interface FakeBridge {
   calls: string[];
   settings: AppSettings;
   iconProgress: IconPrefetchProgress | null;
+  update: UpdateStatus;
   setEntries(next: ChecklistEntry[]): void;
   pushStatus(): void;
   pushIconProgress(p: IconPrefetchProgress | null): void;
+  pushUpdate(s: UpdateStatus): void;
   summary: CompletionSummary;
 }
 
@@ -190,11 +193,13 @@ export function installBridge(entries: ChecklistEntry[] = ENTRIES): FakeBridge {
   const calls: string[] = [];
   const listeners: ((s: never) => void)[] = [];
   const iconListeners: ((p: IconPrefetchProgress) => void)[] = [];
+  const updateListeners: ((s: UpdateStatus) => void)[] = [];
   const bridge: FakeBridge = {
     api: {} as Partial<WfcApi>,
     calls,
     settings: { ...DEFAULT_SETTINGS },
     iconProgress: null,
+    update: { kind: "idle" },
     setEntries(next) {
       current = next;
     },
@@ -204,6 +209,10 @@ export function installBridge(entries: ChecklistEntry[] = ENTRIES): FakeBridge {
     pushIconProgress(p) {
       bridge.iconProgress = p;
       for (const l of iconListeners) l(p as IconPrefetchProgress);
+    },
+    pushUpdate(s) {
+      bridge.update = s;
+      for (const l of updateListeners) l(s);
     },
     summary: makeSummary(current),
   };
@@ -236,6 +245,22 @@ export function installBridge(entries: ChecklistEntry[] = ENTRIES): FakeBridge {
     onIconPrefetchProgress: (cb) => {
       iconListeners.push(cb);
       return () => iconListeners.splice(iconListeners.indexOf(cb), 1);
+    },
+    checkForUpdates: async () => {
+      calls.push("update-check");
+      return bridge.update;
+    },
+    downloadUpdate: async () => {
+      calls.push("update-download");
+      return bridge.update;
+    },
+    installUpdate: () => {
+      calls.push("update-install");
+    },
+    getUpdateStatus: async () => bridge.update,
+    onUpdateStatus: (cb) => {
+      updateListeners.push(cb);
+      return () => updateListeners.splice(updateListeners.indexOf(cb), 1);
     },
     onInventoryStatus: (cb) => {
       listeners.push(cb as (s: never) => void);
