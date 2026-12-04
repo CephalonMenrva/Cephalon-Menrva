@@ -7,6 +7,11 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Relics as a tile grid**: the Relics view now browses like Warframes/
+  Weapons — windowed grid of WFHelper-style cards (`relics-grid`) where
+  the tile art is the table id in the tier's color, with a needed-reward
+  count badge, owned-state line and clamped needed-reward names. Click
+  still opens the relic popup. The overlay keeps the compact relic rows.
 - **Dashboard progress bars + pinned widget**: the headline card gains a
   full-width completion bar plus **Warframes** and **Weapons** sub-percent
   bars; “Pinned targets” now groups starred items into Warframes / Weapons

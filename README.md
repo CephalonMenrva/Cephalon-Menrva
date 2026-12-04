@@ -135,9 +135,11 @@ Pins and exclusions persist in `completion-overrides.json` next to the saves.
 
 ## Relic tracking (M6.1)
 
-The Relics view (sidebar → Relics) lists every relic table that actually
-drops something (~800 tables), tier-colored Lith → Meso → Neo → Axi →
-Requiem → Vanguard:
+The Relics view (sidebar → Relics) browses every relic table that actually
+drops something (~800 tables, windowed tile grid like the weapons view) —
+tile art is the table id in its tier color (Lith → Meso → Neo → Axi →
+Requiem → Vanguard), with a needed-reward count badge and the owned-state
+line on each tile:
 
 - **Owned states** — the Relics row counter shows your copies as
   `E`xceptional / `I`ntact / `F`lawless / `R`adiant, joined to the inventory
@@ -148,7 +150,7 @@ Requiem → Vanguard:
   so the highest-yield void keys float to the top.
 - Search matches both the table id (“Axi A1”) and reward names
   (“Trinity Prime Systems”); the grid is virtualized for smooth scrolling.
-- **Relic popup** — clicking a row opens a popup with the full “still
+- **Relic popup** — clicking a tile opens a popup with the full “still
   needed” reward list (rarity + odds) and an ⓘ button that expands the
   missions where that relic drops (rotation and chance included);
   vaulted tables show a “not currently dropping” note instead.

@@ -60,8 +60,10 @@ test("boot -> seeded inventory -> dashboard, warframes, settings", async () => {
     // Relic grid (SPEC M6): seeded projections show their owned states.
     await page.getByTestId("nav-relics").click();
     await expect(page.getByTestId("relics-summary")).toContainText("relic tables owned");
+    await expect(page.getByTestId("relics-grid")).toBeVisible();
     await page.getByTestId("relics-search").fill("Axi A1");
     await expect(page.getByTestId("relic-Axi A1")).toBeVisible();
+    await expect(page.getByTestId("relic-tile-Axi A1")).toHaveText("A1");
     await expect(page.getByTestId("relic-own-Axi A1")).toContainText("E1 · I3");
     await page.getByTestId("relics-filter-needed").click();
     await expect(page.getByTestId("relic-Axi A1")).toBeVisible();

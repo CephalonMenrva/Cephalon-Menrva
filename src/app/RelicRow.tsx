@@ -1,38 +1,18 @@
 // One row of the relic list (SPEC M6.1c; popup plan): tier-colored table id,
 // owned-state counts (E1·I3), and the still-needed rewards this relic can
-// yield. When `onSelect` is given the whole row opens the detail popup.
+// yield. Used by the relic-picker overlay; the main view uses grid tiles.
 
 import type { RelicEntry } from "../../shared/api";
-
-const TIER_CLASS: Record<string, string> = {
-  Lith: "text-relic-lith border-relic-lith",
-  Meso: "text-relic-meso border-relic-meso",
-  Neo: "text-relic-neo border-relic-neo",
-  Axi: "text-relic-axi border-relic-axi",
-  Requiem: "text-relic-requiem border-relic-requiem",
-  Vanguard: "text-relic-vanguard border-relic-vanguard",
-};
-
-/** Exceptional/Intact/Flawless/Radiant -> compact E1·I3 counters. */
-const STATE_LETTER: Record<string, string> = {
-  Exceptional: "E",
-  Intact: "I",
-  Flawless: "F",
-  Radiant: "R",
-};
+import { ownCountText, TIER_CLASS } from "./relicTiers";
 
 const MAX_HELPS = 3;
 
 interface RelicRowProps {
   entry: RelicEntry;
-  onSelect?(): void;
 }
 
-export default function RelicRow({ entry, onSelect }: RelicRowProps): React.ReactElement {
-  const counts = Object.entries(entry.own.states)
-    .filter(([, n]) => n > 0)
-    .map(([state, n]) => `${STATE_LETTER[state] ?? "?"}${n}`)
-    .join(" · ");
+export default function RelicRow({ entry }: RelicRowProps): React.ReactElement {
+  const counts = ownCountText(entry.own);
   const shown = entry.helps.slice(0, MAX_HELPS);
   const more = entry.helps.length - shown.length;
 
@@ -62,18 +42,6 @@ export default function RelicRow({ entry, onSelect }: RelicRowProps): React.Reac
   );
 
   const cls = "flex items-center gap-3 border-b border-bg-raised/40 py-2";
-  if (onSelect) {
-    return (
-      <button
-        type="button"
-        data-testid={`relic-${entry.id}`}
-        onClick={onSelect}
-        className={`${cls} w-full text-left hover:bg-bg-surface`}
-      >
-        {content}
-      </button>
-    );
-  }
   return (
     <div data-testid={`relic-${entry.id}`} className={cls}>
       {content}

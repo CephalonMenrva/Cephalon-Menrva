@@ -149,6 +149,17 @@ prompt on first launch.**
   relic popup + ⓘ tests in `relicsView.test.tsx`, updated warframes/weapons view
   tests, E2E popup flow incl. `relic-farm-Lith L8`.
 
+### 3.6 Relic tile grid (post-6.5, user request)
+
+- Relics view switched from `VirtualList`+`RelicRow` to `VirtualGrid`+`RelicTile`
+  (same 168px/190px card metrics as items). No relic store art in the DB, so tile
+  art is the table id in the tier color + tier name; corner badge = still-needed
+  count; footer = owned counters + clamped needed names. Test IDs preserved
+  (`relic-<id>`, `relic-own-<id>`, `relic-helps-<id>`); new `relics-grid`,
+  `relic-tile-<id>`, `relic-needed-<id>`. Shared tier colors + counter live in
+  `relicTiers.ts` (view header, overlay rows, tiles). Overlay keeps `RelicRow`
+  (its `onSelect` support dropped — unused once the view switched).
+
 ## 4. Stages (each: tests green, coverage gates, lint/format, commit, report)
 
 | Stage    | Scope                                                                   | Key files                                                                                                                                                                                         | Tests                                                                                                                                                                   |

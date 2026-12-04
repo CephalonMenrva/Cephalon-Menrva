@@ -109,12 +109,15 @@ const row = (id: string) => screen.queryByTestId(`relic-${id}`);
 describe("Relics view (M6.1c)", () => {
   beforeEach(installBridge);
 
-  it("summary line, tier counters and rows render", async () => {
+  it("summary line, tier counters and tiles render", async () => {
     render(<RelicsView />);
     expect((await screen.findByTestId("relics-summary")).textContent).toContain(
       "2/4 relic tables owned",
     );
     expect(screen.getByTestId("relics-tiers").textContent).toContain("Axi 1/1");
+    expect(screen.getByTestId("relics-grid")).toBeTruthy();
+    expect(screen.getByTestId("relic-tile-Axi A1").textContent).toBe("A1");
+    expect(screen.getByTestId("relic-needed-Axi A1").textContent).toBe("4");
     expect(row("Axi A1")).toBeTruthy();
     expect(row("Lith M1")).toBeTruthy();
   });

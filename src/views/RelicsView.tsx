@@ -1,26 +1,18 @@
-// Relics view (SPEC M6.1c, V2 lead feature; popup plan): every relic table
-// with drop data, tier-colored ids, owned-state counts and the prime parts
-// still needed from it. Clicking a row opens a detail popup with the rewards
-// and the missions where the relic drops. Search + needed/owned/missing
-// filters, virtualized (800+ rows).
+// Relics view (SPEC M6.1c, V2 lead feature; relic-grid stage): every relic
+// table with drop data as a WFHelper-style tile grid — tier-colored table id
+// art, owned-state counts and the prime parts still needed. Clicking a tile
+// opens a detail popup with the rewards and the missions where the relic
+// drops. Search + needed/owned/missing filters, windowed (800+ tiles).
 
 import { useMemo, useState } from "react";
 import type { RelicFilter } from "../../shared/api";
 import { filterRelicEntries } from "../../main/relics/engine";
 import Modal from "../app/Modal";
 import RelicDetail from "../app/RelicDetail";
-import RelicRow from "../app/RelicRow";
-import VirtualList from "../app/VirtualList";
+import RelicTile from "../app/RelicTile";
+import VirtualGrid from "../app/VirtualGrid";
+import { TIER_TEXT } from "../app/relicTiers";
 import { useRelics } from "../app/useRelics";
-
-const TIER_TEXT: Record<string, string> = {
-  Lith: "text-relic-lith",
-  Meso: "text-relic-meso",
-  Neo: "text-relic-neo",
-  Axi: "text-relic-axi",
-  Requiem: "text-relic-requiem",
-  Vanguard: "text-relic-vanguard",
-};
 
 const FILTERS: { id: RelicFilter; label: string }[] = [
   { id: "all", label: "All" },
@@ -94,19 +86,25 @@ export default function RelicsView(): React.ReactElement {
       </div>
       {loading && !view ? (
         <p className="mt-4 text-sm text-muted">Loading relics…</p>
-      ) : (
-        <VirtualList
-          items={rows}
-          height={560}
-          rowHeight={44}
-          testId="relic-list"
-          renderItem={(e) => <RelicRow key={e.id} entry={e} onSelect={() => setSelected(e.id)} />}
-        />
-      )}
-      {view && rows.length === 0 && (
-        <p className="mt-2 text-sm text-muted" data-testid="relics-empty">
+      ) : rows.length === 0 ? (
+        <p className="mt-3 py-2 text-sm text-muted" data-testid="relics-empty">
           No relics match.
         </p>
+      ) : (
+        <div className="mt-3">
+          <VirtualGrid
+            items={rows}
+            height={560}
+            testId="relics-grid"
+            renderItem={(e) => (
+              <RelicTile
+                entry={e}
+                selected={e.id === selected}
+                onSelect={() => setSelected(e.id)}
+              />
+            )}
+          />
+        </div>
       )}
       {selectedEntry && (
         <Modal testId="relics-modal" onClose={() => setSelected(null)}>
