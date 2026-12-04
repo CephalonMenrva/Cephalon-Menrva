@@ -70,7 +70,9 @@ export default function VirtualGrid<T>({
       data-testid={testId}
       // Explicit height -> fixed band (tests); omitted -> stretch to the
       // sized `relative` parent, so the grid grows with the window.
-      className={`overflow-y-auto ${height === undefined ? "absolute inset-0" : ""}`}
+      // p-1: breathing room so the status rings on edge cards are never
+      // clipped by the scroll container.
+      className={`overflow-y-auto p-1 ${height === undefined ? "absolute inset-0" : ""}`}
       style={height === undefined ? undefined : { height }}
       onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
     >

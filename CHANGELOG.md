@@ -5,6 +5,16 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Settings moved to a cog**: the sidebar lists Dashboard / Warframes /
+  Weapons / Relics only; Settings now lives behind a ⚙ cog pinned to the
+  bottom-left (works collapsed too). Sidebar orders saved before the move
+  load cleanly with the old Settings entry dropped.
+- **Grid edge padding**: the scrollable grid zone gained a small padding so
+  the status rings on edge cards are no longer clipped at the top, bottom,
+  left and right borders.
+
 ### Added
 
 - **Item status rings**: every Warframe/Weapon card is outlined with a

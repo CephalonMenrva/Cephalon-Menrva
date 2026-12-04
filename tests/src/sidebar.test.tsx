@@ -9,7 +9,7 @@ afterEach(cleanup);
 const baseState: SidebarState = {
   width: 300,
   collapsed: false,
-  order: ["dashboard", "warframes", "weapons", "settings"],
+  order: ["dashboard", "warframes", "weapons", "relics"],
 };
 
 function renderSidebar(state = baseState) {
@@ -22,15 +22,24 @@ function renderSidebar(state = baseState) {
 }
 
 describe("Sidebar", () => {
-  it("renders nav buttons in the stored order", () => {
+  it("renders nav buttons in the stored order, then the settings cog", () => {
     renderSidebar();
-    const buttons = screen.getAllByRole("button", { name: /Dashboard|Warframes|Weapons|Settings/ });
+    const buttons = screen.getAllByRole("button", {
+      name: /Dashboard|Warframes|Weapons|Relics|Settings/,
+    });
     expect(buttons.map((b) => b.getAttribute("data-testid"))).toEqual([
       "nav-dashboard",
       "nav-warframes",
       "nav-weapons",
-      "nav-settings",
+      "nav-relics",
+      "nav-settings", // fixed cog at the bottom, outside the reorderable list
     ]);
+  });
+
+  it("settings cog selects the settings view", () => {
+    const { onSelect } = renderSidebar();
+    fireEvent.click(screen.getByTestId("nav-settings"));
+    expect(onSelect).toHaveBeenCalledWith("settings");
   });
 
   it("selects a view on click", () => {
@@ -55,14 +64,14 @@ describe("Sidebar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Move dashboard down" }));
     expect(onStateChange).toHaveBeenCalledWith({
       ...baseState,
-      order: ["warframes", "dashboard", "weapons", "settings"],
+      order: ["warframes", "dashboard", "weapons", "relics"],
     });
   });
 
   it("ignores moves that would leave the list", () => {
     const { onStateChange } = renderSidebar();
     fireEvent.click(screen.getByRole("button", { name: "Move dashboard up" }));
-    fireEvent.click(screen.getByRole("button", { name: "Move settings down" }));
+    fireEvent.click(screen.getByRole("button", { name: "Move relics down" }));
     expect(onStateChange).not.toHaveBeenCalled();
   });
 

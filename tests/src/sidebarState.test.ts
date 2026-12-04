@@ -25,13 +25,19 @@ describe("clampWidth", () => {
 });
 
 describe("mergeSidebarOrder", () => {
-  it("appends views missing from storage and drops unknown ones", () => {
+  it("appends views missing from storage and drops unknown (and settings) ones", () => {
     expect(mergeSidebarOrder(["weapons", "bogus"])).toEqual([
       "weapons",
       "dashboard",
       "warframes",
       "relics",
-      "settings",
+    ]);
+    // stored orders from before the cog move may still carry "settings"
+    expect(mergeSidebarOrder(["settings", "weapons"])).toEqual([
+      "weapons",
+      "dashboard",
+      "warframes",
+      "relics",
     ]);
   });
 
@@ -60,8 +66,9 @@ describe("load/save round trip", () => {
     expect(loadSidebarState()).toEqual({
       width: 250,
       collapsed: true,
-      // "relics" was added after this order was stored -> appended on load
-      order: ["settings", "dashboard", "warframes", "weapons", "relics"],
+      // "relics" was added after this order was stored -> appended on load;
+      // stored "settings" is dropped (cog lives outside the list now)
+      order: ["dashboard", "warframes", "weapons", "relics"],
     });
   });
 

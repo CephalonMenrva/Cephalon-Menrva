@@ -109,6 +109,8 @@ describe("VirtualGrid", () => {
     expect(screen.getByTestId("item-/t/8")).toBeTruthy();
     expect(screen.queryByTestId("item-/t/9")).toBeNull();
     expect(screen.getByTestId("grid").className).toContain("absolute inset-0");
+    // edge padding keeps the status rings off the scroll-container border
+    expect(screen.getByTestId("grid").className).toContain("p-1");
   });
 
   it("omitted height -> ResizeObserver-measured viewport fills an ultrawide window", () => {

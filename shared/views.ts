@@ -1,9 +1,11 @@
 // View names + sidebar order (SPEC §6). No router library — the shell
 // switches views from a state store, like WFHelper's currentView.
+// Settings is a view but NOT a sidebar entry: it lives behind the cog icon
+// at the bottom of the sidebar (VIEW_NAMES drives the reorderable list).
 
-export const VIEW_NAMES = ["dashboard", "warframes", "weapons", "relics", "settings"] as const;
+export const VIEW_NAMES = ["dashboard", "warframes", "weapons", "relics"] as const;
 
-export type ViewName = (typeof VIEW_NAMES)[number];
+export type ViewName = (typeof VIEW_NAMES)[number] | "settings";
 
 export const DEFAULT_SIDEBAR_ORDER: ViewName[] = [...VIEW_NAMES];
 

@@ -94,6 +94,24 @@ export default function Sidebar({ current, onSelect, state, onStateChange }: Pro
         </div>
       ))}
 
+      {/* Settings moved out of the reorderable list into a fixed cog at the
+          bottom (kept the nav-settings test id). */}
+      <button
+        data-testid="nav-settings"
+        onClick={() => onSelect("settings")}
+        title="Settings"
+        className={`font-display mt-auto flex items-center gap-3 rounded-lg px-3 py-2 text-left text-sm tracking-wide ${
+          current === "settings"
+            ? "bg-bg-surface text-accent"
+            : "text-muted hover:bg-bg-surface hover:text-primary"
+        }`}
+      >
+        <span className="grid h-7 w-7 shrink-0 place-items-center rounded border border-bg-raised bg-bg-deep text-xs">
+          ⚙
+        </span>
+        {!state.collapsed && <span className="truncate">Settings</span>}
+      </button>
+
       <div
         data-testid="sidebar-resize-handle"
         className="absolute top-0 bottom-0 z-10 w-1 cursor-col-resize hover:bg-accent/40"
