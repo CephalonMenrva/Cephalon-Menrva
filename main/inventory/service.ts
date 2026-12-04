@@ -131,6 +131,10 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
               : DEFAULT_SETTINGS.iconPrefetchAsked,
           gridRings:
             typeof merged.gridRings === "boolean" ? merged.gridRings : DEFAULT_SETTINGS.gridRings,
+          colorBlindRings:
+            typeof merged.colorBlindRings === "boolean"
+              ? merged.colorBlindRings
+              : DEFAULT_SETTINGS.colorBlindRings,
         };
       })();
     }
@@ -349,6 +353,10 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
           ? patch.iconPrefetchAsked
           : settings.iconPrefetchAsked,
       gridRings: typeof patch.gridRings === "boolean" ? patch.gridRings : settings.gridRings,
+      colorBlindRings:
+        typeof patch.colorBlindRings === "boolean"
+          ? patch.colorBlindRings
+          : settings.colorBlindRings,
     };
     await saveJsonAtomic(pdeps, settingsPath(), settings);
     armAutoRefresh();

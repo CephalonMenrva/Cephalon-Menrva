@@ -17,6 +17,7 @@
   --color-warning: var(--warning);
   --color-danger: var(--danger);
   --color-info: var(--info);
+  --color-orange: var(--orange);
   --color-stage-missing: var(--stage-missing);
   --color-stage-owned: var(--stage-owned);
   --color-stage-mastered: var(--stage-mastered);

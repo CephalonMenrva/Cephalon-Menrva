@@ -17,6 +17,7 @@ export default function WarframesView(): React.ReactElement {
   const { loading, summary, entries, togglePin, toggleExclude } = useCompletion();
   const settings = useSettings();
   const showRings = settings?.gridRings ?? DEFAULT_SETTINGS.gridRings;
+  const colorBlind = settings?.colorBlindRings ?? DEFAULT_SETTINGS.colorBlindRings;
   const [query, setQuery] = useState("");
   const [stage, setStage] = useState<StageFilter>("all");
   const [selected, setSelected] = useState<string | null>(null);
@@ -59,6 +60,7 @@ export default function WarframesView(): React.ReactElement {
                 testPrefix="warframes"
                 selected={e.uniqueName === selected}
                 showRings={showRings}
+                colorBlind={colorBlind}
                 onSelect={() => setSelected(e.uniqueName)}
                 onPin={() => void togglePin(e.uniqueName)}
               />

@@ -164,4 +164,13 @@ describe("Warframes view (M4.2)", () => {
     await screen.findByTestId("warframes-/wf/ash");
     expect(screen.getByTestId("warframes-/wf/ash").className).not.toContain("ring-");
   });
+
+  it("colorBlindRings swaps green/red for blue/orange", async () => {
+    const bridge = installBridge(ENTRIES);
+    bridge.settings = { ...bridge.settings, colorBlindRings: true };
+    render(<WarframesView />);
+    await screen.findByTestId("warframes-/wf/ash");
+    expect(screen.getByTestId("warframes-/wf/ash").className).toContain("ring-info");
+    expect(screen.getByTestId("warframes-/wf/mag").className).toContain("ring-orange");
+  });
 });

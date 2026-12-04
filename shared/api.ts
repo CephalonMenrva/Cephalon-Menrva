@@ -45,6 +45,8 @@ export interface AppSettings {
   iconPrefetchAsked: boolean;
   /** Colour-coded status rings on item cards (green/yellow/red by stage). */
   gridRings: boolean;
+  /** Color-blind ring palette: blue replaces green, orange replaces red. */
+  colorBlindRings: boolean;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -53,6 +55,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   relicOverlay: true,
   iconPrefetchAsked: false,
   gridRings: true,
+  colorBlindRings: false,
 };
 
 /** M6.5d: progress push while "download all icons" runs. */

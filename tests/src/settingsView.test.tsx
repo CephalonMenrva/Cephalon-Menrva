@@ -28,6 +28,7 @@ function installApi() {
     relicOverlay: true,
     iconPrefetchAsked: false,
     gridRings: true,
+    colorBlindRings: false,
   };
   refreshQueue = [];
   exportQueue = [];
@@ -119,7 +120,7 @@ describe("SettingsView inventory controls (M3.3)", () => {
   });
 
   it("interval picker persists the choice; revoke drops consent", async () => {
-    settings = { scanConsent: true, refreshMinutes: 10, relicOverlay: true }; // read live
+    settings = { ...settings, scanConsent: true }; // read live
     render(<SettingsView />);
     await waitFor(() =>
       expect(screen.getByTestId("consent-state").textContent).toContain("granted"),
@@ -146,6 +147,27 @@ describe("SettingsView inventory controls (M3.3)", () => {
     fireEvent.click(toggle);
     await waitFor(() => expect(calls).toContain('set:{"gridRings":false}'));
     expect(screen.getByTestId("rings-toggle").textContent).toBe("Off");
+  });
+
+  it("color-blind palette toggle flips the setting", async () => {
+    render(<SettingsView />);
+    const toggle = await screen.findByTestId("colorblind-toggle");
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    expect(toggle.hasAttribute("disabled")).toBe(false); // rings on by default
+    fireEvent.click(toggle);
+    await waitFor(() => expect(calls).toContain('set:{"colorBlindRings":true}'));
+    expect(screen.getByTestId("colorblind-toggle").textContent).toBe("On");
+  });
+
+  it("color-blind toggle is disabled while rings are off", async () => {
+    settings = { ...settings, gridRings: false };
+    render(<SettingsView />);
+    const rings = await screen.findByTestId("rings-toggle");
+    expect(screen.getByTestId("colorblind-toggle").hasAttribute("disabled")).toBe(true);
+    fireEvent.click(rings);
+    await waitFor(() =>
+      expect(screen.getByTestId("colorblind-toggle").hasAttribute("disabled")).toBe(false),
+    );
   });
 });
 

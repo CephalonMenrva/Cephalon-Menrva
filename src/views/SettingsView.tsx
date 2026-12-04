@@ -299,21 +299,46 @@ export default function SettingsView(): React.ReactElement {
           <span className="text-warning">yellow = blueprint or parts owned but not finished</span>,{" "}
           <span className="text-danger">red = blueprint still missing</span>.
         </p>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={settings?.gridRings ?? false}
-          data-testid="rings-toggle"
-          disabled={!window.api || !settings}
-          onClick={() => void patchSettings({ gridRings: !(settings?.gridRings ?? false) })}
-          className={`mt-2 rounded-lg border px-3 py-2 text-sm ${
-            settings?.gridRings
-              ? "border-accent text-accent"
-              : "border-bg-raised text-muted hover:text-primary"
-          } disabled:opacity-50`}
-        >
-          {settings?.gridRings ? "On" : "Off"}
-        </button>
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={settings?.gridRings ?? false}
+            data-testid="rings-toggle"
+            disabled={!window.api || !settings}
+            onClick={() => void patchSettings({ gridRings: !(settings?.gridRings ?? false) })}
+            className={`rounded-lg border px-3 py-2 text-sm ${
+              settings?.gridRings
+                ? "border-accent text-accent"
+                : "border-bg-raised text-muted hover:text-primary"
+            } disabled:opacity-50`}
+          >
+            {settings?.gridRings ? "On" : "Off"}
+          </button>
+        </div>
+        <p className="mt-4 text-sm text-muted">
+          Color-blind palette: <span className="text-info">blue = mastered</span>,{" "}
+          <span className="text-orange">orange = blueprint still missing</span> (yellow stays).
+        </p>
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={settings?.colorBlindRings ?? false}
+            data-testid="colorblind-toggle"
+            disabled={!window.api || !settings || !(settings?.gridRings ?? true)}
+            onClick={() =>
+              void patchSettings({ colorBlindRings: !(settings?.colorBlindRings ?? false) })
+            }
+            className={`rounded-lg border px-3 py-2 text-sm ${
+              settings?.colorBlindRings
+                ? "border-accent text-accent"
+                : "border-bg-raised text-muted hover:text-primary"
+            } disabled:opacity-50`}
+          >
+            {settings?.colorBlindRings ? "On" : "Off"}
+          </button>
+        </div>
       </div>
       <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
         <h2 className="font-display text-sm tracking-wide text-accent">Item icons</h2>

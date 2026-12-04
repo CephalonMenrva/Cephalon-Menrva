@@ -32,6 +32,13 @@ describe("stageRingClass (status rings setting)", () => {
     expect(stageRingClass("built")).toBe("ring-2 ring-warning");
     expect(stageRingClass("missing")).toBe("ring-2 ring-danger");
   });
+
+  it("color-blind palette: blue replaces green, orange replaces red, yellow stays", () => {
+    expect(stageRingClass("mastered", true)).toBe("ring-2 ring-info");
+    expect(stageRingClass("partial", true)).toBe("ring-2 ring-warning");
+    expect(stageRingClass("built", true)).toBe("ring-2 ring-warning");
+    expect(stageRingClass("missing", true)).toBe("ring-2 ring-orange");
+  });
 });
 
 describe("ItemCard", () => {
@@ -157,8 +164,8 @@ describe("ItemCard", () => {
     expect(screen.getByTestId("warframes-/wf/ashprime").className).toContain("border-accent");
   });
 
-  it("showRings draws the stage ring around the card; no ring when off (default)", () => {
-    const { unmount } = render(
+  it("showRings draws the stage ring around the card", () => {
+    render(
       <ItemCard
         entry={byName("Ash")}
         testPrefix="warframes"
@@ -169,7 +176,6 @@ describe("ItemCard", () => {
       />,
     );
     expect(screen.getByTestId("warframes-/wf/ash").className).toContain("ring-2 ring-success");
-    unmount();
     render(
       <ItemCard
         entry={byName("Mag")}
@@ -181,7 +187,24 @@ describe("ItemCard", () => {
       />,
     );
     expect(screen.getByTestId("warframes-/wf/mag").className).toContain("ring-2 ring-danger");
-    unmount();
+  });
+
+  it("colorBlind swaps green/red for blue/orange", () => {
+    render(
+      <ItemCard
+        entry={byName("Ash")}
+        testPrefix="warframes"
+        selected={false}
+        showRings
+        colorBlind
+        onSelect={noop}
+        onPin={noop}
+      />,
+    );
+    expect(screen.getByTestId("warframes-/wf/ash").className).toContain("ring-2 ring-info");
+  });
+
+  it("no ring when showRings is off (default)", () => {
     render(
       <ItemCard
         entry={byName("Ash")}

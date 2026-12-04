@@ -105,6 +105,8 @@ Load test data first: Settings → Inventory → **Import inventory file…** �
 | GR-14 | Relic popup ⓘ                                                        | Expands the missions that relic drops (rotation + chance); a vaulted table shows “Not currently dropping from any mission — this relic is vaulted.”                                                   |        |
 | GR-15 | Glance at the Warframes/Weapons grid (rings on by default)           | Every card has a colored ring: green = mastered, yellow = blueprint/parts owned but not finished, red = blueprint missing; matches the stage badge on the card                                        |        |
 | GR-16 | Settings → Item status rings → **Off**, revisit the grids, restart   | Rings disappear everywhere; setting survives a restart; **On** brings them back                                                                                                                       |        |
+| GR-17 | Settings → Item status rings → Color-blind palette **On**, grids     | Mastered cards are **blue** (not green), missing cards are **orange** (not red); yellow (owned-but-unfinished) is unchanged; both toggles survive a restart                                           |        |
+| GR-18 | Rings toggled **Off**                                                | The color-blind palette switch is disabled (no visible effect while rings are hidden)                                                                                                                 |        |
 
 ## 4. Dashboard
 
