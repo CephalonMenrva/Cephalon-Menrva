@@ -9,7 +9,7 @@ export default function TitleBar(): React.ReactElement {
       style={{ WebkitAppRegion: "drag" } as React.CSSProperties}
     >
       <span className="font-display text-sm tracking-widest text-accent">
-        WF<span className="text-primary">COMPLETIONIST</span>
+        CEPHALON<span className="text-primary">MENRVA</span>
       </span>
       <nav className="flex gap-1" style={{ WebkitAppRegion: "no-drag" } as React.CSSProperties}>
         <button

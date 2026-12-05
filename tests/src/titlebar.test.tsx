@@ -30,6 +30,6 @@ describe("TitleBar", () => {
 
   it("shows the wordmark", () => {
     render(<TitleBar />);
-    expect(screen.getByTestId("titlebar").textContent).toContain("COMPLETIONIST");
+    expect(screen.getByTestId("titlebar").textContent).toContain("MENRVA");
   });
 });
