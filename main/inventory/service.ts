@@ -365,11 +365,32 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
     return settings;
   });
 
+  // Bug report 2026-12-05 ("restarting the app while Warframe was open did
+  // not load inventory on open"): the login watcher only reacts to NEW login
+  // lines (it tails from EOF) and the timer waits a full interval, so a
+  // restart fetched nothing until the first tick landed. When consent is
+  // already granted and a game process is detectable, fetch once at startup.
+  // Silent otherwise — a cold start without the game must never paint an
+  // error status over a good snapshot.
+  const startupFetch = async (): Promise<void> => {
+    if (!settings.scanConsent || settings.refreshMinutes === "off") return;
+    try {
+      const backend = deps.loadBackend();
+      if (!backend) return;
+      const profile = await profileFor();
+      if (!backend.findProcess(processNamesFor(process.platform, profile))) return;
+    } catch {
+      return; // FFI unavailable on this platform: nothing to check, nothing to do
+    }
+    void startRefresh();
+  };
+
   // Start the schedule + login watcher as soon as settings are known (startup).
   void loadSettings().then(() => {
     armAutoRefresh();
     armLoginWatcher();
     deps.onSettings?.(settings);
+    void startupFetch();
   });
 
   const stop = (): void => {

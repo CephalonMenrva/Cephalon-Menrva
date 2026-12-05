@@ -171,6 +171,57 @@ describe("SettingsView inventory controls (M3.3)", () => {
   });
 });
 
+describe("SettingsView auto-refresh consent flow (2026-12-05 bug)", () => {
+  it("picking an interval without consent opens the gate right there", async () => {
+    render(<SettingsView />);
+    await screen.findByTestId("consent-state"); // settings resolved before we click
+    fireEvent.click(screen.getByTestId("refresh-5"));
+    await waitFor(() => expect(calls).toContain('set:{"refreshMinutes":5}'));
+    expect(await screen.findByTestId("consent-gate")).toBeTruthy();
+  });
+
+  it("paused schedule shows a warning + grant button; granting syncs immediately", async () => {
+    render(<SettingsView />);
+    expect(await screen.findByTestId("auto-refresh-paused")).toBeTruthy();
+    refreshQueue.push({
+      kind: "imported",
+      items: 7,
+      path: "memory-scan",
+      at: "2026-12-05T00:00:00Z",
+    });
+    fireEvent.click(screen.getByTestId("grant-consent"));
+    fireEvent.click(await screen.findByTestId("consent-accept"));
+    await waitFor(() => expect(calls).toContain('set:{"scanConsent":true}'));
+    expect((await screen.findByTestId("inventory-status")).textContent).toContain("7 items");
+    await waitFor(() => expect(screen.queryByTestId("auto-refresh-paused")).toBeNull());
+    expect(screen.getByTestId("sync-now")).toBeTruthy();
+  });
+
+  it("sync now runs a manual refresh while the schedule is active", async () => {
+    settings = { ...settings, scanConsent: true };
+    render(<SettingsView />);
+    refreshQueue.push({
+      kind: "imported",
+      items: 3,
+      path: "memory-scan",
+      at: "2026-12-05T00:00:00Z",
+    });
+    fireEvent.click(await screen.findByTestId("sync-now"));
+    await waitFor(() =>
+      expect(screen.getByTestId("inventory-status").textContent).toContain("3 items"),
+    );
+  });
+
+  it("no schedule affordances while the interval is off", async () => {
+    settings = { ...settings, scanConsent: true, refreshMinutes: "off" };
+    render(<SettingsView />);
+    await screen.findByTestId("consent-state");
+    expect(screen.queryByTestId("sync-now")).toBeNull();
+    expect(screen.queryByTestId("grant-consent")).toBeNull();
+    expect(screen.queryByTestId("auto-refresh-paused")).toBeNull();
+  });
+});
+
 describe("SettingsView export + data (M5.1)", () => {
   it("export button shows the result line", async () => {
     exportQueue.push({ kind: "exported", path: "C:/out/snap.json", items: 8 });

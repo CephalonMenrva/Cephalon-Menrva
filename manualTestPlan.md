@@ -155,12 +155,14 @@ Load test data first: Settings → Inventory → **Import inventory file…** �
 
 ### 7.1 Consent gate
 
-| ID     | Step                                                   | Expected                                                                                                            | Result |
-| ------ | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- | ------ |
-| CONS-1 | Fresh profile → Settings → **Refresh from game**       | Consent box appears **before** any process access; wording mentions EULA risk and that only the auth string is read |        |
-| CONS-2 | Click "Not now"                                        | Box closes, no scan happens, consent stays "not granted"                                                            |        |
-| CONS-3 | Click "I understand, allow memory scan" (game running) | Consent persisted; refresh runs immediately without re-asking                                                       |        |
-| CONS-4 | Settings → consent state                               | Shows "Memory scan consent: granted" + **Revoke**. After Revoke, Refresh re-asks; app restart still asks            |        |
+| ID     | Step                                                                       | Expected                                                                                                                                                                                  | Result |
+| ------ | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| CONS-1 | Fresh profile → Settings → **Refresh from game**                           | Consent box appears **before** any process access; wording mentions EULA risk and that only the auth string is read                                                                       |        |
+| CONS-2 | Click "Not now"                                                            | Box closes, no scan happens, consent stays "not granted"                                                                                                                                  |        |
+| CONS-3 | Click "I understand, allow memory scan" (game running)                     | Consent persisted; refresh runs immediately without re-asking                                                                                                                             |        |
+| CONS-4 | Settings → consent state                                                   | Shows "Memory scan consent: granted" + **Revoke**. After Revoke, Refresh re-asks; app restart still asks                                                                                  |        |
+| CONS-5 | Fresh profile → Settings → Auto-refresh → pick **5 min**                   | The consent box opens **right there in the Auto-refresh card** (not only via Inventory → Refresh from game); while consent is missing the card shows a paused warning + **Grant consent** |        |
+| CONS-6 | Click **Grant consent** → "I understand, allow memory scan" (game running) | Consent granted, paused warning gone, **Sync now** appears, inventory fetches immediately — the schedule is armed without another restart                                                 |        |
 
 ### 7.2 Memory scan + inventory fetch
 
@@ -175,11 +177,14 @@ Load test data first: Settings → Inventory → **Import inventory file…** �
 
 ### 7.3 Auto-refresh timer
 
-| ID      | Step                                          | Expected                                                                                          | Result |
-| ------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------ |
-| TIMER-1 | Consent granted, game running, pick **5 min** | About 5 min later the inventory timestamp updates by itself (watch status bar)                    |        |
-| TIMER-2 | Pick **Off**                                  | No further automatic updates                                                                      |        |
-| TIMER-3 | Pick 5 min, close the game, wait 5 min        | Tick fails quietly (error status), schedule survives: reopen the game → next tick refreshes again |        |
+| ID      | Step                                                                            | Expected                                                                                                                            | Result |
+| ------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| TIMER-1 | Consent granted, game running, pick **5 min**                                   | About 5 min later the inventory timestamp updates by itself (watch status bar)                                                      |        |
+| TIMER-2 | Pick **Off**                                                                    | No further automatic updates                                                                                                        |        |
+| TIMER-3 | Pick 5 min, close the game, wait 5 min                                          | Tick fails quietly (error status), schedule survives: reopen the game → next tick refreshes again                                   |        |
+| TIMER-4 | Consent granted + interval on → click **Sync now**                              | Inventory refreshes immediately (status-bar timestamp updates) — the whole scan→fetch→store path without waiting for a tick         |        |
+| TIMER-5 | Consent granted + interval on, Warframe already logged in → **restart the app** | Inventory fetches at startup (within a few seconds of launch) — not after the first interval tick and without a fresh in-game login |        |
+| TIMER-6 | Interval **Off** + consent granted, restart with the game running               | No startup fetch (Off means don't touch the game automatically); the last snapshot still restores from disk                         |        |
 
 ### 7.4 Login auto-refresh (M6.2 — EE.log watcher)
 

@@ -616,3 +616,72 @@ describe("EE.log login watcher (M6.2)", () => {
     expect(sd.fetchedUrls).toHaveLength(1); // deduped, not two scans
   });
 });
+
+describe("startup fetch (2026-12-05 bug: restart while the game is open)", () => {
+  beforeEach(() => {
+    handlers.clear();
+    sends.length = 0;
+    state.data = null;
+    state.tmp = undefined;
+    state.throwWeird = false;
+    state.throwErr = false;
+  });
+
+  // Settings stored before registration: simulates a real app restart, where
+  // settings.json already exists when registerInventoryIpc runs.
+  const registerWithStoredSettings = (stored: string, deps: unknown): void => {
+    state.data = stored;
+    handlers.clear();
+    registerInventoryIpc(deps as never);
+  };
+
+  it("fetches once at startup when consent is granted and the game is running", async () => {
+    const sd = makeScanDeps();
+    registerWithStoredSettings(JSON.stringify({ scanConsent: true, refreshMinutes: 5 }), sd.deps);
+    await sleep(30);
+    expect(sd.fetchedUrls).toHaveLength(1);
+    expect(sends.at(-1)?.payload).toMatchObject({ kind: "imported", path: "memory-scan" });
+  });
+
+  it("stays silent without consent, even with the game running", async () => {
+    const sd = makeScanDeps();
+    registerWithStoredSettings(JSON.stringify({ scanConsent: false, refreshMinutes: 5 }), sd.deps);
+    await sleep(30);
+    expect(sd.fetchedUrls).toHaveLength(0);
+    expect(sends).toHaveLength(0);
+  });
+
+  it("stays silent when auto-refresh is off (user opted out of touching the game)", async () => {
+    const sd = makeScanDeps();
+    registerWithStoredSettings(
+      JSON.stringify({ scanConsent: true, refreshMinutes: "off" }),
+      sd.deps,
+    );
+    await sleep(30);
+    expect(sd.fetchedUrls).toHaveLength(0);
+    expect(sends).toHaveLength(0);
+  });
+
+  it("stays silent when the game is not running — no error over a good snapshot", async () => {
+    const sd = makeScanDeps({ backend: { findProcess: () => null, regions: function* () {} } });
+    registerWithStoredSettings(JSON.stringify({ scanConsent: true, refreshMinutes: 5 }), sd.deps);
+    await sleep(30);
+    expect(sd.fetchedUrls).toHaveLength(0);
+    expect(sends).toHaveLength(0); // nothing broadcast: a cold start must not alarm
+  });
+
+  it("a throwing process check never crashes startup", async () => {
+    const sd = makeScanDeps({
+      backend: {
+        findProcess: () => {
+          throw new Error("FFI exploded");
+        },
+        regions: function* () {},
+      },
+    });
+    registerWithStoredSettings(JSON.stringify({ scanConsent: true, refreshMinutes: 5 }), sd.deps);
+    await sleep(30);
+    expect(sd.fetchedUrls).toHaveLength(0);
+    expect(sends).toHaveLength(0);
+  });
+});

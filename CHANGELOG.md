@@ -7,6 +7,13 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Sync now + consent where the schedule lives**: the Auto-refresh card grows
+  a **Sync now** button (manual scan → fetch → store, no waiting for a timer
+  tick) and, while memory-scan consent is missing, a **Grant consent** button
+  with a "schedule is paused" warning — the ToS gate opens right there in the
+  card instead of hiding behind Inventory → Refresh from game. Picking a
+  refresh interval without consent opens the gate immediately, so the choice
+  can never silently do nothing again.
 - **Relic art**: relic tiles, popups and the relic-helper overlay rows now
   show the relic's in-game icon (PEP variant art served through the
   `wfc-icon://` cache like item icons) — the art of the best-quality copy
@@ -50,6 +57,16 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Auto-refresh that silently never ran** (and a restart that loaded
+  nothing): the timer and the EE.log login watcher both no-op without
+  memory-scan consent, so a saved interval did nothing forever with no
+  visible reason — and neither path fetches at startup (the watcher tails
+  from EOF, the timer waits a full interval), so relaunching with the game
+  open stayed empty until the first tick landed. The Auto-refresh card now
+  surfaces and requests consent (see Added), and a restart with consent
+  granted, a schedule armed and the game running fetches the inventory once
+  at startup — silently skipping when the game isn't running or the interval
+  is Off, so a cold start never paints an error over a good snapshot.
 - **"Blueprint requires" grids that came up empty or incomplete** (Cedo Prime
   showed nothing; Hydroid & co. missed their own blueprint's cost): the item
   DB recipe join now keys on PEP `resultType` — the exact item a recipe

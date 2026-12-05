@@ -32,7 +32,9 @@ export default function SettingsView(): React.ReactElement {
   const [exporting, setExporting] = useState(false);
   const [exportResult, setExportResult] = useState<ExportResult | null>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const [showConsent, setShowConsent] = useState(false);
+  // Which card opened the ToS consent gate: the Inventory section ("Refresh
+  // from game") or the Auto-refresh section (interval pick / grant button).
+  const [showConsent, setShowConsent] = useState<"inventory" | "auto" | null>(null);
   const [db, setDb] = useState<DatabaseStatus | null>(null);
   const [appVersion, setAppVersion] = useState<string | null>(null);
   const [iconProgress, setIconProgress] = useState<IconPrefetchProgress | null>(null);
@@ -67,13 +69,13 @@ export default function SettingsView(): React.ReactElement {
     setSettings(await window.api.setSettings(patch));
   };
 
-  const doRefresh = async (): Promise<void> => {
+  const doRefresh = async (from: "inventory" | "auto"): Promise<void> => {
     if (!window.api) return;
     setRefreshing(true);
     const result = await window.api.refreshInventory();
     if (result.kind === "needs-consent") {
       // ToS gate (SPEC §4): ask before touching the game process.
-      setShowConsent(true);
+      setShowConsent(from);
     } else {
       setInventory(result);
     }
@@ -81,12 +83,21 @@ export default function SettingsView(): React.ReactElement {
   };
 
   const acceptConsent = async (): Promise<void> => {
-    setShowConsent(false);
+    setShowConsent(null);
     if (!window.api) return;
     await patchSettings({ scanConsent: true });
     setRefreshing(true);
     setInventory(await window.api.refreshInventory());
     setRefreshing(false);
+  };
+
+  // Picking an interval is the moment of intent: without consent the timer
+  // never arms (bug report 2026-12-05 — the choice silently did nothing),
+  // so open the ToS gate right here instead of parking a paused schedule.
+  const pickInterval = async (value: RefreshMinutes): Promise<void> => {
+    const needsConsent = value !== "off" && settings !== undefined && !settings.scanConsent;
+    await patchSettings({ refreshMinutes: value });
+    if (needsConsent) setShowConsent("auto");
   };
 
   const doDownloadIcons = async (): Promise<void> => {
@@ -109,6 +120,36 @@ export default function SettingsView(): React.ReactElement {
       setIconsBusy(false);
     }
   };
+
+  // Shared ToS gate (SPEC §4), rendered inside whichever card opened it:
+  // "Refresh from game" (inventory) or the auto-refresh controls.
+  const consentGate = (
+    <div className="mt-3 rounded-lg border border-accent bg-bg-base p-3" data-testid="consent-gate">
+      <p className="text-sm text-primary">
+        Reading game memory may conflict with DE&apos;s End User License Agreement. Cephalon Menrva
+        only reads the session auth string already present in memory, never writes to the game. Use
+        at your own risk.
+      </p>
+      <div className="mt-2 flex gap-2">
+        <button
+          type="button"
+          data-testid="consent-accept"
+          onClick={() => void acceptConsent()}
+          className="rounded-lg border border-accent bg-accent px-3 py-2 text-sm text-bg-base"
+        >
+          I understand, allow memory scan
+        </button>
+        <button
+          type="button"
+          data-testid="consent-decline"
+          onClick={() => setShowConsent(null)}
+          className="rounded-lg border border-bg-raised px-3 py-2 text-sm text-muted hover:text-primary"
+        >
+          Not now
+        </button>
+      </div>
+    </div>
+  );
 
   return (
     <section>
@@ -175,7 +216,7 @@ export default function SettingsView(): React.ReactElement {
             type="button"
             data-testid="inventory-refresh"
             disabled={refreshing || !window.api}
-            onClick={() => void doRefresh()}
+            onClick={() => void doRefresh("inventory")}
             className="rounded-lg border border-accent px-3 py-2 text-sm text-accent hover:bg-bg-raised disabled:opacity-50"
           >
             Refresh from game
@@ -192,36 +233,7 @@ export default function SettingsView(): React.ReactElement {
           </p>
         )}
 
-        {showConsent && (
-          <div
-            className="mt-3 rounded-lg border border-accent bg-bg-base p-3"
-            data-testid="consent-gate"
-          >
-            <p className="text-sm text-primary">
-              Reading game memory may conflict with DE&apos;s End User License Agreement. Cephalon
-              Menrva only reads the session auth string already present in memory, never writes to
-              the game. Use at your own risk.
-            </p>
-            <div className="mt-2 flex gap-2">
-              <button
-                type="button"
-                data-testid="consent-accept"
-                onClick={() => void acceptConsent()}
-                className="rounded-lg border border-accent bg-accent px-3 py-2 text-sm text-bg-base"
-              >
-                I understand, allow memory scan
-              </button>
-              <button
-                type="button"
-                data-testid="consent-decline"
-                onClick={() => setShowConsent(false)}
-                className="rounded-lg border border-bg-raised px-3 py-2 text-sm text-muted hover:text-primary"
-              >
-                Not now
-              </button>
-            </div>
-          </div>
-        )}
+        {showConsent === "inventory" && consentGate}
       </div>
 
       <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
@@ -239,7 +251,7 @@ export default function SettingsView(): React.ReactElement {
               aria-checked={settings?.refreshMinutes === opt.value}
               data-testid={`refresh-${opt.value}`}
               disabled={!window.api}
-              onClick={() => void patchSettings({ refreshMinutes: opt.value })}
+              onClick={() => void pickInterval(opt.value)}
               className={`rounded-lg border px-3 py-2 text-sm ${
                 settings?.refreshMinutes === opt.value
                   ? "border-accent text-accent"
@@ -250,9 +262,39 @@ export default function SettingsView(): React.ReactElement {
             </button>
           ))}
         </div>
+        {settings && settings.refreshMinutes !== "off" && (
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            {settings.scanConsent ? (
+              <button
+                type="button"
+                data-testid="sync-now"
+                disabled={refreshing || !window.api}
+                onClick={() => void doRefresh("auto")}
+                className="rounded-lg border border-accent px-3 py-2 text-sm text-accent hover:bg-bg-raised disabled:opacity-50"
+              >
+                {refreshing ? "Syncing…" : "Sync now"}
+              </button>
+            ) : (
+              <button
+                type="button"
+                data-testid="grant-consent"
+                onClick={() => setShowConsent("auto")}
+                className="rounded-lg border border-accent px-3 py-2 text-sm text-accent hover:bg-bg-raised"
+              >
+                Grant consent
+              </button>
+            )}
+          </div>
+        )}
         <p className="mt-2 text-xs text-muted">
           Requires consent and a running game. Minimum interval is 5 minutes.
         </p>
+        {settings && settings.refreshMinutes !== "off" && !settings.scanConsent && (
+          <p className="mt-2 text-xs text-warning" data-testid="auto-refresh-paused">
+            Auto-refresh is paused: without memory scan consent the schedule never runs. Grant
+            consent to activate it.
+          </p>
+        )}
         {settings && (
           <p className="mt-2 text-xs text-muted" data-testid="consent-state">
             Memory scan consent: {settings.scanConsent ? "granted" : "not granted"}
@@ -268,6 +310,7 @@ export default function SettingsView(): React.ReactElement {
             )}
           </p>
         )}
+        {showConsent === "auto" && consentGate}
       </div>
       <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
         <h2 className="font-display text-sm tracking-wide text-accent">Relic helper overlay</h2>
