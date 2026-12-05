@@ -9,19 +9,23 @@ import type { ScanBackend } from "./types";
 const PROCESS_QUERY_INFORMATION = 0x0400;
 const PROCESS_VM_READ = 0x0010;
 const MEM_COMMIT = 0x1000;
-const READABLE = new Set([0x02, 0x04, 0x20, 0x40, 0x80]); // PAGE_READONLY/RW/EXEC_READ/RW/WRITECOPY
+const READABLE = new Set([0x02, 0x04, 0x08, 0x20, 0x40, 0x80]); // PAGE_READONLY/RW/WRITECOPY/EXEC_READ/EXEC_RW/EXEC_WRITECOPY
 const MAX_REGION_BYTES = 128 * 1024 * 1024; // skip absurd mappings (GPU BARs etc.)
 const CHUNK = 1024 * 1024;
 const MAX_ADDR = 0x7fffffffffff;
 
 const k32 = koffi.load("kernel32.dll");
 
+// x64 layout, 48 bytes total: two pointers, AllocationProtect, PartitionId
+// (WORD, Win8+) + 2 pad, then RegionSize as a SIZE_T (pointer-sized!), then
+// State/Protect/Type DWORDs + trailing pad. VirtualQueryEx writes exactly 48
+// bytes — a narrower dwLength fails it with ERROR_BAD_LENGTH and zero regions.
 const MBI = koffi.struct("MEMORY_BASIC_INFORMATION", {
   BaseAddress: "void *",
   AllocationBase: "void *",
   AllocationProtect: "uint32",
-  __align1: "uint32",
-  RegionSize: "uintptr",
+  __align1: "uint32", // PartitionId (WORD) + alignment padding
+  RegionSize: "uintptr", // SIZE_T — NOT a DWORD
   State: "uint32",
   Protect: "uint32",
   Type: "uint32",
@@ -106,8 +110,10 @@ export const winBackend: ScanBackend = {
           Protect: number;
         };
         const base = Number(mbi.BaseAddress);
-        if (base === 0) return;
         addr = base + Number(mbi.RegionSize);
+        // The first region of every address space sits at 0 (null-page guard,
+        // MEM_FREE) — only a zero-size region can loop forever; bail on it.
+        if (addr <= base) return;
         if (mbi.State !== MEM_COMMIT || !READABLE.has(mbi.Protect & 0xff)) continue;
         const size = Math.min(Number(mbi.RegionSize), MAX_REGION_BYTES);
         for (let off = 0; off < size; off += CHUNK) {

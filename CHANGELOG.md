@@ -67,6 +67,14 @@ This project follows [Semantic Versioning](https://semver.org/).
   granted, a schedule armed and the game running fetches the inventory once
   at startup — silently skipping when the game isn't running or the interval
   is Off, so a cold start never paints an error over a good snapshot.
+- **Windows memory scan that found nothing** (the "sync failed" behind the
+  auto-refresh bug): the region walk stopped at the very first region of the
+  game's address space — the null-page guard sitting at address 0 — so the
+  scan yielded zero regions and every refresh ended in "no auth string found
+  in game memory", whatever the consent state. The walk now only bails on a
+  zero-size region (the one case that could loop forever), and the readable
+  pages filter picked up PAGE_WRITECOPY. Verified against a live game:
+  ~2.7 GB walked, auth string extracted, inventory.php answered.
 - **"Blueprint requires" grids that came up empty or incomplete** (Cedo Prime
   showed nothing; Hydroid & co. missed their own blueprint's cost): the item
   DB recipe join now keys on PEP `resultType` — the exact item a recipe
