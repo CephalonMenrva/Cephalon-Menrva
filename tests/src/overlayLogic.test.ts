@@ -9,6 +9,7 @@ function entry(id: string, tier: string, helps: string[], owned = false): RelicE
     tier,
     table: id.split(" ")[1] ?? id,
     own: { states: { Intact: owned ? 1 : 0 }, total: owned ? 1 : 0, anyOwned: owned },
+    icon: null,
     helps: helps.map((itemName) => ({
       itemName,
       key: itemName.toLowerCase(),

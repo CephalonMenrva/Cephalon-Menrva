@@ -6,6 +6,7 @@
 
 import { useState } from "react";
 import type { DropRow, RelicEntry } from "../../shared/api";
+import RelicArt from "./RelicArt";
 
 const TIER_TEXT: Record<string, string> = {
   Lith: "text-relic-lith border-relic-lith",
@@ -58,6 +59,11 @@ export default function RelicDetail({
       data-testid={`relic-detail-${entry.id}`}
     >
       <div className="flex items-center gap-2">
+        {entry.icon !== null && (
+          <RelicArt icon={entry.icon} className="h-10 w-10 shrink-0 object-contain">
+            <span aria-hidden />
+          </RelicArt>
+        )}
         <span
           className={`font-display rounded border px-2 py-0.5 text-lg ${
             TIER_TEXT[entry.tier] ?? "border-bg-raised text-muted"

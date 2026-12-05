@@ -9,6 +9,8 @@ export interface PepRelicEntry {
   category?: string;
   quality?: string;
   codexSecret?: boolean;
+  /** DE asset path ("/Lotus/Interface/Icons/Relics/…png"); served by browse.wf. */
+  icon?: string;
 }
 
 export type RelicState = "Exceptional" | "Intact" | "Flawless" | "Radiant";
@@ -16,6 +18,8 @@ export type RelicState = "Exceptional" | "Intact" | "Flawless" | "Radiant";
 export interface RelicVariant {
   state: RelicState;
   uniqueName: string;
+  /** relic art for this quality; null when PEP has no icon for it. */
+  icon: string | null;
 }
 
 export interface RelicReward {
@@ -90,7 +94,8 @@ export function buildRelicTables(
     if (!state) continue;
     const pair = `${entry.era}|${entry.category}`;
     const list = variantsByPair.get(pair) ?? [];
-    if (!list.some((v) => v.state === state)) list.push({ state, uniqueName });
+    if (!list.some((v) => v.state === state))
+      list.push({ state, uniqueName, icon: entry.icon ?? null });
     variantsByPair.set(pair, list);
   }
 

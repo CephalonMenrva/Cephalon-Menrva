@@ -7,6 +7,13 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Relic art**: relic tiles, popups and the relic-helper overlay rows now
+  show the relic's in-game icon (PEP variant art served through the
+  `wfc-icon://` cache like item icons) — the art of the best-quality copy
+  you own, falling back to the standard Intact art when you own none.
+  Tables without art keep the tier-colored table id as the tile, and
+  "Download all icons" now includes the ~24 relic files alongside the item
+  icons so the whole grid works offline.
 - **Parts view**: a new **Parts** sidebar entry (between Weapons and Relics)
   lists every distinct blueprint part across the whole checklist as an icon
   grid, sorted by name, with ✔/✘ owned marks and how many items need each

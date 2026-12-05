@@ -15,6 +15,7 @@ const entry = (over: Partial<RelicEntry>): RelicEntry => ({
     total: 3,
     anyOwned: true,
   },
+  icon: null,
   helps: [
     { itemName: "Ash Prime Neuroptics", key: "a", rarity: null, chance: null },
     { itemName: "Ash Prime Chassis", key: "b", rarity: null, chance: null },
@@ -66,5 +67,12 @@ describe("RelicRow (overlay row)", () => {
       />,
     );
     expect(screen.getByTestId("relic-Axi A1").textContent).toContain("?5");
+  });
+
+  it("relic art renders ahead of the badge when there is one", () => {
+    render(<RelicRow entry={entry({ icon: "/art/F.png" })} />);
+    const row = screen.getByTestId("relic-Axi A1");
+    expect(row.querySelector("img")?.getAttribute("src")).toBe("wfc-icon://static/art/F.png");
+    expect(row.firstElementChild?.tagName).toBe("IMG");
   });
 });

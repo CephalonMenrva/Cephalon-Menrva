@@ -3,6 +3,7 @@
 // yield. Used by the relic-picker overlay; the main view uses grid tiles.
 
 import type { RelicEntry } from "../../shared/api";
+import RelicArt from "./RelicArt";
 import { ownCountText, TIER_CLASS } from "./relicTiers";
 
 const MAX_HELPS = 3;
@@ -18,6 +19,11 @@ export default function RelicRow({ entry }: RelicRowProps): React.ReactElement {
 
   const content = (
     <>
+      {entry.icon !== null && (
+        <RelicArt icon={entry.icon} className="h-6 w-6 shrink-0 object-contain">
+          <span aria-hidden />
+        </RelicArt>
+      )}
       <span
         className={`font-display w-24 shrink-0 rounded border px-2 py-0.5 text-center text-sm ${
           TIER_CLASS[entry.tier] ?? "border-bg-raised text-muted"

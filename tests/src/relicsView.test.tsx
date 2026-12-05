@@ -33,6 +33,7 @@ const VIEW: RelicView = {
         total: 4,
         anyOwned: true,
       },
+      icon: "/art/E.png",
       helps: [
         reward("Ash Prime Neuroptics", "Rare", 13.5),
         reward("Ash Prime Chassis"),
@@ -45,6 +46,7 @@ const VIEW: RelicView = {
       tier: "Lith",
       table: "M1",
       own: { states: {}, total: 0, anyOwned: false },
+      icon: null, // variant-less table: no art anywhere
       helps: [reward("Valkyr Prime Systems")],
     },
     {
@@ -52,6 +54,7 @@ const VIEW: RelicView = {
       tier: "Lith",
       table: "B2",
       own: { states: { Intact: 2 }, total: 2, anyOwned: true },
+      icon: "/art/B2.png",
       helps: [],
     },
     {
@@ -59,6 +62,7 @@ const VIEW: RelicView = {
       tier: "Vetra", // not in TIER_CLASS/TIER_TEXT -> muted fallbacks
       table: "Z9",
       own: { states: { Golden: 5 }, total: 5, anyOwned: true }, // unknown state -> "?" letter
+      icon: null,
       helps: [],
     },
   ],
@@ -116,7 +120,9 @@ describe("Relics view (M6.1c)", () => {
     );
     expect(screen.getByTestId("relics-tiers").textContent).toContain("Axi 1/1");
     expect(screen.getByTestId("relics-grid")).toBeTruthy();
-    expect(screen.getByTestId("relic-tile-Axi A1").textContent).toBe("A1");
+    // Art: relics with an icon show it; variant-less Lith M1 keeps the text fallback.
+    expect(screen.getByTestId("relic-tile-Axi A1").querySelector("img")).toBeTruthy();
+    expect(screen.getByTestId("relic-tile-Lith M1").textContent).toBe("M1");
     expect(screen.getByTestId("relic-needed-Axi A1").textContent).toBe("4");
     expect(row("Axi A1")).toBeTruthy();
     expect(row("Lith M1")).toBeTruthy();
@@ -198,6 +204,10 @@ describe("Relics view (M6.1c)", () => {
     fireEvent.click(await screen.findByTestId("relic-Axi A1"));
     const detail = await screen.findByTestId("relic-detail-Axi A1");
     expect(screen.getByTestId("relic-detail-own-Axi A1").textContent).toBe("E 1 · I 3");
+    // Relic art rides through the wfc-icon cache scheme.
+    expect(detail.querySelector("img")?.getAttribute("src")).toBe(
+      "wfc-icon://static/art/E.png",
+    );
     // Full needed list (the row truncates, the popup does not) with odds.
     expect(detail.textContent).toContain("Braton Prime Stock");
     expect(detail.textContent).toContain("Rare");
@@ -219,8 +229,9 @@ describe("Relics view (M6.1c)", () => {
   it("vaulted relic popup says it is not currently dropping", async () => {
     render(<RelicsView />);
     fireEvent.click(await screen.findByTestId("relic-Lith M1"));
-    await screen.findByTestId("relic-detail-Lith M1");
+    const detail = await screen.findByTestId("relic-detail-Lith M1");
     expect(screen.getByTestId("relic-detail-own-Lith M1").textContent).toBe("not owned");
+    expect(detail.querySelector("img")).toBeNull(); // no art -> no img at all
     await act(async () => {
       fireEvent.click(screen.getByTestId("relic-info-Lith M1"));
       await new Promise((r) => setTimeout(r, 0));

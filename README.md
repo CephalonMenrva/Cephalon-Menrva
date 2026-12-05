@@ -23,8 +23,9 @@ In the app:
 - Parts browser: every blueprint part in one grid, with ✔/✘ owned marks and
   the items that consume each one — the "which weapons need this blueprint?"
   lookup.
-- Relics: ~800 relic tables with the copies you own, the prime parts each
-  one still needs from your account, and the missions it drops in.
+- Relics: ~800 relic tables with the in-game art of your best-owned copy,
+  the prime parts each one still needs from your account, and the missions
+  it drops in.
 - Crafting-ingredient warnings: weapons other weapons eat as building
   materials (Cernos feeds Mutalist Cernos, and ~50 more pairs) get a **!**
   badge until those consumers are mastered.
@@ -130,10 +131,11 @@ telemetry, no crash reporting and no accounts.
 - **Crafting-ingredient warnings** clear themselves as the consuming weapons
   get mastered. If the wiki fetch fails, the app falls back to the bundled
   WFCD-derived dataset — worst case the warnings stay hidden.
-- **Icons** are DE game art served by browse.wf and cached on this PC under
-  `<userData>/icon-cache/`. Settings → Item icons offers **Download all
-  icons** (~85 MB, one batched pass) so browsing works fully offline; failed
-  lookups fall back to letter tiles and are not retried until restart.
+- **Icons** are DE game art — item art and relic art alike — served by
+  browse.wf and cached on this PC under `<userData>/icon-cache/`. Settings →
+  Item icons offers **Download all icons** (~90 MB, one batched pass) so
+  browsing works fully offline; failed lookups fall back to letter tiles
+  (relics to their tier-colored table id) and are not retried until restart.
 
 ## Auto-update
 

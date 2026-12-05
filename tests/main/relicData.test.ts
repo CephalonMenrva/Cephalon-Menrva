@@ -23,11 +23,12 @@ const row = (over: Partial<DropRow> & Pick<DropRow, "itemName">): DropRow => ({
 
 const pep: Record<string, PepRelicEntry> = {
   // Intentionally reverse-order quality entries: the builder must sort states.
-  "/n/T4A1Gold": { era: "Axi", category: "A1", quality: "VPQ_GOLD" },
-  "/n/T4A1Silver": { era: "Axi", category: "A1", quality: "VPQ_SILVER" },
-  "/n/T4A1Bronze": { era: "Axi", category: "A1", quality: "VPQ_BRONZE" },
+  // Radiant deliberately has no icon: the variant must carry icon: null.
+  "/n/T4A1Gold": { era: "Axi", category: "A1", quality: "VPQ_GOLD", icon: "/art/F.png" },
+  "/n/T4A1Silver": { era: "Axi", category: "A1", quality: "VPQ_SILVER", icon: "/art/I.png" },
+  "/n/T4A1Bronze": { era: "Axi", category: "A1", quality: "VPQ_BRONZE", icon: "/art/E.png" },
   "/n/T4A1Plat": { era: "Axi", category: "A1", quality: "VPQ_PLATINUM" },
-  "/n/T4A1dup": { era: "Axi", category: "A1", quality: "VPQ_SILVER" }, // same state twice
+  "/n/T4A1dup": { era: "Axi", category: "A1", quality: "VPQ_SILVER", icon: "/art/DUP.png" }, // same state twice
   "/n/noEra": { category: "A1", quality: "VPQ_SILVER" },
   "/n/noCat": { era: "Axi", quality: "VPQ_SILVER" },
   "/n/badQual": { era: "Axi", category: "A1", quality: "VPQ_DIAMOND" },
@@ -68,13 +69,13 @@ describe("buildRelicTables (M6.1a)", () => {
     ]);
   });
 
-  it("joins PEP variants and sorts states Exceptional -> Radiant", () => {
+  it("joins PEP variants (with icons) and sorts states Exceptional -> Radiant", () => {
     const a1 = tables.find((t) => t.id === "Axi A1")!;
     expect(a1.variants).toEqual([
-      { state: "Exceptional", uniqueName: "/n/T4A1Bronze" },
-      { state: "Intact", uniqueName: "/n/T4A1Silver" },
-      { state: "Flawless", uniqueName: "/n/T4A1Gold" },
-      { state: "Radiant", uniqueName: "/n/T4A1Plat" },
+      { state: "Exceptional", uniqueName: "/n/T4A1Bronze", icon: "/art/E.png" },
+      { state: "Intact", uniqueName: "/n/T4A1Silver", icon: "/art/I.png" }, // first wins over dup
+      { state: "Flawless", uniqueName: "/n/T4A1Gold", icon: "/art/F.png" },
+      { state: "Radiant", uniqueName: "/n/T4A1Plat", icon: null }, // no icon in PEP
     ]);
   });
 

@@ -94,6 +94,12 @@ export function registerIconService(data: DataService): IconService {
       const db = await data.getItemDb();
       const slugs = new Set<string>();
       for (const e of db.entries) if (e.icon !== null) slugs.add(e.icon);
+      // Relic art is a tiny set (a couple dozen files shared by quality),
+      // but it lives in relics.json, not the item db — include it explicitly.
+      const relicDb = await data.getRelicDb().catch(() => null);
+      for (const t of relicDb?.tables ?? []) {
+        for (const v of t.variants) if (v.icon !== null) slugs.add(v.icon);
+      }
       const report = await prefetchIcons([...slugs], resolve, {
         concurrency: PREFETCH_CONCURRENCY,
         onProgress: (processed, total, failed) =>

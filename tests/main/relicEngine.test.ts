@@ -3,9 +3,11 @@ import {
   buildRelicView,
   filterRelicEntries,
   neededRewardKeys,
+  relicArtIcon,
   relicOwnership,
+  type RelicOwnership,
 } from "../../main/relics/engine";
-import type { RelicTable } from "../../main/data/relicData";
+import type { RelicTable, RelicVariant } from "../../main/data/relicData";
 import type { ChecklistEntry } from "../../main/completion/types";
 import type { NormalizedInventory } from "../../main/inventory/types";
 
@@ -15,10 +17,10 @@ const tables: RelicTable[] = [
     tier: "Axi",
     table: "A1",
     variants: [
-      { state: "Exceptional", uniqueName: "/n/AxiA1b" },
-      { state: "Intact", uniqueName: "/n/AxiA1s" },
-      { state: "Flawless", uniqueName: "/n/AxiA1g" },
-      { state: "Radiant", uniqueName: "/n/AxiA1p" },
+      { state: "Exceptional", uniqueName: "/n/AxiA1b", icon: "/art/E.png" },
+      { state: "Intact", uniqueName: "/n/AxiA1s", icon: "/art/I.png" },
+      { state: "Flawless", uniqueName: "/n/AxiA1g", icon: "/art/F.png" },
+      { state: "Radiant", uniqueName: "/n/AxiA1p", icon: "/art/R.png" },
     ],
     rewards: [
       { itemName: "Ash Prime Neuroptics", key: "ash prime neuroptics", rarity: "Rare", chance: 12 },
@@ -38,7 +40,7 @@ const tables: RelicTable[] = [
     id: "Lith B2",
     tier: "Lith",
     table: "B2",
-    variants: [{ state: "Intact", uniqueName: "/n/LithB2s" }],
+    variants: [{ state: "Intact", uniqueName: "/n/LithB2s", icon: "/art/B2.png" }],
     rewards: [
       { itemName: "Braton Prime Stock", key: "braton prime stock", rarity: "Uncommon", chance: 25 },
     ], // already owned -> helps 0
@@ -136,6 +138,9 @@ describe("buildRelicView", () => {
     expect(view.entries[0].helps.map((h) => h.itemName)).toEqual(["Ash Prime Neuroptics"]);
     expect(view.entries[1].helps).toEqual([]);
     expect(view.entries[2].own.anyOwned).toBe(true); // Lith B2 owned but not needed
+    // best-owned art: Axi A1 owns Intact+Exceptional -> Intact outranks it; Lith B2 -> its Intact art
+    expect(view.entries[0].icon).toBe("/art/I.png");
+    expect(view.entries[2].icon).toBe("/art/B2.png");
     expect(view.byTier).toEqual([
       { tier: "Axi", total: 1, owned: 1 },
       { tier: "Lith", total: 2, owned: 1 },
@@ -146,6 +151,65 @@ describe("buildRelicView", () => {
     const view = buildRelicView(tables, null, checklist);
     expect(view.hasInventory).toBe(false);
     expect(view.ownedTables).toBe(0);
+    // unowned tables show the standard Intact art; variant-less tables none
+    expect(view.entries[0].icon).toBe("/art/I.png");
+    expect(view.entries[1].icon).toBeNull();
+  });
+});
+
+describe("relicArtIcon", () => {
+  const iconTable = (variants: RelicVariant[]): RelicTable => ({
+    id: "T T1",
+    tier: "T",
+    table: "T1",
+    variants,
+    rewards: [],
+  });
+  const ownOf = (states: Record<string, number>): RelicOwnership => {
+    const total = Object.values(states).reduce((a, b) => a + b, 0);
+    return { states, total, anyOwned: total > 0 };
+  };
+  const full: RelicVariant[] = [
+    { state: "Exceptional", uniqueName: "/e", icon: "/art/E.png" },
+    { state: "Intact", uniqueName: "/i", icon: "/art/I.png" },
+    { state: "Flawless", uniqueName: "/f", icon: "/art/F.png" },
+    { state: "Radiant", uniqueName: "/r", icon: "/art/R.png" },
+  ];
+
+  it("best-owned quality wins", () => {
+    expect(relicArtIcon(iconTable(full), ownOf({ Radiant: 1, Flawless: 2 }))).toBe("/art/R.png");
+    expect(relicArtIcon(iconTable(full), ownOf({ Exceptional: 5 }))).toBe("/art/E.png");
+  });
+
+  it("nothing owned -> standard Intact art", () => {
+    expect(relicArtIcon(iconTable(full), ownOf({}))).toBe("/art/I.png");
+  });
+
+  it("owned state without art falls through to the Intact art", () => {
+    const noArt = full.map((v) => (v.state === "Exceptional" ? { ...v, icon: null } : v));
+    expect(relicArtIcon(iconTable(noArt), ownOf({ Exceptional: 1 }))).toBe("/art/I.png");
+  });
+
+  it("owned state missing from the variant list entirely still falls through", () => {
+    const two: RelicVariant[] = [
+      { state: "Exceptional", uniqueName: "/e", icon: "/art/E.png" },
+      { state: "Intact", uniqueName: "/i", icon: "/art/I.png" },
+    ];
+    expect(relicArtIcon(iconTable(two), ownOf({ Radiant: 1 }))).toBe("/art/I.png");
+  });
+
+  it("last resort: any variant art when the table has no Intact variant", () => {
+    const odd: RelicVariant[] = [
+      { state: "Exceptional", uniqueName: "/e", icon: null },
+      { state: "Radiant", uniqueName: "/r", icon: "/art/R.png" },
+    ];
+    expect(relicArtIcon(iconTable(odd), ownOf({}))).toBe("/art/R.png");
+  });
+
+  it("no variants / no art anywhere -> null", () => {
+    expect(relicArtIcon(iconTable([]), ownOf({}))).toBeNull();
+    const blank: RelicVariant[] = [{ state: "Intact", uniqueName: "/i", icon: null }];
+    expect(relicArtIcon(iconTable(blank), ownOf({}))).toBeNull();
   });
 });
 

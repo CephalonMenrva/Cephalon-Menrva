@@ -4,7 +4,7 @@
 
 import type { ChecklistEntry } from "../completion/types";
 import { resolveKey } from "../data/dropData";
-import type { RelicReward, RelicTable } from "../data/relicData";
+import type { RelicReward, RelicState, RelicTable } from "../data/relicData";
 import type { NormalizedInventory } from "../inventory/types";
 
 export interface RelicOwnership {
@@ -19,8 +19,34 @@ export interface RelicEntry {
   tier: string;
   table: string;
   own: RelicOwnership;
+  /**
+   * Tile art: the icon of the best-quality copy owned, else the standard
+   * Intact art, else any variant art PEP carries; null -> text fallback.
+   */
+  icon: string | null;
   /** rewards this relic can drop that the account still needs. */
   helps: RelicReward[];
+}
+
+/** Best-first quality order used to pick the owned relic's art. */
+const ART_STATE_ORDER: RelicState[] = ["Radiant", "Flawless", "Intact", "Exceptional"];
+
+/**
+ * Pick one icon for a tile/row: art of the highest-quality copy the player
+ * owns (relics are colour-coded by quality in game); nothing owned shows the
+ * standard Intact art; falls back to any variant art PEP provides.
+ */
+export function relicArtIcon(table: RelicTable, own: RelicOwnership): string | null {
+  const byState = new Map(table.variants.map((v) => [v.state, v.icon]));
+  for (const state of ART_STATE_ORDER) {
+    if ((own.states[state] ?? 0) > 0) {
+      const icon = byState.get(state);
+      if (icon !== null && icon !== undefined) return icon;
+    }
+  }
+  const intact = byState.get("Intact");
+  if (intact !== null && intact !== undefined) return intact;
+  return table.variants.find((v) => v.icon !== null)?.icon ?? null;
 }
 
 export interface RelicTierStat {
@@ -78,7 +104,7 @@ export function buildRelicView(
   const entries: RelicEntry[] = tables.map((t) => {
     const own = relicOwnership(t, inv);
     const helps = t.rewards.filter((r) => need.has(resolveKey(r.itemName)));
-    return { id: t.id, tier: t.tier, table: t.table, own, helps };
+    return { id: t.id, tier: t.tier, table: t.table, own, icon: relicArtIcon(t, own), helps };
   });
 
   const byTierMap = new Map<string, RelicTierStat>();

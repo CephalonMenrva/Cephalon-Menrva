@@ -12,6 +12,7 @@ function entry(id: string, tier: string, helps: string[]): RelicEntry {
     tier,
     table: id.split(" ")[1] ?? id,
     own: { states: {}, total: 0, anyOwned: false },
+    icon: null,
     helps: helps.map((itemName) => ({
       itemName,
       key: itemName.toLowerCase(),
