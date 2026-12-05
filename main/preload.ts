@@ -9,6 +9,7 @@ const api: WfcApi = {
   windowMinimize: () => ipcRenderer.send(IPC.WINDOW_MINIMIZE),
   windowMaximize: () => ipcRenderer.send(IPC.WINDOW_MAXIMIZE),
   windowClose: () => ipcRenderer.send(IPC.WINDOW_CLOSE),
+  openExternal: (url) => ipcRenderer.invoke(IPC.OPEN_EXTERNAL, url),
   getInventoryStatus: () => ipcRenderer.invoke(IPC.INVENTORY_GET_STATUS),
   importInventory: () => ipcRenderer.invoke(IPC.INVENTORY_IMPORT_FILE),
   exportInventory: () => ipcRenderer.invoke(IPC.INVENTORY_EXPORT),

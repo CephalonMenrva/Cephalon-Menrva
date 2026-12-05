@@ -332,6 +332,13 @@ WFHelper and AlecaFrame) is the single biggest risk in this project, so:
 Everything else (import JSON / lastData.dat, checklist, drop data) touches
 nothing but local files.
 
+## License
+
+Code is released under the [MIT License](LICENSE) (see the in-app
+Settings → About card for the full text). Bundled fonts (Barlow, Rajdhani)
+are under the SIL Open Font License 1.1 — both license texts ship inside
+the app.
+
 ## Notes
 
 - UI prefs (theme, sidebar) persist in `localStorage`; app data (inventory

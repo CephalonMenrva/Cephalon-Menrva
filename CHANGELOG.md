@@ -49,6 +49,11 @@ farm locations, and crafting-ingredient warnings. Release notes:
 
 ### Added
 
+- **About section in Settings**: app name + version, a link to WFHelper
+  (opens in the system browser), the "not affiliated with Digital Extremes"
+  disclaimer, and expandable license texts — the repo's new `LICENSE`
+  (MIT) plus the SIL OFL 1.1 notices for the bundled Barlow/Rajdhani fonts.
+  All texts are inlined from the actual license files, so they can't drift.
 - **Crafting-ingredient warnings (M6.8)**: weapons that are consumed as
   building materials by other weapons (e.g. Cernos → Mutalist Cernos,
   Bolto ×2 → Akbolto) now carry a **!** badge on their card. The check runs

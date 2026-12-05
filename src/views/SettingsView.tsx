@@ -11,6 +11,14 @@ import type {
 import { THEME_LABELS, THEME_NAMES, type ThemeName } from "../config/themes";
 import { applyTheme, getStoredTheme, saveTheme } from "../lib/theme";
 
+// Legal texts are surfaced verbatim in the About card (P1, featuresToAdd):
+// single source of truth = the files themselves, inlined by Vite `?raw`.
+import MIT_LICENSE from "../../LICENSE?raw";
+import OFL_BARLOW from "../assets/fonts/OFL-barlow.txt?raw";
+import OFL_RAJDHANI from "../assets/fonts/OFL-rajdhani.txt?raw";
+
+const WFHELPER_URL = "https://github.com/WFHelper/wfhelper";
+
 const THEME_UI: { name: ThemeName; label: string }[] = THEME_NAMES.map((name) => ({
   name,
   label: THEME_LABELS[name],
@@ -415,6 +423,51 @@ export default function SettingsView(): React.ReactElement {
         <p className="mt-2 text-xs text-muted" data-testid="data-status">
           {dataStatusLine(db, appVersion)}
         </p>
+      </div>
+
+      {/* About (P1, featuresToAdd): version, license, attributions. The
+          license texts are the actual repo/font files inlined via ?raw. */}
+      <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
+        <h2 className="font-display text-sm tracking-wide text-accent">About</h2>
+        <p className="mt-2 text-sm text-muted" data-testid="about-line">
+          Cephalon Menrva{appVersion === null ? "" : ` v${appVersion}`} — an unofficial, fan-made
+          completion tracker for Warframe, with UI and inspiration from{" "}
+          <button
+            type="button"
+            data-testid="about-wfhelper-link"
+            className="underline hover:text-primary"
+            onClick={() => void window.api?.openExternal(WFHELPER_URL)}
+          >
+            WFHelper
+          </button>
+          .
+        </p>
+        <p className="mt-2 text-xs text-muted" data-testid="about-disclaimer">
+          Warframe and all related content are trademarks of Digital Extremes Ltd. Cephalon Menrva
+          is not affiliated with, endorsed by, or sponsored by Digital Extremes.
+        </p>
+        <details className="mt-3 text-xs text-muted">
+          <summary data-testid="about-license-toggle" className="cursor-pointer hover:text-primary">
+            Code license: MIT
+          </summary>
+          <pre
+            data-testid="about-license-text"
+            className="mt-2 max-h-48 overflow-y-auto whitespace-pre-wrap rounded bg-bg-base p-2"
+          >
+            {MIT_LICENSE}
+          </pre>
+        </details>
+        <details className="mt-2 text-xs text-muted">
+          <summary data-testid="about-fonts-toggle" className="cursor-pointer hover:text-primary">
+            Fonts: Barlow &amp; Rajdhani (SIL Open Font License 1.1)
+          </summary>
+          <pre
+            data-testid="about-fonts-text"
+            className="mt-2 max-h-48 overflow-y-auto whitespace-pre-wrap rounded bg-bg-base p-2"
+          >
+            {`— Barlow —\n${OFL_BARLOW}\n\n— Rajdhani —\n${OFL_RAJDHANI}`}
+          </pre>
+        </details>
       </div>
     </section>
   );

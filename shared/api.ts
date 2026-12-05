@@ -95,6 +95,8 @@ export interface WfcApi {
   windowMinimize(): void;
   windowMaximize(): void;
   windowClose(): void;
+  /** Open an http(s) URL in the user's default browser (About links). */
+  openExternal(url: string): Promise<void>;
   getInventoryStatus(): Promise<InventoryStatus>;
   importInventory(): Promise<InventoryStatus>;
   /** Save the current snapshot as JSON (re-importable). */

@@ -21,7 +21,8 @@ pass that turned the checklist into a browsable collection tracker.
   is deleted. (The GitHub repo/publish config still uses the old names
   until the repository moves.)
 - **Weapon categories** — the Weapons nav splits into Primary / Secondary /
-  Melee / Archwing / Companion / Modular / RailJack, and the item DB grew
+  Melee / Archwing / Companion / Modular / RailJack (unfolded by default,
+  and the open/closed choice persists), and the item DB grew
   to **761 items** (Archwing suits + arch-weapons and companion weapons
   are now tracked).
 - **Item status rings** — green / yellow / red rings show mastered /
@@ -34,8 +35,12 @@ pass that turned the checklist into a browsable collection tracker.
   (Cernos → Mutalist Cernos, Bolto ×2 → Akbolto, …) get a **!** badge
   until their consumers are mastered; checked against the wiki on app
   open with a bundled offline fallback (54/54 pairs verified identical).
-- **Relics as a tile grid** + **dashboard progress bars** with grouped
-  pinned targets; grids now fill ultrawide/tall windows.
+- **Relics as a tile grid** + **dashboard progress bars**; pinned targets
+  now appear as full item cards right under the dashboard headline —
+  click one to open its detail popup, ★ to unpin. Grids fill
+  ultrawide/tall windows.
+- **New About section** (Settings) — version, WFHelper attribution, the
+  Digital Extremes disclaimer, and the MIT + SIL OFL license texts.
 - **Fixed: icon downloads** — 0.2.0's warframe.market asset slugs were
   retired (694 failed fetches); icons now come from browse.wf via each
   item's DE asset path.
