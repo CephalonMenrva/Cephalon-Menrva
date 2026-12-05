@@ -21,6 +21,7 @@ function renderSidebar(
 ) {
   const onSelect = vi.fn();
   const onStateChange = vi.fn();
+  const onAbout = vi.fn();
   render(
     <Sidebar
       current={current}
@@ -28,9 +29,10 @@ function renderSidebar(
       onSelect={onSelect}
       state={state}
       onStateChange={onStateChange}
+      onAbout={onAbout}
     />,
   );
-  return { onSelect, onStateChange };
+  return { onSelect, onStateChange, onAbout };
 }
 
 describe("Sidebar", () => {
@@ -52,6 +54,18 @@ describe("Sidebar", () => {
     const { onSelect } = renderSidebar();
     fireEvent.click(screen.getByTestId("nav-settings"));
     expect(onSelect).toHaveBeenCalledWith("settings");
+  });
+
+  it("the about icon beside the cog reports an about click", () => {
+    const { onAbout, onSelect } = renderSidebar();
+    fireEvent.click(screen.getByTestId("nav-about"));
+    expect(onAbout).toHaveBeenCalledTimes(1);
+    expect(onSelect).not.toHaveBeenCalled(); // About is a dialog, not a view
+    // Still reachable while the sidebar is collapsed (icon-only row).
+    cleanup();
+    const collapsed = renderSidebar({ ...baseState, collapsed: true });
+    fireEvent.click(screen.getByTestId("nav-about"));
+    expect(collapsed.onAbout).toHaveBeenCalledTimes(1);
   });
 
   it("selects a view on click", () => {

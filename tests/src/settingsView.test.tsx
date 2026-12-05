@@ -42,9 +42,6 @@ function installApi() {
   };
   const api: Partial<WfcApi> = {
     ping: async () => ({ name: "Cephalon Menrva", version: "0.1.0" }),
-    openExternal: async (url: string) => {
-      calls.push(`open:${url}`);
-    },
     getInventoryStatus: async () => ({ kind: "none" }),
     getSettings: async () => settings,
     getDatabaseStatus: async () => dbStatus,
@@ -305,37 +302,5 @@ describe("SettingsView export + data (M5.1)", () => {
     expect((await screen.findByTestId("update-status")).textContent).toContain("latest version");
     pushUpdate({ kind: "error", message: "no latest.yml" });
     expect((await screen.findByTestId("update-status")).textContent).toContain("no latest.yml");
-  });
-});
-
-describe("SettingsView about card (P1 featuresToAdd)", () => {
-  it("shows the version, WFHelper attribution and the DE disclaimer", async () => {
-    render(<SettingsView />);
-    const line = await screen.findByTestId("about-line");
-    expect(line.textContent).toContain("Cephalon Menrva v0.1.0");
-    expect(line.textContent).toContain("WFHelper");
-    expect(screen.getByTestId("about-disclaimer").textContent).toContain(
-      "not affiliated with, endorsed by, or sponsored by Digital Extremes",
-    );
-  });
-
-  it("WFHelper link opens in the system browser via openExternal", async () => {
-    render(<SettingsView />);
-    fireEvent.click(await screen.findByTestId("about-wfhelper-link"));
-    await waitFor(() => expect(calls).toContain("open:https://github.com/WFHelper/wfhelper"));
-  });
-
-  it("discloses the MIT code license and the OFL font licenses verbatim", async () => {
-    render(<SettingsView />);
-    // Both disclosures start closed: the texts are in the DOM (rendered but
-    // hidden by <details>) so assert content, not visibility.
-    expect((await screen.findByTestId("about-license-text")).textContent).toContain("MIT License");
-    expect((await screen.findByTestId("about-license-text")).textContent).toContain(
-      "Copyright (c) 2026 Cephalon Menrva contributors",
-    );
-    const fonts = screen.getByTestId("about-fonts-text").textContent ?? "";
-    expect(fonts).toContain("Barlow");
-    expect(fonts).toContain("Rajdhani");
-    expect(fonts.match(/SIL Open Font License/g)?.length).toBeGreaterThanOrEqual(2);
   });
 });

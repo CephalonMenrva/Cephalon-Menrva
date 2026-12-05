@@ -4,6 +4,7 @@ import type { ViewName } from "../shared/views";
 import TitleBar from "./app/TitleBar";
 import Sidebar from "./app/Sidebar";
 import StatusBar, { type BridgeStatus } from "./app/StatusBar";
+import AboutDialog from "./app/AboutDialog";
 import { loadSidebarState, saveSidebarState, type SidebarState } from "./app/sidebarState";
 import DashboardView from "./views/DashboardView";
 import WarframesView from "./views/WarframesView";
@@ -28,6 +29,7 @@ export default function App(): React.ReactElement {
   const [version, setVersion] = useState<string | undefined>(undefined);
   const [inventory, setInventory] = useState<InventoryStatus | undefined>(undefined);
   const [db, setDb] = useState<DatabaseStatus | null>(null);
+  const [aboutOpen, setAboutOpen] = useState(false);
 
   useEffect(() => {
     initTheme(); // paint the persisted theme before first paint of content
@@ -71,12 +73,14 @@ export default function App(): React.ReactElement {
           onSelect={onNavSelect}
           state={sidebar}
           onStateChange={onSidebarChange}
+          onAbout={() => setAboutOpen(true)}
         />
         <main className="min-w-0 flex-1 overflow-y-auto bg-bg-base p-6">
           {view === "weapons" ? <WeaponsView weaponCategory={weaponCategory} /> : <ActiveView />}
         </main>
       </div>
       <StatusBar bridge={bridge} version={version} inventory={inventory} db={db} />
+      {aboutOpen && <AboutDialog version={version} onClose={() => setAboutOpen(false)} />}
     </div>
   );
 }

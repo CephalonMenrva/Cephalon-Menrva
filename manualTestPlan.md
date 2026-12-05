@@ -210,12 +210,12 @@ Load test data first: Settings → Inventory → **Import inventory file…** �
 
 ## 8. Bundled data & settings persistence
 
-| ID      | Step                                                | Expected                                                                                                                                                                 | Result |
-| ------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ |
-| DATA-1  | Settings → Bundled data line                        | Reads like "App vX.Y.Z. Item database: 761 items, built … Drop rows: 33853. Relic tables: 800." (numbers ≥ non-zero)                                                     |        |
-| DATA-2  | Refresh interval: click 5/10/30/60/Off, restart app | Last choice restored after restart                                                                                                                                       |        |
-| DATA-3  | Kill the app mid-session (Task Manager), relaunch   | No corrupt-state crash; last snapshot + settings survive                                                                                                                 |        |
-| ABOUT-1 | Settings → About card                               | Shows "Cephalon Menrva vX.Y.Z", WFHelper link (opens github.com in the system browser), the Digital Extremes disclaimer, and expandable MIT + SIL OFL font license texts |        |
+| ID      | Step                                                | Expected                                                                                                                                                                                                                                     | Result |
+| ------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| DATA-1  | Settings → Bundled data line                        | Reads like "App vX.Y.Z. Item database: 761 items, built … Drop rows: 33853. Relic tables: 800." (numbers ≥ non-zero)                                                                                                                         |        |
+| DATA-2  | Refresh interval: click 5/10/30/60/Off, restart app | Last choice restored after restart                                                                                                                                                                                                           |        |
+| DATA-3  | Kill the app mid-session (Task Manager), relaunch   | No corrupt-state crash; last snapshot + settings survive                                                                                                                                                                                     |        |
+| ABOUT-1 | ⓘ beside the cog → About dialog                     | Shows "Cephalon Menrva vX.Y.Z", WFHelper link (opens github.com in the system browser), the Digital Extremes disclaimer, and expandable MIT + SIL OFL font license texts; closes via Close, backdrop or Escape. Settings shows no About card |        |
 
 ## 9. Packaged artifacts (full pass before every release)
 

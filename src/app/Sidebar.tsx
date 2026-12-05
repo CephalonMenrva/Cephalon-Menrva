@@ -10,6 +10,8 @@ interface Props {
   onSelect: (view: ViewName, weaponCategory?: string | null) => void;
   state: SidebarState;
   onStateChange: (state: SidebarState) => void;
+  /** Opens the About dialog (ⓘ beside the settings cog). */
+  onAbout: () => void;
 }
 
 export default function Sidebar({
@@ -18,6 +20,7 @@ export default function Sidebar({
   onSelect,
   state,
   onStateChange,
+  onAbout,
 }: Props) {
   const [resizing, setResizing] = useState(false);
   const stateRef = useRef(state);
@@ -144,22 +147,36 @@ export default function Sidebar({
       ))}
 
       {/* Settings moved out of the reorderable list into a fixed cog at the
-          bottom (kept the nav-settings test id). */}
-      <button
-        data-testid="nav-settings"
-        onClick={() => onSelect("settings")}
-        title="Settings"
-        className={`font-display mt-auto flex items-center gap-3 rounded-lg px-3 py-2 text-left text-sm tracking-wide ${
-          current === "settings"
-            ? "bg-bg-surface text-accent"
-            : "text-muted hover:bg-bg-surface hover:text-primary"
-        }`}
-      >
-        <span className="grid h-7 w-7 shrink-0 place-items-center rounded border border-bg-raised bg-bg-deep text-xs">
-          ⚙
-        </span>
-        {!state.collapsed && <span className="truncate">Settings</span>}
-      </button>
+          bottom (kept the nav-settings test id); the ⓘ beside it opens the
+          About dialog — About lives outside Settings (user request). */}
+      <div className="mt-auto flex items-center gap-1">
+        <button
+          data-testid="nav-about"
+          onClick={onAbout}
+          title="About Cephalon Menrva"
+          aria-label="About Cephalon Menrva"
+          className="shrink-0 rounded-lg p-2 text-muted hover:bg-bg-surface hover:text-primary"
+        >
+          <span className="grid h-7 w-7 place-items-center rounded border border-bg-raised bg-bg-deep text-xs">
+            ⓘ
+          </span>
+        </button>
+        <button
+          data-testid="nav-settings"
+          onClick={() => onSelect("settings")}
+          title="Settings"
+          className={`font-display flex flex-1 items-center gap-3 rounded-lg px-3 py-2 text-left text-sm tracking-wide ${
+            current === "settings"
+              ? "bg-bg-surface text-accent"
+              : "text-muted hover:bg-bg-surface hover:text-primary"
+          }`}
+        >
+          <span className="grid h-7 w-7 shrink-0 place-items-center rounded border border-bg-raised bg-bg-deep text-xs">
+            ⚙
+          </span>
+          {!state.collapsed && <span className="truncate">Settings</span>}
+        </button>
+      </div>
 
       <div
         data-testid="sidebar-resize-handle"

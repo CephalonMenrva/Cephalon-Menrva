@@ -155,6 +155,16 @@ test("boot -> seeded inventory -> dashboard, warframes, settings", async () => {
     await expect(page.getByTestId("update-status")).toContainText(
       "only available in packaged builds",
     );
+
+    // About lives in its own dialog behind the ⓘ icon beside the settings
+    // cog (moved out of Settings, post-v0.3.0 user request) - and Settings
+    // itself no longer carries an About card.
+    await expect(page.getByTestId("about-line")).toHaveCount(0);
+    await page.getByTestId("nav-about").click();
+    await expect(page.getByTestId("about-dialog")).toBeVisible();
+    await expect(page.getByTestId("about-line")).toContainText("Cephalon Menrva v");
+    await page.getByTestId("about-close").click();
+    await expect(page.getByTestId("about-dialog")).toHaveCount(0);
   } finally {
     await app.close();
     rmSync(userData, { recursive: true, force: true });
