@@ -16,6 +16,7 @@ afterEach(cleanup);
 let settings: AppSettings;
 let refreshQueue: InventoryStatus[];
 let exportQueue: ExportResult[];
+let inventoryStatus: InventoryStatus;
 let updateStatus: UpdateStatus;
 const updateListeners: ((s: UpdateStatus) => void)[] = [];
 let dbStatus: DatabaseStatus;
@@ -32,6 +33,7 @@ function installApi() {
   };
   refreshQueue = [];
   exportQueue = [];
+  inventoryStatus = { kind: "none" };
   updateStatus = { kind: "idle" };
   updateListeners.length = 0;
   dbStatus = {
@@ -42,10 +44,15 @@ function installApi() {
   };
   const api: Partial<WfcApi> = {
     ping: async () => ({ name: "Cephalon Menrva", version: "0.1.0" }),
-    getInventoryStatus: async () => ({ kind: "none" }),
+    getInventoryStatus: async () => inventoryStatus,
     getSettings: async () => settings,
     getDatabaseStatus: async () => dbStatus,
     exportInventory: async () => exportQueue.shift() ?? { kind: "canceled" },
+    clearInventory: async () => {
+      calls.push("inventory-clear");
+      inventoryStatus = { kind: "none" };
+      return inventoryStatus;
+    },
     setSettings: async (patch) => {
       calls.push(`set:${JSON.stringify(patch)}`);
       settings = { ...settings, ...patch };
@@ -117,6 +124,29 @@ describe("SettingsView inventory controls (M3.3)", () => {
         "Warframe is not running",
       ),
     );
+  });
+
+  it("clear cache wipes the snapshot; the status line follows", async () => {
+    inventoryStatus = {
+      kind: "imported",
+      items: 8,
+      path: "memory-scan",
+      at: "2026-12-05T00:00:00Z",
+    };
+    render(<SettingsView />);
+    fireEvent.click(await screen.findByTestId("inventory-clear"));
+    await waitFor(() => expect(calls).toContain("inventory-clear"));
+    expect((await screen.findByTestId("inventory-status")).textContent).toContain(
+      "No inventory loaded",
+    );
+  });
+
+  it("clear cache is disabled while no inventory is loaded", async () => {
+    render(<SettingsView />);
+    await waitFor(() =>
+      expect(screen.getByTestId("inventory-status").textContent).toContain("No inventory"),
+    );
+    expect(screen.getByTestId("inventory-clear").hasAttribute("disabled")).toBe(true);
   });
 
   it("interval picker persists the choice; revoke drops consent", async () => {

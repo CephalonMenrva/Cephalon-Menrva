@@ -64,6 +64,14 @@ vi.mock("node:fs/promises", async (importOriginal) => {
     rename: async () => {
       state.data = state.tmp ?? null;
     },
+    rm: async (p: string) => {
+      if (p.includes("wfc-test")) {
+        state.data = null;
+        state.tmp = undefined;
+        return;
+      }
+      return actual.rm(p);
+    },
   };
 });
 
@@ -205,6 +213,37 @@ describe("inventory IPC (M3.2)", () => {
       kind: "error",
       message: "EACCES denied",
     });
+  });
+
+  // Settings "Clear cache": wipe disk + memory snapshot, broadcast none.
+  it("clear wipes the stored snapshot and broadcasts none", async () => {
+    state.dialog = { canceled: false, filePaths: [filePath("inventory-sample.json")] };
+    await call(IPC.INVENTORY_IMPORT_FILE);
+    expect(state.data).not.toBeNull();
+    const result = await call(IPC.INVENTORY_CLEAR);
+    expect(result).toEqual({ kind: "none" });
+    expect(state.data).toBeNull();
+    expect(sends.at(-1)).toEqual({
+      channel: IPC.INVENTORY_STATUS_UPDATED,
+      payload: { kind: "none" },
+    });
+  });
+
+  it("clear resets getInventory and later status reads stay none", async () => {
+    handlers.clear();
+    const access = registerInventoryIpc();
+    state.dialog = { canceled: false, filePaths: [filePath("inventory-sample.json")] };
+    await call(IPC.INVENTORY_IMPORT_FILE);
+    expect(access.getInventory()).not.toBeNull();
+    await call(IPC.INVENTORY_CLEAR);
+    expect(access.getInventory()).toBeNull();
+    // loaded guard: a wiped snapshot is never re-read from disk
+    expect(await call(IPC.INVENTORY_GET_STATUS)).toEqual({ kind: "none" });
+  });
+
+  it("clearing with nothing stored is a harmless no-op", async () => {
+    expect(await call(IPC.INVENTORY_CLEAR)).toEqual({ kind: "none" });
+    expect(state.data).toBeNull();
   });
 });
 

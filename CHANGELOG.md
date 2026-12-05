@@ -7,6 +7,11 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Clear cache for inventory**: the Inventory card grows a **Clear cache**
+  button that deletes the stored snapshot (memory + `inventory.json`) and
+  resets every view to the "no inventory" state — settings, consent and pins
+  are kept. Built as a manual-testing aid: back to a blank slate in one click,
+  no restart and no hunting for `%APPDATA%` files.
 - **Sync now + consent where the schedule lives**: the Auto-refresh card grows
   a **Sync now** button (manual scan → fetch → store, no waiting for a timer
   tick) and, while memory-scan consent is missing, a **Grant consent** button

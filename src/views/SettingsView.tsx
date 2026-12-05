@@ -32,6 +32,7 @@ export default function SettingsView(): React.ReactElement {
   const [exporting, setExporting] = useState(false);
   const [exportResult, setExportResult] = useState<ExportResult | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [clearing, setClearing] = useState(false);
   // Which card opened the ToS consent gate: the Inventory section ("Refresh
   // from game") or the Auto-refresh section (interval pick / grant button).
   const [showConsent, setShowConsent] = useState<"inventory" | "auto" | null>(null);
@@ -80,6 +81,18 @@ export default function SettingsView(): React.ReactElement {
       setInventory(result);
     }
     setRefreshing(false);
+  };
+
+  // Manual-testing aid: wipe the stored snapshot back to a blank slate.
+  // Settings/consent survive; the status push refetches every view.
+  const doClearInventory = async (): Promise<void> => {
+    if (!window.api) return;
+    setClearing(true);
+    try {
+      setInventory(await window.api.clearInventory());
+    } finally {
+      setClearing(false);
+    }
   };
 
   const acceptConsent = async (): Promise<void> => {
@@ -221,11 +234,21 @@ export default function SettingsView(): React.ReactElement {
           >
             Refresh from game
           </button>
+          <button
+            type="button"
+            data-testid="inventory-clear"
+            disabled={clearing || !window.api || inventory?.kind === "none"}
+            onClick={() => void doClearInventory()}
+            className="rounded-lg border border-bg-raised px-3 py-2 text-sm text-primary hover:bg-bg-raised disabled:opacity-50"
+          >
+            {clearing ? "Clearing…" : "Clear cache"}
+          </button>
         </div>
         <p className="mt-2 text-xs text-muted">
           Accepts a saved inventory.json (senpai format), an AlecaFrame lastData.dat file, or a
           snapshot exported from this app. “Refresh from game” reads the auth string from a running
-          Warframe process.
+          Warframe process. “Clear cache” deletes the stored snapshot so you can start from a blank
+          slate (settings and consent are kept).
         </p>
         {exportResult && (
           <p className="mt-2 text-xs text-muted" data-testid="export-result">

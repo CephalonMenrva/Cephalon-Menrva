@@ -105,6 +105,8 @@ export interface WfcApi {
   exportInventory(): Promise<ExportResult>;
   /** Scan game memory (consent-gated) and fetch inventory.php. */
   refreshInventory(): Promise<InventoryStatus>;
+  /** Wipe the stored snapshot (memory + disk) back to a blank slate. */
+  clearInventory(): Promise<InventoryStatus>;
   getSettings(): Promise<AppSettings>;
   setSettings(next: Partial<AppSettings>): Promise<AppSettings>;
   /** Subscribe to main-process status pushes; returns unsubscribe. */

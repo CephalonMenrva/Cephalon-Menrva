@@ -14,6 +14,7 @@ const api: WfcApi = {
   importInventory: () => ipcRenderer.invoke(IPC.INVENTORY_IMPORT_FILE),
   exportInventory: () => ipcRenderer.invoke(IPC.INVENTORY_EXPORT),
   refreshInventory: () => ipcRenderer.invoke(IPC.INVENTORY_REFRESH),
+  clearInventory: () => ipcRenderer.invoke(IPC.INVENTORY_CLEAR),
   getSettings: () => ipcRenderer.invoke(IPC.SETTINGS_GET),
   setSettings: (next) => ipcRenderer.invoke(IPC.SETTINGS_SET, next),
   getItemDatabase: () => ipcRenderer.invoke(IPC.DB_GET_ITEM_DATABASE),

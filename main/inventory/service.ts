@@ -4,7 +4,7 @@
 // lives in main/scan/platform/** and is excluded from coverage).
 
 import { app, BrowserWindow, dialog, ipcMain } from "electron";
-import { readFile as fsRead, rename, writeFile } from "node:fs/promises";
+import { readFile as fsRead, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { AppSettings, InventoryStatus } from "../../shared/api";
 import { DEFAULT_SETTINGS, type ExportResult } from "../../shared/api";
@@ -230,6 +230,20 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
         message: err instanceof Error ? err.message : String(err),
       } satisfies ExportResult;
     }
+  });
+
+  // Settings "Clear cache" (manual-testing aid): wipe the stored snapshot —
+  // disk + the in-memory copy the engines read — and broadcast the cleared
+  // state. The checklist/relic views refetch on the status push, so the whole
+  // UI falls back to "no inventory" without a restart. Settings, consent and
+  // pins are deliberately kept: this resets data, not preferences.
+  ipcMain.handle(IPC.INVENTORY_CLEAR, async () => {
+    await rm(dataPath(), { force: true }); // a missing snapshot is not an error
+    loaded = true; // ensureLoaded must never resurrect the wiped file
+    current = null;
+    const next: InventoryStatus = { kind: "none" };
+    setStatus(next);
+    return next;
   });
 
   const runRefresh = async (): Promise<InventoryStatus> => {
