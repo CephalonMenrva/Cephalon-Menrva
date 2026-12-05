@@ -1,0 +1,29 @@
+{
+  "Suits": [
+    { "ItemType": "/Lotus/Powersuits/Ninja/Ninja", "ItemCount": 1, "XP": 192000 },
+    { "ItemType": "/Lotus/Powersuits/Ninja/AshPrime", "ItemCount": 1, "XP": 72000 }
+  ],
+  "LongGuns": [
+    { "ItemType": "/Lotus/Weapons/Tenno/Rifle/TennoGrail", "ItemCount": 1, "XP": 0 }
+  ],
+  "Pistols": [
+    { "ItemType": "/Lotus/Weapons/Tenno/Pistol/AutoPistol", "ItemCount": 1, "XP": 186000 },
+    { "ItemType": "/Lotus/Weapons/Tenno/Pistol/AutoPistol", "ItemCount": 2, "XP": 42000 }
+  ],
+  "Melee": [
+    { "ItemType": "/Lotus/Weapons/Tenno/Melee/Galettes/Galettes", "ItemCount": 1, "XP": 5999 }
+  ],
+  "Sentinels": [],
+  "MiscItems": [
+    { "ItemType": "/Lotus/Types/Items/MiscItems/OrokinCell", "ItemCount": 42 },
+    { "ItemType": "/Lotus/Types/Items/MiscItems/PolicyNote", "ItemCount": 0 }
+  ],
+  "Recipes": [
+    { "ItemType": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeChassisComponent", "ItemCount": 1 }
+  ],
+  "Upgrades": [
+    { "ItemType": "/Lotus/Upgrades/Mods/Common/Melee/HeavyCaliber", "ItemCount": 5 }
+  ],
+  "LevelKeys": [],
+  "Arcanes": []
+}

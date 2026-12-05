@@ -75,6 +75,18 @@ This project follows [Semantic Versioning](https://semver.org/).
   zero-size region (the one case that could loop forever), and the readable
   pages filter picked up PAGE_WRITECOPY. Verified against a live game:
   ~2.7 GB walked, auth string extracted, inventory.php answered.
+- **Sync that failed on DE's current response shape** (the third link in the
+  chain above): `inventory.php` no longer answers with the senpai-era
+  `{Inventory, ItemLevels}` payload — DE switched to grouped category arrays
+  (`Suits`, `LongGuns`, `MiscItems`, `Upgrades`, … rows of
+  `ItemType`/`ItemCount`/`XP`), sometimes wrapped in an `InventoryJson` /
+  `payload` / `data` envelope, so every refresh died in the parser with
+  "neither Inventory nor ItemLevels" no matter how good the scan was. The
+  parser now merges both formats: envelope unwrapping (object or embedded
+  JSON string, bounded depth), then grouped rows contribute counts and
+  XP-derived mastery — any XP floors up to level 1 so a crafted weapon still
+  stages as "built", 180k XP caps at mastery — while legacy files keep
+  importing exactly as before.
 - **"Blueprint requires" grids that came up empty or incomplete** (Cedo Prime
   showed nothing; Hydroid & co. missed their own blueprint's cost): the item
   DB recipe join now keys on PEP `resultType` — the exact item a recipe
