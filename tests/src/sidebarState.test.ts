@@ -54,6 +54,7 @@ describe("load/save round trip", () => {
       width: 300,
       collapsed: false,
       order: [...DEFAULT_SIDEBAR_ORDER],
+      weaponsOpen: true, // weapon categories start unfolded
     });
   });
 
@@ -62,6 +63,7 @@ describe("load/save round trip", () => {
       width: 250,
       collapsed: true,
       order: ["settings", "dashboard", "warframes", "weapons"],
+      weaponsOpen: false,
     });
     expect(loadSidebarState()).toEqual({
       width: 250,
@@ -69,6 +71,7 @@ describe("load/save round trip", () => {
       // "relics" was added after this order was stored -> appended on load;
       // stored "settings" is dropped (cog lives outside the list now)
       order: ["dashboard", "warframes", "weapons", "relics"],
+      weaponsOpen: false,
     });
   });
 

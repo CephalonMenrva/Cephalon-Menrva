@@ -20,14 +20,8 @@ export default function Sidebar({
   onStateChange,
 }: Props) {
   const [resizing, setResizing] = useState(false);
-  const [weaponsOpen, setWeaponsOpen] = useState(false);
   const stateRef = useRef(state);
   stateRef.current = state;
-
-  // The category list unfolds whenever the user lands on Weapons.
-  useEffect(() => {
-    if (current === "weapons") setWeaponsOpen(true);
-  }, [current]);
 
   // Drag-to-resize handle between sidebar and content (SPEC §3: 180-420px).
   useEffect(() => {
@@ -92,12 +86,14 @@ export default function Sidebar({
             {!state.collapsed && view === "weapons" && (
               <button
                 data-testid="weapon-categories-toggle"
-                aria-label={weaponsOpen ? "Collapse weapon categories" : "Expand weapon categories"}
-                aria-expanded={weaponsOpen}
+                aria-label={
+                  state.weaponsOpen ? "Collapse weapon categories" : "Expand weapon categories"
+                }
+                aria-expanded={state.weaponsOpen}
                 className="px-1 text-xs text-muted hover:text-primary"
-                onClick={() => setWeaponsOpen((open) => !open)}
+                onClick={() => onStateChange({ ...state, weaponsOpen: !state.weaponsOpen })}
               >
-                {weaponsOpen ? "▾" : "▸"}
+                {state.weaponsOpen ? "▾" : "▸"}
               </button>
             )}
             {!state.collapsed && (
@@ -123,7 +119,7 @@ export default function Sidebar({
           {/* Weapon categories unfold under the Weapons entry (Arsenal-style
               split). Clicking a category filters the grid; clicking Weapons
               itself resets to "all". Hidden while the sidebar is collapsed. */}
-          {view === "weapons" && weaponsOpen && !state.collapsed && (
+          {view === "weapons" && state.weaponsOpen && !state.collapsed && (
             <div
               data-testid="weapon-categories"
               className="my-0.5 ml-5 flex flex-col gap-0.5 border-l border-bg-raised pl-3"

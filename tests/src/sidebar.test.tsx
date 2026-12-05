@@ -11,6 +11,7 @@ const baseState: SidebarState = {
   width: 300,
   collapsed: false,
   order: ["dashboard", "warframes", "weapons", "relics"],
+  weaponsOpen: true,
 };
 
 function renderSidebar(
@@ -59,8 +60,10 @@ describe("Sidebar", () => {
     expect(onSelect).toHaveBeenCalledWith("weapons");
   });
 
-  it("shows the weapon category list when on the Weapons view", () => {
-    renderSidebar(baseState, "weapons");
+  it("weapon categories default open on any view and hide when collapsed", () => {
+    // Default-open is persisted in SidebarState: the list is visible under
+    // the Weapons entry without navigating there first.
+    renderSidebar(); // dashboard
     const categories = screen.getByTestId("weapon-categories");
     expect(Array.from(categories.querySelectorAll("button")).map((b) => b.textContent)).toEqual([
       "Primary",
@@ -71,26 +74,20 @@ describe("Sidebar", () => {
       "Modular",
       "RailJack",
     ]);
-  });
-
-  it("hides the weapon category list on other views and when collapsed", () => {
-    renderSidebar(); // dashboard
-    expect(screen.queryByTestId("weapon-categories")).toBeNull();
 
     cleanup();
     renderSidebar({ ...baseState, collapsed: true }, "weapons");
     expect(screen.queryByTestId("weapon-categories")).toBeNull();
   });
 
-  it("category click drills into that category; toggle collapses the list", () => {
-    const { onSelect } = renderSidebar(baseState, "weapons");
+  it("category click drills into that category; toggle reports the collapsed state", () => {
+    const { onSelect, onStateChange } = renderSidebar(baseState, "weapons");
     fireEvent.click(screen.getByTestId("weapon-cat-primary"));
     expect(onSelect).toHaveBeenCalledWith("weapons", "primary");
 
+    // The toggle lives in the persisted sidebar state (survives restart).
     fireEvent.click(screen.getByTestId("weapon-categories-toggle"));
-    expect(screen.queryByTestId("weapon-categories")).toBeNull();
-    fireEvent.click(screen.getByTestId("weapon-categories-toggle"));
-    expect(screen.getByTestId("weapon-categories")).toBeTruthy();
+    expect(onStateChange).toHaveBeenLastCalledWith({ ...baseState, weaponsOpen: false });
   });
 
   it("active category is highlighted", () => {

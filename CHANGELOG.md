@@ -12,6 +12,10 @@ farm locations, and crafting-ingredient warnings. Release notes:
 
 ### Changed
 
+- **Weapon sidebar categories default open**: the Primary/Secondary/… list
+  under Weapons is unfolded on first launch and the open/closed choice is
+  persisted with the rest of the sidebar state (collapsing it now survives
+  restarts).
 - **Pinned targets are now full item cards on the dashboard**: the
   "Pinned targets" section moved directly under the headline and renders
   the same `ItemCard` tiles as the checklist grids (icon, status ring,
