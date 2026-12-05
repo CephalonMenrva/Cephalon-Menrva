@@ -1,322 +1,151 @@
 # Cephalon Menrva
 
-Desktop app that tracks your Warframe **100% completion** — every Warframe,
-Prime variant and weapon — and tells you the best place to farm each part
-you're missing.
+Unofficial Warframe companion app for Windows and Linux. It reads your
+inventory, tracks your **100% completion** across every Warframe, Prime
+variant and weapon, ranks the best places to farm each part you're missing,
+and pops up what your relics can still yield the moment the in-game relic
+picker opens.
 
-- Windows / Linux, Electron + React + TypeScript
-- Your inventory comes from the official Warframe API (memory-scan of the
-  game's auth string, senpai-style), manual JSON import, or an AlecaFrame
-  `lastData.dat` file
-- Mastery backbone: an item is "mastered" at level 30 (from `ItemLevels[]`)
-- Relic grid: which relics you own (Intact/Flawless/…), and which of them
-  still drop parts you need
+## Features
+
+In the app:
+
+- Completion checklist: every craftable item (761 of them) moves through
+  `Missing → Parts → Unmastered → Mastered` — level 30 counts as mastered.
+  Prime and Dex variants are their own rows.
+- Dashboard: headline percentage, per-category progress, prime rollup,
+  "Next easiest targets" and your pinned items.
+- Farm locations: open any item and every missing part gets a "Where to
+  farm" list ranked from bundled drop data — relic, rotation and drop chance
+  included.
+- Blueprint requires: the item's own blueprint plus every component and
+  resource, as an icon grid with needed-vs-owned counts.
+- Parts browser: every blueprint part in one grid, with ✔/✘ owned marks and
+  the items that consume each one — the "which weapons need this blueprint?"
+  lookup.
+- Relics: ~800 relic tables with the copies you own, the prime parts each
+  one still needs from your account, and the missions it drops in.
 - Crafting-ingredient warnings: weapons other weapons eat as building
-  materials get a **!** until the consumers are mastered
-- All saves are local JSON files; nothing is uploaded
+  materials (Cernos feeds Mutalist Cernos, and ~50 more pairs) get a **!**
+  badge until those consumers are mastered.
+- Tile-grid browsing: search, stage filters and prime/non-prime chips over
+  Warframes and Weapons (weapons split into Primary, Secondary, Melee,
+  Archwing, Companion, Modular and RailJack), with a status ring telling you
+  at a glance what's one step from done.
+- Pin what you're working on to the dashboard; exclude items you don't track.
+- Five WFHelper-style themes and a color-blind palette option.
 
-## Prerequisites
+While you play:
 
-- **Node.js ≥ 22** and **npm** (the repo uses `package-lock.json`)
-- Windows 10/11, or Linux (Ubuntu 24.04 tested; see [Linux notes](#linux-notes))
+- Relic helper overlay: when the in-game relic picker opens, a small
+  always-on-top window lists what those relics can still yield for your
+  account. It never steals focus and isn't in the taskbar.
+- Instant inventory refresh: the moment the game logs in, your snapshot
+  updates — no waiting for the auto-refresh timer.
 
-## Development quickstart
+> **The memory scan is opt-in.** Reading the game's process memory needs an
+> explicit consent you grant in Settings, and it is revocable at any time.
+> See [Terms of service](#terms-of-service) for what that means.
 
-```bash
-npm ci
-npm run dev        # renderer on :5173 + Electron window (auto-reloads)
+## Install
+
+Download the latest `Cephalon Menrva-<version>-Setup.exe` from
+[Releases](https://github.com/wfcompletionist/wfcompletionist/releases) and
+run it. A portable `Cephalon Menrva-<version>-Portable.exe` is on the same
+page if you'd rather not install.
+
+Windows SmartScreen may warn you the first time because the builds are not
+code-signed: click "More info", then "Run anyway".
+
+### Linux
+
+Download `Cephalon Menrva-<version>.AppImage` from
+[Releases](https://github.com/wfcompletionist/wfcompletionist/releases), make
+it executable and run it:
+
+```
+chmod +x "Cephalon Menrva-"*.AppImage
+./"Cephalon Menrva-"*.AppImage
 ```
 
-Manual test run (no game required):
+Good to know:
 
-```bash
-npm run dev        # app opens with the shell (titlebar/sidebar/statusbar)
-npm run smoke      # headless Electron boot check, prints "shell mounted: true"
-```
-
-## Data pipeline
-
-Item + drop data are built from pinned open datasets at dev time (no
-bundled game-data redistribution issues — see SPEC.md §4):
-
-| Command               | What it does                                                                     |
-| --------------------- | -------------------------------------------------------------------------------- |
-| `npm run db:build`    | Merge `warframe-public-export-plus` + `@wfcd/items` → `resources/item-db.json`   |
-| `npm run db:report`   | Fetch drops.warframestat.us (cached in `.cache/`), print best-farm rows per item |
-| `npm run db:fixtures` | Regenerate the golden test fixtures from the installed data packages             |
-
-`db:report` output looks like:
-
-```
-Ash Prime Chassis   → Axi B1 (Intact) (relic, Axi, 25.33%)  |  …
-```
-
-## Quality gates
-
-```bash
-npm run lint
-npm run typecheck        # renderer + electron tsconfigs
-npm run check:colors     # no raw hex outside token files
-npm test                 # vitest unit + React component tests (RTL/jsdom)
-npm run test:coverage    # v8 coverage; core logic must stay 100% line+branch
-npm run test:e2e         # Playwright (_electron) boots the real built app
-npm run test:packaged    # boots the built artifact in release/ and smoke-tests it
-```
-
-- Coverage report: `coverage/index.html` (generated by `test:coverage`).
-  Thresholds live in `vitest.config.ts`; CI (`.github/workflows/ci.yml`)
-  fails on any regression.
-- The E2E (`tests/e2e/app.e2e.spec.ts`) seeds a userData dir with
-  `tests/fixtures/inventory/snapshot-sample.json`, then asserts the real
-  dashboard %, a mastered Ash row, an owned relic row (Axi A1 with two owned
-  states), and the Settings data stamp. No browser download needed — it
-  drives the app's own Electron binary.
-- Automated tests can't touch the live game or the desktop shell. For that,
-  work through [`manualTestPlan.md`](./manualTestPlan.md) — a step-by-step
-  human checklist covering window chrome, themes, real memory scans, the
-  EE.log login watcher, file dialogs, wiki cross-checks and installers.
-
-## Inventory acquisition
-
-Three paths (see SPEC §4), all feeding the same normalized snapshot:
-
-1. **Memory scan + `inventory.php`** — Settings → “Refresh from game”. The
-   app finds `Warframe.x64.exe`, extracts the session auth string
-   (`?accountId=…&nonce=…`) from memory, then fetches your inventory from
-   WFCompanion-style endpoints (primary `api.warframe.com`, fallback
-   `mobile.warframe.com`). The first click shows a **ToS consent gate**;
-   nothing touches the game process until you accept. Consent is revocable
-   in Settings. Auto-refresh (Off/5/10/30/60 min, hard 5-min floor) uses the
-   same path and caches the auth string for the lifetime of the game process.
-   If DE changes the memory layout, edit `resources/scan-profiles.json`
-   (pattern + offsets) — no rebuild needed.
-2. **Manual JSON import** — a saved `inventory.json` (senpai format), or a
-   snapshot exported by this app (Settings → **Export snapshot**).
-3. **AlecaFrame import** — a `lastData.dat` file, decrypted locally.
-
-### Manual scan smoke test (FFI layer is `/* v8 ignore */`-excluded)
-
-The koffi/platform code under `main/scan/platform/**` cannot be unit-tested;
-verify it by hand:
-
-1. Start Warframe and stay in the relay.
-2. `npm run dev`, open Settings → Inventory → **Refresh from game** → accept
-   the consent gate.
-3. Expected: status line shows “N items, updated …” and the status bar shows
-   `inventory: N items`. Click again — it should succeed instantly using the
-   cached auth string (no second memory pass).
-4. Close the game, click Refresh again — expect the error
-   “Warframe is not running” (not a crash).
-5. Linux: run under the same privileges as the game (Proton); if the scan
-   finds nothing, check `ptrace_scope` (`sudo sysctl kernel.yama.ptrace_scope=0`).
-
-## Completion checklist (M4)
-
-The Dashboard, Warframes and Weapons views track every craftable item through
-`Missing → Parts → Unmastered → Mastered` (level 30 = mastered). Prime/Dex
-variants are separate rows; Zaw components are excluded from the checklist.
-The Weapons view can be drilled into per category from the sidebar —
-Primary, Secondary, Melee, Archwing, Companion, Modular and RailJack.
-Pins and exclusions persist in `completion-overrides.json` next to the saves.
-The card grids are windowed and fully responsive — they keep adding columns
-and rows as the window grows, so a maximized ultrawide monitor shows far more
-tiles at once.
-
-### Manual acceptance walkthrough
-
-1. Get an inventory in without the game: Settings → Inventory → **Import JSON**
-   and pick any fixture, e.g. `tests/fixtures/inventory/inventory-sample.json`
-   (or use a real export).
-2. Dashboard: headline percentage with its completion bar, the Warframes and
-   Weapons sub-percent bars, per-category bars, “Next easiest targets” and
-   “Pinned targets” should all be populated.
-3. Warframes: search **“Ash Prime”** → open the row. The detail panel lists
-   its three parts with ✔/✘ and, for every missing part, a “Where to farm”
-   list ranked from the bundled drop data (relic tier / rotation / chance).
-4. Pin the item (★ appears; it also shows on the Dashboard under “Pinned
-   targets”, grouped with a mini progress bar); Exclude it and
-   the row disappears — reopen Settings or toggle from the overrides file to
-   bring it back.
-5. Weapons: the list is virtualized; scrolling a ~600-row checklist stays
-   smooth.
-
-## Relic tracking (M6.1)
-
-The Relics view (sidebar → Relics) browses every relic table that actually
-drops something (~800 tables, windowed tile grid like the weapons view) —
-tile art is the table id in its tier color (Lith → Meso → Neo → Axi →
-Requiem → Vanguard), with a needed-reward count badge and the owned-state
-line on each tile:
-
-- **Owned states** — the Relics row counter shows your copies as
-  `E`xceptional / `I`ntact / `F`lawless / `R`adiant, joined to the inventory
-  via each relic's four projection uniqueNames (from `warframe-public-export-plus`).
-- **Still needed** — each relic lists the prime parts it can drop that your
-  account does not have yet (or not for a mastered item). The
-  “Still needed” filter sorts by how many missing rewards a relic covers,
-  so the highest-yield void keys float to the top.
-- Search matches both the table id (“Axi A1”) and reward names
-  (“Trinity Prime Systems”); the grid is virtualized for smooth scrolling.
-- **Relic popup** — clicking a tile opens a popup with the full “still
-  needed” reward list (rarity + odds) and an ⓘ button that expands the
-  missions where that relic drops (rotation and chance included);
-  vaulted tables show a “not currently dropping” note instead.
-
-The catalog is generated by `npm run db:build` into
-`resources/relics.json` (PEP `ExportRelics` joined to the drop rows);
-it is bundled read-only. Without an inventory loaded, every relic still
-shows its reward pool — just no ownership counts.
-
-## Login auto-refresh (M6.2)
-
-While consent is granted, the app tail-follows the game's `EE.log` and
-refreshes the inventory the moment the game logs in
-(`MainMenu::LoginDone result=true`) — no waiting for the auto-refresh timer.
-Details:
-
-- The watcher starts at end-of-file, so an old login line in an existing log
-  never triggers a refresh at app start; duplicate lines are deduped to one
-  refresh per 30 s; a game restart (log truncation) is handled.
-- Path discovery: `%LOCALAPPDATA%\Warframe\EE.log` on Windows, the Steam
-  Proton prefix (`~/.local/share/Steam/steamapps/compatdata/230410/...`) on
-  Linux. Heroic/Lutris/Bottles installs: set `WFC_EE_LOG` to your prefix's
-  `EE.log` before launching the app.
-- Fully gated by the same ToS consent toggle — turning consent off stops the
-  watcher immediately. No refresh happens while the memory-scan consent is
-  off.
-
-Manual check: enable consent, start the game — within a second of reaching
-the orbiter/market, the status bar inventory timestamp updates.
-
-## Relic-picker overlay (M6.3)
-
-When the in-game **relic picker** opens (Void Fissure mission setup, or the
-orbiter projection screen), the app shows a small frameless always-on-top
-window listing what those relics can **still yield for your account** —
-ownership counts plus the unmastered prime parts each relic can drop.
-Ownership only: no prices, no screen OCR (SPEC §9 scope).
-
-- Detection rides the same EE.log tail as M6.2, so it needs memory-scan
-  consent. The toggle is Settings → Relic helper overlay (on by default).
-- Mission tier comes from the `activeMissionTag` log line
-  (`VOIDT1`–`VOIDT5` → Lith/Meso/Neo/Axi/Requiem, `VOIDT6` → Omnia = every
-  era). Non-void contexts (orbiter) show the full needed-relic list with a
-  "tier unknown" header.
-- The window hides when the picker closes (input-map line in the log), if
-  the toggle goes off, or after 2 minutes as a safety net when the close
-  line is missing. It never steals focus and isn't in the taskbar.
-
-Manual check: follow manualTestPlan.md §7.5 (OV-1 … OV-10). Headless check:
-`npm run test:e2e` drives it through a fixture EE.log via `WFC_EE_LOG`.
-
-## Icon grid & icon cache (M6.5)
-
-Warframes and Weapons browse as a WFHelper-style tile grid: art icon, stage
-badge, corner stat (owned parts or mastery level), rank bar and hover-pin.
-Each card also carries a colored **status ring** — green = mastered, yellow =
-blueprint or parts owned but not finished, red = blueprint still missing —
-toggleable in Settings → Item status rings (on by default), with a
-color-blind palette option that swaps green → blue and red → orange.
-Mastered cards also show DE's own completion icon as a non-colour cue. Clicking a tile
-opens a centered detail popup (dismiss with Esc, a backdrop
-click, or Close); each part and single-blueprint items get an ⓘ button that
-expands the top farm locations for that target right inside the popup. The
-grid is windowed —
-only visible tiles are in the DOM, so scrolling the ~760-item weapons
-catalog stays smooth.
-
-Icons are DE game art served by **browse.wf** and are **cached on this PC**
-(the item DB stores each item's DE asset path, e.g.
-`/Lotus/Interface/Icons/StoreIcons/Warframes/Ash.png`, straight from the
-public export):
-
-- Each tile's `<img>` loads through a custom `wfc-icon://` protocol; on a
-  cache miss the main process downloads the PNG once into
-  `<userData>/icon-cache/` (one file per asset path, flattened name) and
-  serves it. Failed lookups go into a
-  in-memory negative cache, so offline browsing doesn't re-hammer the CDN;
-  tiles then fall back to a letter tile.
-- Settings → Item icons: **Download all icons** (one batched pass over the
-  whole ~85 MB catalog with a progress line — browsing works offline
-  afterwards) and **Clear cache**.
-- First launch with items to display shows a one-time prompt on the
-  Dashboard offering the download; “Later” never asks again.
-- `WFC_ICON_BASE` overrides the CDN base URL (dev/testing escape hatch).
-
-Manual check: manualTestPlan.md §3.2 (GR-1 … GR-16). Headless: E2E boots
-with `WFC_ICON_BASE` pointed at a dead port and asserts the letter-tile
-fallback, grid container, chip counts and the detail popup.
-
-## Crafting-ingredient warnings (M6.8)
-
-Some weapons are **consumed** when building others — Cernos feeds Mutalist
-Cernos, two Bolto feed Akbolto, and so on (~54 pairs). Use them up before
-they gate your 100%.
-
-- The main process checks the WARFRAME Wiki guide page
-  [_Weapons Required as Crafting Ingredients_](https://wiki.warframe.com/w/Weapons_Required_as_Crafting_Ingredients)
-  on app open (raw wikitext, 10 s timeout) and maps the names onto the item
-  DB. Any weapon with at least one **unmastered** consumer gets a **!**
-  badge on its card; the warning clears itself once those weapons are
-  mastered. Consumers you excluded (or that aren't masterable) never block.
-- The detail popup lists every consumer with its stage (✔ mastered / !
-  pending).
-- **Offline-safe**: if the fetch fails or the page format changes, the app
-  falls back to `resources/crafting-usage.json` — a WFCD-derived dataset
-  regenerated by `npm run db:build` (verified identical to the wiki,
-  54/54 pairs including multiplicities). Nothing is fatal: worst case the
-  warnings stay hidden.
-- `WFC_CRAFTING_WIKI` overrides the page URL (dev/testing escape hatch).
-
-Manual check: manualTestPlan.md §10.1 (CG-1 … CG-6). Headless: E2E points
-`WFC_CRAFTING_WIKI` at a dead port (bundled fallback, no network) and
-asserts the Cernos/Mutalist Cernos badges, the popup list and a clean
-non-ingredient card.
-
-## Auto-update (M6.4)
-
-Installed builds (NSIS setup + AppImage) check for updates ~8 s after
-startup and expose the state under **Settings → Updates**: check manually,
-download with a progress line, then _Restart to update_. Downloads are
-never silent — you press Download, installing is your decision.
-
-- Feed: GitHub Releases (`package.json > build.publish`). Set `owner` /
-  `repo` there to your public repo before shipping; `latest.yml` /
-  `latest-linux.yml` are generated by `npm run dist:*` automatically.
-- **Unsigned builds** (v1 policy): SmartScreen/`xattr` warnings still
-  appear on first run of each new release; the updater itself verifies
-  file hashes from `latest.yml`, not Authenticode. The signing routes we
-  plan to adopt (SignPath free-OSS certs, optional MS Store MSIX) are
-  written up in `signingPlan.md`.
-- The **portable `.exe`** has no update metadata — its Updates section
-  shows an error line instead (expected).
-- Dev/E2E runs report “only available in packaged builds” — no network.
-
-Manual check: manualTestPlan.md §9.1 (UP-1 … UP-8).
-
-## Packaging
-
-```bash
-npm run dist:win     # portable .exe + NSIS installer (unsigned v1)
-npm run dist:linux   # AppImage
-npm run test:packaged  # after dist: boots release/ artifact, WFC_SMOKE=1
-```
-
-Artifacts land in `release/` (`Cephalon Menrva-<version>-Portable.exe`,
-`-Setup.exe`, `.AppImage`). CI builds + smoke-tests them on `v*` tags.
-
-## Linux notes
-
-- **Memory scan:** uses `process_vm_readv`, which needs ptrace permission.
-  On Ubuntu, enable it for the session with
-  `sudo sysctl kernel.yama.ptrace_scope=0`, and run the app under the same
-  privileges as the game (typically the same user as your Steam/Proton
-  session — do **not** run it as root if the game is not root).
-- **AppImage:** Ubuntu 24.04 ships without FUSE 2 — either install
-  `libfuse2t64` (`sudo apt install libfuse2t64`) or run the AppImage with
+- **The memory scan needs ptrace permission.** On Ubuntu and friends, allow
+  it until the next reboot with `sudo sysctl kernel.yama.ptrace_scope=0`, or
+  keep it with
+  `echo 'kernel.yama.ptrace_scope = 0' | sudo tee /etc/sysctl.d/99-ptrace.conf`
+  followed by `sudo sysctl --system`. This lets any program you run read the
+  memory of your other programs. If you would rather not allow that, use the
+  JSON or AlecaFrame import instead.
+- **Run the app under the same privileges as the game** (typically your Steam
+  Proton user — do not run it as root if the game is not root).
+- **AppImage on Ubuntu 24.04 or newer:** install `libfuse2t64`
+  (`sudo apt install libfuse2t64`) or start the AppImage with
   `--appimage-extract-and-run`.
+- **Heroic, Lutris and Bottles installs:** the EE.log watcher looks in the
+  standard Steam Proton prefix. Point `WFC_EE_LOG` at your prefix's `EE.log`
+  before launching the app if yours lives elsewhere.
 
-## Terms of Service / legal
+### Inventory data
+
+The game has no local inventory API, so you have three sources, plus the
+option to start without one:
+
+- **Refresh from game** (Settings → Inventory): the app finds
+  `Warframe.x64.exe`, reads the session auth string from memory, and fetches
+  your inventory from Warframe's own endpoints. The first click shows a
+  **ToS consent gate**; nothing touches the game process until you accept.
+  Auto-refresh (off / 5 / 10 / 30 / 60 minutes) and the login watcher use
+  the same path.
+- **JSON import**: open an `inventory.json` you already have (senpai format),
+  or a snapshot exported by this app.
+- **AlecaFrame import**: decrypts AlecaFrame's local `lastData.dat` cache.
+
+You can also continue without an inventory. The checklist, relic tables and
+drop data all work — you just get no ownership counts. Connect a source later
+in Settings; everything updates in place.
+
+## Privacy
+
+Inventory snapshots, completion state, pins and exclusions stay on your PC as
+local JSON files. The app talks to the network only for: your inventory from
+Warframe's endpoints (only after consent, only when you refresh), item icons
+from browse.wf (one PNG per icon, cached on disk forever), the WARFRAME Wiki
+crafting-ingredients page (one fetch on app open, with a bundled fallback),
+and GitHub Releases for update checks in installed builds. There is no
+telemetry, no crash reporting and no accounts.
+
+## Good to know
+
+- **Farm ranking** comes from drop tables bundled at build time
+  (`resources/drop-rows.json`), so it works offline and updates whenever you
+  rebuild the data — not from anything fetched at runtime.
+- **Relic popups** list every reward the relic still needs from you with
+  rarity and odds, plus the missions it drops in (rotation and chance).
+  Vaulted tables show a "not currently dropping" note instead.
+- **The relic overlay** reads the same EE.log tail as the login watcher, so
+  it needs memory-scan consent; the toggle is Settings → Relic helper
+  overlay. It hides when the picker closes, when you turn it off, or after 2
+  minutes as a safety net.
+- **Crafting-ingredient warnings** clear themselves as the consuming weapons
+  get mastered. If the wiki fetch fails, the app falls back to the bundled
+  WFCD-derived dataset — worst case the warnings stay hidden.
+- **Icons** are DE game art served by browse.wf and cached on this PC under
+  `<userData>/icon-cache/`. Settings → Item icons offers **Download all
+  icons** (~85 MB, one batched pass) so browsing works fully offline; failed
+  lookups fall back to letter tiles and are not retried until restart.
+
+## Auto-update
+
+Installed builds check GitHub Releases ~8 seconds after startup and show the
+state under **Settings → Updates**: check manually, download with a progress
+line, then _Restart to update_. Downloads are never silent — you press
+Download, installing is your decision. The portable `.exe` has no update
+metadata by design, and dev runs stay offline. Builds are unsigned for now;
+the updater verifies file hashes from `latest.yml` rather than Authenticode
+(see `signingPlan.md`).
+
+## Terms of service
 
 Warframe's ToS prohibits third-party tools that interact with the game
 process. The memory-scan inventory path (the same approach used by Senpai,
@@ -332,25 +161,92 @@ WFHelper and AlecaFrame) is the single biggest risk in this project, so:
 Everything else (import JSON / lastData.dat, checklist, drop data) touches
 nothing but local files.
 
+## Building from source
+
+You need Node 22 or newer and npm (the repo uses `package-lock.json`).
+
+```
+npm ci
+npm run dev        # renderer on :5173 + Electron window, auto-reloads
+npm run smoke      # headless boot check: prints "shell mounted: true"
+```
+
+Windows 10/11 or Linux (Ubuntu 24.04 tested).
+
+### Item and drop data
+
+Data is built from pinned open datasets at dev time (no runtime game-data
+redistribution — see SPEC.md §4):
+
+| Command               | What it does                                                                     |
+| --------------------- | -------------------------------------------------------------------------------- |
+| `npm run db:build`    | Merge `warframe-public-export-plus` + `@wfcd/items` → `resources/item-db.json`   |
+| `npm run db:report`   | Fetch drops.warframestat.us (cached in `.cache/`), print best-farm rows per item |
+| `npm run db:fixtures` | Regenerate the golden test fixtures from the installed data packages             |
+
+If DE changes the memory layout, edit `resources/scan-profiles.json`
+(pattern + offsets) — no rebuild needed.
+
+### Quality gates
+
+```bash
+npm run lint
+npm run typecheck        # renderer + electron tsconfigs
+npm run format:check
+npm run check:colors     # no raw hex outside token files
+npm test                 # vitest unit + React component tests
+npm run test:coverage    # v8 coverage; core logic stays 100% line+branch
+npm run test:e2e         # Playwright (_electron) boots the real built app
+npm run test:packaged    # boots the built artifact in release/ and smoke-tests it
+```
+
+Core logic (`main/`, `shared/`) must stay at 100% line and branch coverage;
+thresholds live in `vitest.config.ts` and CI fails on any regression. The
+E2E suite seeds a userData dir with a fixture inventory, drives the real
+dashboard, grids, relic overlay and detail popups, and needs no browser
+download — it drives the app's own Electron binary.
+
+Automated tests can't touch the live game or the desktop shell. For that,
+work through [`manualTestPlan.md`](./manualTestPlan.md) — a step-by-step
+human checklist covering window chrome, themes, real memory scans, the EE.log
+watcher, file dialogs, wiki cross-checks and installers.
+
+### Packaging
+
+```bash
+npm run dist:win         # portable .exe + NSIS installer (unsigned)
+npm run dist:linux       # AppImage
+npm run test:packaged    # after dist: boots the release/ artifact, WFC_SMOKE=1
+```
+
+Artifacts land in `release/` as
+`Cephalon Menrva-<version>-Portable.exe`, `-Setup.exe` and `.AppImage`. CI
+builds and smoke-tests them on `v*` tags.
+
+## Credits
+
+- Digital Extremes' Public Export
+  ([warframe-public-export-plus](https://github.com/calamity-inc/warframe-public-export-plus)):
+  item data, images, recipes and relic tables
+- [WFCD](https://github.com/WFCD) community projects: the item database
+  ([warframe-items](https://github.com/WFCD/warframe-items)) and drop tables
+  ([drops.warframestat.us](https://drops.warframestat.us))
+- [browse.wf](https://browse.wf): item icon CDN
+- [Sainan/warframe-api-helper](https://github.com/Sainan/warframe-api-helper)
+  and Senpai: the auth-string + inventory-endpoint approach this app's
+  scanner follows
+- AlecaFrame: the `lastData.dat` format the import reads
+- [WFHelper](https://github.com/WFHelper/wfhelper): the interface and
+  behaviors this app is modeled on
+
+## Disclaimer
+
+Unofficial fan project, not affiliated with or endorsed by Digital
+Extremes. "Warframe" and related assets are property of Digital Extremes
+Ltd.
+
 ## License
 
-Code is released under the [MIT License](LICENSE) (see the in-app About
-dialog — the ⓘ icon beside the settings cog — for the full text). Bundled
-fonts (Barlow, Rajdhani) are under the SIL Open Font License 1.1 — both
-license texts ship inside the app.
-
-## Notes
-
-- UI prefs (theme, sidebar) persist in `localStorage`; app data (inventory
-  snapshots, completion state) is JSON in Electron `userData` with atomic
-  writes and corrupt-file quarantine.
-- The memory-scan inventory path shows a ToS consent gate before reading
-  anything from the game process.
-- Settings → Export writes the current inventory as a re-importable snapshot
-  JSON (Settings → Import JSON reads it back).
-
----
-
-Cephalon Menrva is an unofficial, fan-made tool. It is **not affiliated with,
-endorsed by, or sponsored by Digital Extremes**. Warframe and all related
-content are trademarks of Digital Extremes Ltd.
+[MIT](LICENSE). The bundled Barlow and Rajdhani fonts are licensed under the
+SIL Open Font License 1.1 — both license texts ship inside the app and in the
+About dialog (the ⓘ icon beside the settings cog).
