@@ -167,6 +167,22 @@ test("boot -> seeded inventory -> dashboard, warframes, settings", async () => {
     await page.keyboard.press("Escape");
     await expect(page.getByTestId(`crafting-usage-${cernos}`)).toHaveCount(0);
 
+    // Bug fix regression ("Cedo Prime doesn't show any items"): the Prime
+    // weapon's blueprint key differs from the weapon ("CedoPrimeBlueprint"
+    // produces "PrimeCedoWeapon"); the resultType join resolves it, so the
+    // grid lists part ingredients AND the item's own blueprint (0/1 — the
+    // snapshot owns none of it).
+    const cedoPrime = "/Lotus/Weapons/Tenno/LongGuns/PrimeCedo/PrimeCedoWeapon";
+    await page.getByTestId("weapons-search").fill("Cedo Prime");
+    await expect(page.getByTestId(`weapons-${cedoPrime}`)).toBeVisible();
+    await page.getByTestId(`select-${cedoPrime}`).click();
+    await expect(page.getByTestId(`craft-requires-${cedoPrime}`)).toContainText(
+      "Cedo Prime Receiver",
+    );
+    await expect(page.getByTestId(`craft-count-${cedoPrime}`)).toHaveText("0/1");
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId(`item-detail-${cedoPrime}`)).toHaveCount(0);
+
     await page.getByTestId("weapons-search").fill("");
 
     // Relic grid (SPEC M6): seeded projections show their owned states.

@@ -267,6 +267,8 @@ describe("mergeItemDb — part icons & craftRequires (P2)", () => {
         icon: "/Lotus/Icons/Ore.png",
         count: 1800,
       },
+      // The item's own blueprint is a row of its own build grid (P3 fix).
+      { uniqueName: "/Lotus/Warframes/Wf", name: "Wf", icon: null, count: 1 },
     ]);
   });
 
@@ -298,6 +300,189 @@ describe("mergeItemDb — part icons & craftRequires (P2)", () => {
         },
       },
     });
-    expect(out[0].craftRequires.map((c) => c.uniqueName)).toEqual(["/r/Ok"]);
+    // Resolved own blueprint adds the item row next to the surviving ingredient.
+    expect(out[0].craftRequires.map((c) => c.uniqueName)).toEqual(["/r/Ok", "/Lotus/Warframes/Wf"]);
+  });
+});
+
+describe("mergeItemDb — resultType join & blueprint tie-breaks (P3 fix)", () => {
+  it("resolves by recipe resultType when the blueprint basename differs (Cedo Prime)", () => {
+    const entry = "/Lotus/Weapons/Tenno/LongGuns/PrimeCedo/PrimeCedoWeapon";
+    const out = mergeItemDb({
+      wfcd: { secondary: [{ uniqueName: entry, name: "Cedo Prime", masterable: true }] },
+      pep: { [entry]: { icon: "/Lotus/Icons/Weapons/CedoPrime.png" } },
+      recipes: {
+        // Real shape: the recipe key shares no basename with the weapon.
+        "/Lotus/Types/Recipes/Weapons/CedoPrimeBlueprint": {
+          resultType: entry,
+          ingredients: [
+            {
+              ItemType: "/Lotus/Types/Recipes/Weapons/WeaponParts/CedoPrimeReceiver",
+              ItemCount: 1,
+            },
+            { ItemType: "/Lotus/Types/Items/MiscItems/OrokinCell", ItemCount: 10 },
+          ],
+        },
+      },
+    });
+    expect(out[0].craftRequires).toEqual([
+      {
+        uniqueName: entry,
+        name: "Cedo Prime",
+        icon: "/Lotus/Icons/Weapons/CedoPrime.png",
+        count: 1,
+      },
+      {
+        uniqueName: "/Lotus/Types/Recipes/Weapons/WeaponParts/CedoPrimeReceiver",
+        name: "Cedo Prime Receiver",
+        icon: null,
+        count: 1,
+      },
+      {
+        uniqueName: "/Lotus/Types/Items/MiscItems/OrokinCell",
+        name: "Orokin Cell",
+        icon: null,
+        count: 10,
+      },
+    ]);
+  });
+
+  it("multi-producer resultType: prefers the canonical <Target>Blueprint (Dragon Nikana)", () => {
+    const entry = "/Lotus/Weapons/Tenno/Melee/Swords/KatanaAndWakizashi/LowKatana";
+    const out = mergeItemDb({
+      wfcd: { melee: [{ uniqueName: entry, name: "Dragon Nikana", masterable: true }] },
+      pep: {},
+      recipes: {
+        "/x/ConvertKatanaBlueprint": {
+          resultType: entry,
+          ingredients: [{ ItemType: "/r/FromConvert", ItemCount: 1 }],
+        },
+        "/x/LowKatanaBlueprint": {
+          resultType: entry,
+          ingredients: [{ ItemType: "/r/FromLow", ItemCount: 2 }],
+        },
+      },
+    });
+    expect(out[0].craftRequires.map((c) => [c.uniqueName, c.count])).toEqual([
+      [entry, 1], // own blueprint row
+      ["/r/FromLow", 2], // the canonical producer wins
+    ]);
+  });
+
+  it("multi-producer resultType: falls back to a display-name slug match (Brakk)", () => {
+    // Entry base "GrineerHandCannon" vs recipe "BrakkBlueprint": no exact
+    // basename match, but "Brakk" slug-matches the item's display name.
+    const entry = "/Lotus/Weapons/Grineer/Pistols/GrineerHandShotgun/GrineerHandCannon";
+    const out = mergeItemDb({
+      wfcd: { secondary: [{ uniqueName: entry, name: "Brakk", masterable: true }] },
+      pep: {},
+      recipes: {
+        "/x/BrakkBlueprint": {
+          resultType: entry,
+          ingredients: [{ ItemType: "/r/FromBrakk", ItemCount: 1 }],
+        },
+        "/x/GrineerHandcannonBlueprint": {
+          resultType: entry,
+          ingredients: [{ ItemType: "/r/FromHandcannon", ItemCount: 1 }],
+        },
+      },
+    });
+    expect(out[0].craftRequires.map((c) => c.uniqueName)).toEqual([entry, "/r/FromBrakk"]);
+  });
+
+  it("multi-producer resultType: a key without the Blueprint suffix still slug-matches", () => {
+    const entry = "/Lotus/Weapons/Grineer/Pistols/GrineerHandShotgun/GrineerHandCannon";
+    const out = mergeItemDb({
+      wfcd: { secondary: [{ uniqueName: entry, name: "Brakk", masterable: true }] },
+      pep: {},
+      recipes: {
+        "/x/Brakk": {
+          resultType: entry,
+          ingredients: [{ ItemType: "/r/FromBrakkRaw", ItemCount: 1 }],
+        },
+        "/x/OtherThingBlueprint": {
+          resultType: entry,
+          ingredients: [{ ItemType: "/r/FromOther", ItemCount: 1 }],
+        },
+      },
+    });
+    expect(out[0].craftRequires.map((c) => c.uniqueName)).toEqual([entry, "/r/FromBrakkRaw"]);
+  });
+
+  it("multi-producer resultType with no matching rule resolves to nothing", () => {
+    const entry = "/x/Zeta";
+    const out = mergeItemDb({
+      wfcd: { melee: [{ uniqueName: entry, name: "Zeta", masterable: true }] },
+      pep: {},
+      recipes: {
+        "/x/AlphaBlueprint": {
+          resultType: entry,
+          ingredients: [{ ItemType: "/r/FromAlpha", ItemCount: 1 }],
+        },
+        "/x/BetaBlueprint": {
+          resultType: entry,
+          ingredients: [{ ItemType: "/r/FromBeta", ItemCount: 1 }],
+        },
+      },
+    });
+    expect(out[0].craftRequires).toEqual([]); // no guess, no own row
+  });
+
+  it("omits the own-blueprint row when the recipe lists the item as its own ingredient", () => {
+    const out = mergeItemDb({
+      wfcd: { melee: [{ uniqueName: "/r/Self", name: "Self", masterable: true }] },
+      pep: {},
+      recipes: {
+        "/x/SelfBlueprint": {
+          resultType: "/r/Self",
+          ingredients: [
+            { ItemType: "/r/Self", ItemCount: 2 },
+            { ItemType: "/r/Other", ItemCount: 1 },
+          ],
+        },
+      },
+    });
+    expect(out[0].craftRequires).toEqual([
+      { uniqueName: "/r/Other", name: "Other", icon: null, count: 1 },
+      { uniqueName: "/r/Self", name: "Self", icon: null, count: 2 },
+    ]);
+  });
+
+  it("own-blueprint icon falls back to PEP resources when the entry has no icon", () => {
+    const out = mergeItemDb({
+      wfcd: { melee: [{ uniqueName: "/r/NoPep", name: "No Pep", masterable: true }] },
+      pep: {},
+      recipes: { "/x/NoPepBlueprint": { resultType: "/r/NoPep", ingredients: [] } },
+      resources: { "/r/NoPep": { icon: "/Lotus/Icons/NoPep.png" } },
+    });
+    expect(out[0].craftRequires).toEqual([
+      { uniqueName: "/r/NoPep", name: "No Pep", icon: "/Lotus/Icons/NoPep.png", count: 1 },
+    ]);
+  });
+
+  it("resolves part recipes by resultType even when no basename matches", () => {
+    const out = mergeItemDb({
+      wfcd: {
+        warframe: [
+          {
+            uniqueName: "/Lotus/Warframes/Wf2",
+            name: "Wf2",
+            masterable: true,
+            components: [{ uniqueName: "/r/Wf2ChassisComponent" }],
+          },
+        ],
+      },
+      pep: {},
+      recipes: {
+        "/deep/path/ChassisOfWf2Blueprint": {
+          resultType: "/r/Wf2ChassisComponent",
+          ingredients: [{ ItemType: "/r/Galli", ItemCount: 3 }],
+        },
+      },
+    });
+    // Part ingredients count; no own recipe for Wf2 -> no own row.
+    expect(out[0].craftRequires).toEqual([
+      { uniqueName: "/r/Galli", name: "Galli", icon: null, count: 3 },
+    ]);
   });
 });

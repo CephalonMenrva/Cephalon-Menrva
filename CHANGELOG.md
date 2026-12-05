@@ -41,6 +41,27 @@ This project follows [Semantic Versioning](https://semver.org/).
   disclaimer, expandable MIT + SIL OFL font texts) — Settings is about
   settings again.
 
+### Fixed
+
+- **"Blueprint requires" grids that came up empty or incomplete** (Cedo Prime
+  showed nothing; Hydroid & co. missed their own blueprint's cost): the item
+  DB recipe join now keys on PEP `resultType` — the exact item a recipe
+  produces — instead of the blueprint basename, falling back to the basename
+  join only when no recipe produces the item (keeps the Artax / Laser Rifle
+  sentinel cases resolving). Items produced by several recipes are tie-broken
+  by the canonical `<Target>Blueprint` name, then by a display-name slug
+  match (Brakk, Detron, Dragon Nikana, Sheev); anything ambiguous still shows
+  nothing rather than a wrong cost. This resolves 651 of 761 items (was 362)
+  and surfaces ~1,200 ingredient rows that were unreachable before — every
+  Prime weapon blueprint, the archwing frames, and starter weapons like
+  Braton/Lato/Skana. The 110 items that still have no recipe in the pinned
+  PEP 0.6.13 snapshot are reward/syndicate/quest items plus six newer than
+  the snapshot; they are flagged in the workspace TODO.
+- **An item's own blueprint now shows in its own "Blueprint requires" grid**
+  (Cernos Prime report): when a recipe resolves, the built item itself joins
+  the grid as a tile with `have/needed` counts from the inventory (0/1 →
+  1/1 once crafted) and its PEP icon.
+
 ## [0.3.0] - 2026-12-04
 
 The Cephalon Menrva release: the project's final name, weapon categories

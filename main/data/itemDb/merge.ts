@@ -28,6 +28,8 @@ export interface PepRow {
 /** PEP ExportRecipes row (only the fields we consume). */
 export interface RecipeRow {
   ingredients?: Array<{ ItemType?: string; ItemCount?: number }>;
+  /** The item this recipe produces (every real PEP row carries one). */
+  resultType?: string;
 }
 
 /** PEP ExportResources row — the icon source for ingredient tiles. */
@@ -86,61 +88,145 @@ function baseName(uniqueName: string): string {
   return uniqueName.slice(uniqueName.lastIndexOf("/") + 1);
 }
 
-/**
- * Recipe lookup by blueprint basename ("…/Weapons/BratonBlueprint" ->
- * "BratonBlueprint"). Basenames shared by two recipes are ambiguous and get
- * dropped entirely — showing another item's craft cost is worse than none.
- */
-function recipeIndex(recipes: Record<string, RecipeRow>): Map<string, RecipeRow | null> {
-  const byBase = new Map<string, RecipeRow | null>();
-  for (const [uniqueName, row] of Object.entries(recipes)) {
-    const base = baseName(uniqueName);
-    if (byBase.has(base)) byBase.set(base, null);
-    else byBase.set(base, row);
-  }
-  return byBase;
+/** Lowercase alphanumeric slug for case/space-insensitive name compares. */
+function nameSlug(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
-function lookupRecipe(
-  index: Map<string, RecipeRow | null>,
-  blueprintBase: string,
-): RecipeRow | null {
-  return index.get(`${blueprintBase}Blueprint`) ?? null;
+interface RecipeIndex {
+  /** resultType -> uniqueNames of the recipes producing that item. */
+  byResultType: Map<string, string[]>;
+  /** Recipe basename -> uniqueNames (duplicates kept for tie-breaks). */
+  byBase: Map<string, string[]>;
+}
+
+function pushIndexed(map: Map<string, string[]>, key: string, uniqueName: string): void {
+  const list = map.get(key);
+  if (list) list.push(uniqueName);
+  else map.set(key, [uniqueName]);
+}
+
+/**
+ * Index PEP recipes two ways: by `resultType` (the exact item produced —
+ * the reliable join) and by blueprint basename ("…/XBlueprint" ->
+ * "XBlueprint", the legacy join kept as a fallback).
+ */
+function buildRecipeIndex(recipes: Record<string, RecipeRow>): RecipeIndex {
+  const index: RecipeIndex = { byResultType: new Map(), byBase: new Map() };
+  for (const [uniqueName, row] of Object.entries(recipes)) {
+    if (row.resultType) pushIndexed(index.byResultType, row.resultType, uniqueName);
+    pushIndexed(index.byBase, baseName(uniqueName), uniqueName);
+  }
+  return index;
+}
+
+/**
+ * Of the recipes claiming to produce `targetUniqueName`, pick the one that
+ * truly is its blueprint: first the canonical "<Target>Blueprint" basename,
+ * else a basename whose stem slug-matches the item's display name (DE casing
+ * quirks: entry base "GrineerHandCannon" vs recipe "BrakkBlueprint"). A tie
+ * or no match returns null — showing another item's craft cost is worse
+ * than showing none.
+ */
+function pickProducer(
+  producers: string[] | undefined,
+  targetUniqueName: string,
+  displayName: string,
+): string | null {
+  if (!producers) return null;
+  if (producers.length === 1) return producers[0];
+  const wantBase = `${baseName(targetUniqueName)}Blueprint`;
+  const canonical = producers.filter((p) => baseName(p) === wantBase);
+  if (canonical.length === 1) return canonical[0];
+  const slug = nameSlug(displayName);
+  const byName = producers.filter((p) => {
+    const base = baseName(p);
+    return (
+      nameSlug(base.endsWith("Blueprint") ? base.slice(0, -"Blueprint".length) : base) === slug
+    );
+  });
+  return byName.length === 1 ? byName[0] : null;
+}
+
+/**
+ * UniqueName of the recipe that builds `target` (an entry or one of its
+ * parts), or null. Primary join: `resultType` === target uniqueName — the
+ * exact item the recipe produces (fixes Prime weapons whose blueprint key
+ * differs from the weapon's, e.g. CedoPrimeBlueprint -> PrimeCedoWeapon).
+ * Fallback: the legacy basename join "<X>" -> "XBlueprint" (component parts
+ * strip their "Component" suffix first), which still catches the sentinel
+ * weapons whose recipes produce a differently-named internal item.
+ */
+function resolveRecipeUniqueName(
+  target: { uniqueName: string; displayName: string },
+  index: RecipeIndex,
+): string | null {
+  const byResult = pickProducer(
+    index.byResultType.get(target.uniqueName),
+    target.uniqueName,
+    target.displayName,
+  );
+  if (byResult) return byResult;
+  const base = baseName(target.uniqueName);
+  const stem = base.endsWith("Component") ? base.slice(0, -"Component".length) : base;
+  return pickProducer(index.byBase.get(`${stem}Blueprint`), target.uniqueName, target.displayName);
 }
 
 /**
  * Crafting ingredients for one item (P2 "blueprint parts … needed vs have"):
- * every recipe of the item itself ("<Base>Blueprint") plus every tracked
- * component blueprint ("<Part base minus Component>Blueprint"), ingredients
- * summed per resource. Names/icons resolve through the same humanizer and
- * PEP resource icons as the rest of the DB; unknown rows degrade to a null
- * icon (renderer falls back to a letter tile).
+ * the item's own blueprint recipe plus every tracked component blueprint's
+ * recipe, ingredients summed per resource. The item's own blueprint is a row
+ * in the grid too (needed 1; the engine fills `have` from the inventory), so
+ * the built item shows up as part of its own build. Names/icons resolve
+ * through the same humanizer and PEP resource icons as the rest of the DB;
+ * unknown rows degrade to a null icon (renderer falls back to a letter tile).
  */
 export function craftRequirementsFor(
-  entry: { uniqueName: string; parts: ItemPart[] },
+  entry: { uniqueName: string; name: string; icon?: string | null; parts: ItemPart[] },
   recipes: Record<string, RecipeRow>,
   resources: Record<string, ResourceRow>,
 ): CraftRequirement[] {
-  const index = recipeIndex(recipes);
+  const index = buildRecipeIndex(recipes);
   const total = new Map<string, number>();
-  const bases = [baseName(entry.uniqueName), ...entry.parts.map((p) => baseName(p.uniqueName))];
-  for (const base of bases) {
-    const recipe = lookupRecipe(index, base.endsWith("Component") ? base.slice(0, -9) : base);
-    if (!recipe) continue;
-    for (const ing of recipe.ingredients ?? []) {
+  const sumRecipe = (recipeUniqueName: string): void => {
+    for (const ing of recipes[recipeUniqueName].ingredients ?? []) {
       if (typeof ing?.ItemType !== "string" || !ing.ItemType) continue;
       if (typeof ing.ItemCount !== "number" || ing.ItemCount <= 0) continue;
       total.set(ing.ItemType, (total.get(ing.ItemType) ?? 0) + ing.ItemCount);
     }
+  };
+  const targets = [
+    { uniqueName: entry.uniqueName, displayName: entry.name },
+    ...entry.parts.map((p) => ({ uniqueName: p.uniqueName, displayName: p.name })),
+  ];
+  let ownResolved = false;
+  for (const target of targets) {
+    const recipeKey = resolveRecipeUniqueName(target, index);
+    if (!recipeKey) continue;
+    if (target.uniqueName === entry.uniqueName) ownResolved = true;
+    sumRecipe(recipeKey);
   }
-  return [...total.entries()]
-    .map(([uniqueName, count]) => ({
+  const rows: CraftRequirement[] = [];
+  // Own-blueprint tile: only when a recipe resolved for the item itself, and
+  // never doubled when the recipe lists the item as its own ingredient.
+  if (ownResolved && !total.has(entry.uniqueName)) {
+    rows.push({
+      uniqueName: entry.uniqueName,
+      name: entry.name,
+      icon: entry.icon ?? resources[entry.uniqueName]?.icon ?? null,
+      count: 1,
+    });
+  }
+  for (const [uniqueName, count] of total.entries()) {
+    rows.push({
       uniqueName,
       name: humanizePartName(uniqueName),
       icon: resources[uniqueName]?.icon ?? null,
       count,
-    }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+    });
+  }
+  rows.sort((a, b) => a.name.localeCompare(b.name));
+  return rows;
 }
 
 /**
@@ -166,7 +252,7 @@ export function mergeItemDb(input: MergeInput): ItemDbEntry[] {
         baseUniqueName: null, // resolved below
         parts,
         craftRequires: craftRequirementsFor(
-          { uniqueName: row.uniqueName, parts },
+          { uniqueName: row.uniqueName, name: row.name, icon: pepRow?.icon ?? null, parts },
           input.recipes ?? {},
           input.resources ?? {},
         ),
