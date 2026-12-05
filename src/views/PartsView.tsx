@@ -1,31 +1,36 @@
-// Parts browser (P3): every distinct blueprint part across the whole
-// checklist as a searchable icon grid — search hits part names AND the items
-// that consume them ("which weapons need this blueprint?"). Selecting a part
-// lists its consumers; clicking one opens the item's detail popup, which is
-// where the farm locations live.
+// Parts browser (P3): every distinct blueprint part AND crafting material
+// across the whole checklist as a searchable icon grid — search hits row names
+// AND the items that consume them ("which weapons need this blueprint?",
+// "what needs this resource?"). Selecting a row lists its consumers; clicking
+// one opens the item's detail popup, which is where the farm locations live.
 
 import { useMemo, useState } from "react";
 import type { ChecklistEntry } from "../../shared/api";
 import IconTile from "../app/IconTile";
 import ItemDetail from "../app/ItemDetail";
 import Modal from "../app/Modal";
-import { filterPartRows, indexParts } from "../app/partIndex";
+import { filterPartRows, indexParts, type PartFilter } from "../app/partIndex";
 import { StageBadge } from "../app/StageBadge";
 import { useCompletion } from "../app/useCompletion";
 
 export default function PartsView(): React.ReactElement {
   const { loading, entries, togglePin, toggleExclude } = useCompletion();
   const [query, setQuery] = useState("");
-  const [missingOnly, setMissingOnly] = useState(false);
+  const [filter, setFilter] = useState<PartFilter>("all");
   const [selectedPart, setSelectedPart] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<string | null>(null);
 
   const rows = useMemo(() => indexParts(entries), [entries]);
-  const filtered = useMemo(
-    () => filterPartRows(rows, query, missingOnly),
-    [rows, query, missingOnly],
-  );
-  const missingCount = useMemo(() => rows.filter((r) => !r.part.owned).length, [rows]);
+  const filtered = useMemo(() => filterPartRows(rows, query, filter), [rows, query, filter]);
+  const counts = useMemo(() => {
+    let parts = 0;
+    let missing = 0;
+    for (const r of rows) {
+      if (r.kind === "part") parts++;
+      if (!r.part.owned) missing++;
+    }
+    return { parts, materials: rows.length - parts, missing };
+  }, [rows]);
 
   // Looked up fresh from `rows` so ownership changes re-render the panel.
   const selectedRow = rows.find((r) => r.part.uniqueName === selectedPart);
@@ -37,7 +42,7 @@ export default function PartsView(): React.ReactElement {
     <section className="flex h-full min-h-0 flex-col">
       <h1 className="font-display shrink-0 text-2xl text-primary">Parts</h1>
       <p className="mt-1 shrink-0 text-sm text-muted" data-testid="parts-summary">
-        {rows.length} blueprints · {missingCount} not owned
+        {counts.parts} blueprints · {counts.materials} materials · {counts.missing} not owned
       </p>
 
       <div className="mt-3 flex shrink-0 flex-wrap items-center gap-2">
@@ -52,19 +57,21 @@ export default function PartsView(): React.ReactElement {
         <div role="radiogroup" aria-label="Part filter" className="flex gap-1">
           {(
             [
-              { key: "all", label: "All", active: !missingOnly, count: rows.length },
-              { key: "missing", label: "Missing", active: missingOnly, count: missingCount },
+              { key: "all", label: "All", count: rows.length },
+              { key: "part", label: "Parts", count: counts.parts },
+              { key: "material", label: "Materials", count: counts.materials },
+              { key: "missing", label: "Missing", count: counts.missing },
             ] as const
           ).map((opt) => (
             <button
               key={opt.key}
               type="button"
               role="radio"
-              aria-checked={opt.active}
+              aria-checked={filter === opt.key}
               data-testid={`parts-filter-${opt.key}`}
-              onClick={() => setMissingOnly(opt.key === "missing")}
+              onClick={() => setFilter(opt.key)}
               className={`rounded border px-2 py-1 text-xs ${
-                opt.active
+                filter === opt.key
                   ? "border-accent text-accent"
                   : "border-bg-raised text-muted hover:text-primary"
               }`}

@@ -289,9 +289,10 @@ so owned/missing states are non-trivial.
       the **Primary** card → the Weapons view opens with heading `Weapons /
 Primary` and the Primary chip active.
 - [ ] **12.3 Parts view loads.** Sidebar **Parts** (between Weapons and
-      Relics) opens a grid of every distinct blueprint part in the checklist,
-      sorted by name; header reads `N blueprints · M not owned`; each tile shows
-      part icon art (or letter-tile fallback offline), a ✔/✘ owned mark, and
+      Relics) opens a grid of every distinct blueprint part **and crafting
+      material** in the checklist, sorted by name; header reads
+      `N blueprints · M materials · K not owned`; each tile shows icon art
+      (or letter-tile fallback offline), a ✔/✘ owned mark, and
       `n item(s)` needing it.
 - [ ] **12.4 Parts search — by part name.** Type "Ash Prime Chassis" → grid
       narrows to that part; clear → full grid returns; gibberish → "No parts
@@ -299,14 +300,20 @@ Primary` and the Primary chip active.
 - [ ] **12.5 Parts search — by item name.** Type an item name (e.g. "Bo") →
       the blueprints that item's variants need appear ("which weapons need this
       blueprint?").
-- [ ] **12.6 Parts Missing filter.** **Missing** chip (with count) shows only
-      unowned parts; **All** restores; counts update after an inventory change.
+- [ ] **12.6 Parts filters.** **Missing** chip (with count) shows only
+      unowned parts and materials; **All** restores; counts update after an
+      inventory change.
 - [ ] **12.7 Part → farm locations.** Click a part tile → "Needed by" panel
       lists the consuming items; click one → the detail popup opens; expand a
       part's ⓘ there → ranked "Where to farm" rows (mission, rotation, chance).
 - [ ] **12.8 Parts selection cleanup.** Click the selected tile again (or the
       panel's Close) → panel disappears; switching views and back leaves no
       stale selection; no console errors in devtools.
+- [ ] **12.9 Materials chips + lookup.** **Materials** chip lists only
+      ingredients (search e.g. "Orokin Cell" → the resource tile with its
+      consumer count); **Parts** chip lists only blueprints; clicking a
+      material tile → "Needed by" panel lists the items whose blueprints
+      consume it (an item's own blueprint never appears as its material).
 
 ## Bug reporting
 

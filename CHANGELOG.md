@@ -7,6 +7,13 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Parts browser covers materials**: the Parts view now indexes every
+  crafting ingredient from the recipe data alongside the blueprint parts —
+  resources (Orokin Cell, Alloy Plate, …) and weapon part items ("Acceltra
+  Prime Barrel") — with the same ✔/✘ owned marks, consumer lists and search.
+  The filter row grows **Parts** and **Materials** chips next to All/Missing,
+  and the summary line reads `N blueprints · M materials · K not owned`. The
+  own-blueprint tile never doubles as a material row.
 - **Clear cache for inventory**: the Inventory card grows a **Clear cache**
   button that deletes the stored snapshot (memory + `inventory.json`) and
   resets every view to the "no inventory" state — settings, consent and pins

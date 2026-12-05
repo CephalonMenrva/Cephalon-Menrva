@@ -7,22 +7,27 @@ import { ENTRIES, installBridge } from "./completionFixtures";
 afterEach(cleanup);
 
 // ENTRIES carries 9 distinct parts: 4 owned (Ash x3 + Ash Prime Chassis),
-// 5 not owned (Ash Prime Neuroptics/Systems + Mag x3).
+// 5 not owned (Ash Prime Neuroptics/Systems + Mag x3). Its craftRequires add
+// 3 materials: Ferrite (Ash have 0 -> missing), Gallium and Rubedo (stocked).
 
 describe("Parts view (P3)", () => {
   beforeEach(() => installBridge(ENTRIES));
 
-  it("lists every distinct part with counts, sorted by name", async () => {
+  it("lists every distinct part and material with counts, sorted by name", async () => {
     render(<PartsView />);
     expect(await screen.findByTestId("parts-grid")).toBeTruthy();
-    expect(screen.getByTestId("parts-summary").textContent).toBe("9 blueprints · 5 not owned");
-    expect(screen.getByTestId("parts-count-all").textContent).toBe("9");
-    expect(screen.getByTestId("parts-count-missing").textContent).toBe("5");
+    expect(screen.getByTestId("parts-summary").textContent).toBe(
+      "9 blueprints · 3 materials · 6 not owned",
+    );
+    expect(screen.getByTestId("parts-count-all").textContent).toBe("12");
+    expect(screen.getByTestId("parts-count-part").textContent).toBe("9");
+    expect(screen.getByTestId("parts-count-material").textContent).toBe("3");
+    expect(screen.getByTestId("parts-count-missing").textContent).toBe("6");
     const names = Array.from(screen.getByTestId("parts-grid").querySelectorAll("li")).map(
       (li) => li.textContent,
     );
-    expect(names[0]).toContain("Ash Chassis"); // sorted by part name
-    expect(names[names.length - 1]).toContain("Mag Systems");
+    expect(names[0]).toContain("Ash Chassis"); // sorted by name
+    expect(names[names.length - 1]).toContain("Rubedo");
   });
 
   it("part tiles show real icon art or the letter fallback, plus ✔/✘", async () => {
@@ -56,7 +61,7 @@ describe("Parts view (P3)", () => {
     expect(screen.queryByTestId("parts-grid")).toBeNull();
   });
 
-  it("missing filter shows only unowned parts", async () => {
+  it("missing filter shows only unowned parts and materials", async () => {
     render(<PartsView />);
     await screen.findByTestId("parts-grid");
     fireEvent.click(screen.getByTestId("parts-filter-missing"));
@@ -65,6 +70,34 @@ describe("Parts view (P3)", () => {
     expect(screen.getByTestId("parts-/p/ap-n")).toBeTruthy();
     expect(screen.getByTestId("parts-/p/mag-s")).toBeTruthy();
     expect(screen.getAllByTestId(/^parts-\/p\//)).toHaveLength(5);
+    // Ferrite (have 0) joins the unowned parts; stocked materials do not.
+    expect(screen.getByTestId("parts-/res/ferrite")).toBeTruthy();
+    expect(screen.queryByTestId("parts-/res/gallium")).toBeNull();
+  });
+
+  it("Parts and Materials filters split the grid by kind", async () => {
+    render(<PartsView />);
+    await screen.findByTestId("parts-grid");
+    fireEvent.click(screen.getByTestId("parts-filter-material"));
+    expect(screen.getByTestId("parts-filter-material").getAttribute("aria-checked")).toBe("true");
+    expect(screen.getAllByTestId(/^parts-\/res\//)).toHaveLength(3); // Ferrite, Gallium, Rubedo
+    expect(screen.queryByTestId("parts-/p/ash-c")).toBeNull();
+    fireEvent.click(screen.getByTestId("parts-filter-part"));
+    expect(screen.getAllByTestId(/^parts-\/p\//)).toHaveLength(9);
+    expect(screen.queryByTestId("parts-/res/ferrite")).toBeNull();
+  });
+
+  it("search finds materials by name; the panel lists their consumers", async () => {
+    render(<PartsView />);
+    await screen.findByTestId("parts-grid");
+    fireEvent.change(screen.getByTestId("parts-search"), { target: { value: "ferrite" } });
+    fireEvent.click(screen.getByTestId("parts-/res/ferrite"));
+    const panel = screen.getByTestId("needed-by-/res/ferrite");
+    expect(panel.textContent).toContain("Ferrite");
+    expect(panel.textContent).toContain("✘ not owned"); // Ash's Ferrite have 0
+    expect(panel.textContent).toContain("Needed by 2 items"); // Ash + Ash Prime
+    expect(screen.getByTestId("consumer-/wf/ash")).toBeTruthy();
+    expect(screen.getByTestId("consumer-/wf/ashprime")).toBeTruthy();
   });
 
   it("selecting a part lists its consumers and opens the item detail", async () => {

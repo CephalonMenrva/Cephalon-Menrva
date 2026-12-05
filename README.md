@@ -20,9 +20,9 @@ In the app:
   included.
 - Blueprint requires: the item's own blueprint plus every component and
   resource, as an icon grid with needed-vs-owned counts.
-- Parts browser: every blueprint part in one grid, with ✔/✘ owned marks and
-  the items that consume each one — the "which weapons need this blueprint?"
-  lookup.
+- Parts browser: every blueprint part **and crafting material** in one grid,
+  with ✔/✘ owned marks and the items that consume each one — the "which
+  weapons need this blueprint?" / "what needs this resource?" lookup.
 - Relics: ~800 relic tables with the in-game art of your best-owned copy,
   the prime parts each one still needs from your account, and the missions
   it drops in.
