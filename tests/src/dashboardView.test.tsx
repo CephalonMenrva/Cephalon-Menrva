@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import DashboardView from "../../src/views/DashboardView";
 import { DEFAULT_SETTINGS } from "../../shared/api";
@@ -33,6 +33,16 @@ describe("Dashboard (M4.5)", () => {
     expect(screen.getByTestId("category-prime-warframe").textContent).toContain("prime 0/1");
     // Categories without any prime rows get no prime annotation.
     expect(screen.queryByTestId("category-prime-primary")).toBeNull();
+  });
+
+  it("category cards drill into the matching view (P3)", async () => {
+    const onDrill = vi.fn();
+    render(<DashboardView onDrill={onDrill} />);
+    await screen.findByTestId("dashboard-percent");
+    fireEvent.click(screen.getByTestId("category-card-warframe"));
+    expect(onDrill).toHaveBeenLastCalledWith("warframes", null);
+    fireEvent.click(screen.getByTestId("category-card-primary"));
+    expect(onDrill).toHaveBeenLastCalledWith("weapons", "primary");
   });
 
   it("pinned items group by warframes/weapons as full cards", async () => {

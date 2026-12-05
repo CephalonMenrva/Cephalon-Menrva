@@ -108,6 +108,35 @@ test("boot -> seeded inventory -> dashboard, warframes, settings", async () => {
     // Unpin straight from the dashboard card: the section empties out.
     await page.getByTestId(`pin-${ash}`).click();
     await expect(page.getByTestId("pinned-group-warframes")).toHaveCount(0);
+
+    // P3: dashboard category cards drill into the matching view.
+    await page.getByTestId("category-card-primary").click();
+    await expect(page.getByTestId("weapons-heading")).toContainText("Primary");
+    await page.getByTestId("nav-dashboard").click();
+    await page.getByTestId("category-card-warframe").click();
+    await expect(page.getByTestId("warframes-grid")).toBeVisible();
+
+    // P3: the parts browser searches every blueprint part (and the items
+    // that need them). The snapshot owns Ash's chassis but not Ash Prime's.
+    await page.getByTestId("nav-parts").click();
+    await expect(page.getByTestId("parts-grid")).toBeVisible();
+    await expect(page.getByTestId("parts-summary")).toContainText("blueprints");
+    const ashChassis = "/Lotus/Types/Recipes/WarframeRecipes/AshChassisComponent";
+    const apChassis = "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeChassisComponent";
+    await expect(page.getByTestId(`parts-${ashChassis}`)).toContainText("✔");
+    await page.getByTestId("parts-search").fill("Ash Prime Chassis");
+    await expect(page.getByTestId(`parts-${apChassis}`)).toContainText("✘");
+    await page.getByTestId(`parts-${apChassis}`).click();
+    await expect(page.getByTestId(`needed-by-${apChassis}`)).toContainText("Ash Prime");
+    await page.getByTestId(`consumer-${ashPrime}`).click();
+    await expect(page.getByTestId(`item-detail-${ashPrime}`)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId(`item-detail-${ashPrime}`)).toHaveCount(0);
+    // Missing-only hides the part the snapshot already owns.
+    await page.getByTestId("parts-search").fill("");
+    await page.getByTestId("parts-filter-missing").click();
+    await expect(page.getByTestId(`parts-${ashChassis}`)).toHaveCount(0);
+    await expect(page.getByTestId(`parts-${apChassis}`)).toBeVisible();
     await expect(page.getByTestId("pinnedcard-warframes")).toHaveCount(0);
 
     // Weapons view: sidebar category split drills the grid into one category.

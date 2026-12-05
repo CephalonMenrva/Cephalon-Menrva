@@ -7,6 +7,18 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Parts view**: a new **Parts** sidebar entry (between Weapons and Relics)
+  lists every distinct blueprint part across the whole checklist as an icon
+  grid, sorted by name, with ✔/✘ owned marks and how many items need each
+  one. Search matches part names **and** the items that consume them (the
+  "which weapons need this blueprint?" lookup), an **All / Missing** chip
+  pair partitions by ownership, and selecting a part reveals its "Needed by"
+  list — clicking a consumer opens the item's detail popup, where the ranked
+  farm locations live.
+- **Dashboard category cards**: the "By category" bars became clickable icon
+  cards (letter tile like the sidebar nav) with `X/Y · N%`, a progress bar
+  and the prime rollup line — clicking Warframe opens the Warframes view,
+  clicking a weapon category opens Weapons pre-filtered to it.
 - **Prime/non-prime filter chips**: the Warframes and Weapons toolbars grow
   an **All / Prime / Non-prime** chip group beside the stage filters, with
   live counts over the current category (167 of the 761 items are prime).

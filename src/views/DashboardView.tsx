@@ -3,9 +3,12 @@
 // and pinned ("working on") items as full checklist cards (post-v0.3.0:
 // tiles replace the old text rows so a pin looks like the grid, with
 // click-through to the detail popup). M6.5d: one-time icon-download prompt.
+// P3: the "By category" bars became clickable icon cards that drill into
+// the matching view.
 
 import { useEffect, useMemo, useState } from "react";
 import { DEFAULT_SETTINGS, type AppSettings } from "../../shared/api";
+import type { ViewName } from "../../shared/views";
 import ItemCard from "../app/ItemCard";
 import ItemDetail from "../app/ItemDetail";
 import Modal from "../app/Modal";
@@ -17,7 +20,19 @@ function priceLabel(price: number | null): string {
   return price == null ? "" : ` · ${price.toLocaleString()} ‡`;
 }
 
-export default function DashboardView(): React.ReactElement {
+/** Which view (and weapon category) a dashboard category card drills into. */
+function drillFor(category: string): { view: ViewName; category?: string } | null {
+  if (category === "warframe") return { view: "warframes" };
+  if (WEAPON_CATEGORIES.has(category)) return { view: "weapons", category };
+  return null;
+}
+
+interface DashboardViewProps {
+  /** P3: category-card click-through; omitted in tests / standalone renders. */
+  onDrill?: (view: ViewName, category?: string | null) => void;
+}
+
+export default function DashboardView({ onDrill }: DashboardViewProps = {}): React.ReactElement {
   const { loading, summary, entries, usage, togglePin, toggleExclude } = useCompletion();
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [selectedPinned, setSelectedPinned] = useState<string | null>(null);
@@ -246,31 +261,61 @@ export default function DashboardView(): React.ReactElement {
 
           {summary.hasInventory && (
             <>
+              {/* P3: per-category icon cards (letter tile like the sidebar
+                  nav) replace the old bar list — same numbers, clickable to
+                  drill into the Warframes view or the Weapons view filtered
+                  to that category. */}
               <div className="mt-4 rounded-lg border border-bg-raised bg-bg-surface p-4">
                 <h2 className="font-display text-sm tracking-wide text-accent">By category</h2>
-                <ul className="mt-2 space-y-2">
-                  {summary.byCategory.map((c) => (
-                    <li key={c.category} className="text-sm" data-testid={`category-${c.category}`}>
-                      <div className="flex justify-between">
-                        <span className="capitalize text-primary">{c.category}</span>
-                        <span className="text-muted">
-                          {c.counts.mastered}/{c.total} · {c.percent}%
+                <ul className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-3">
+                  {summary.byCategory.map((c) => {
+                    const drill = drillFor(c.category);
+                    return (
+                      <li key={c.category} data-testid={`category-${c.category}`}>
+                        <button
+                          type="button"
+                          data-testid={`category-card-${c.category}`}
+                          disabled={!drill || !onDrill}
+                          onClick={() => {
+                            if (drill && onDrill) onDrill(drill.view, drill.category ?? null);
+                          }}
+                          className="flex w-full flex-col gap-1.5 rounded-lg border border-bg-raised bg-bg-deep p-3 text-left enabled:hover:border-accent disabled:cursor-default"
+                        >
+                          <span className="flex items-center gap-2">
+                            <span
+                              aria-hidden
+                              className="font-display grid h-8 w-8 shrink-0 place-items-center rounded border border-bg-raised bg-bg-surface text-sm text-accent"
+                            >
+                              {c.category.slice(0, 1).toUpperCase()}
+                            </span>
+                            <span className="font-display text-sm capitalize text-primary">
+                              {c.category}
+                            </span>
+                          </span>
+                          <span
+                            className="text-xs text-muted"
+                            data-testid={`category-counts-${c.category}`}
+                          >
+                            {c.counts.mastered}/{c.total} · {c.percent}%
+                          </span>
+                          <span className="h-1.5 w-full rounded bg-bg-raised">
+                            <span
+                              className="block h-1.5 rounded bg-accent"
+                              style={{ width: `${c.percent}%` }}
+                            />
+                          </span>
                           {c.prime.total > 0 && (
-                            <span data-testid={`category-prime-${c.category}`}>
-                              {" "}
-                              · prime {c.prime.mastered}/{c.prime.total}
+                            <span
+                              className="text-xs text-muted"
+                              data-testid={`category-prime-${c.category}`}
+                            >
+                              prime {c.prime.mastered}/{c.prime.total}
                             </span>
                           )}
-                        </span>
-                      </div>
-                      <div className="mt-1 h-1.5 rounded bg-bg-raised">
-                        <div
-                          className="h-1.5 rounded bg-accent"
-                          style={{ width: `${c.percent}%` }}
-                        />
-                      </div>
-                    </li>
-                  ))}
+                        </button>
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
 

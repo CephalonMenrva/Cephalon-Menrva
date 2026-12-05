@@ -47,16 +47,16 @@ folder — Windows: `%APPDATA%\Cephalon Menrva`, Linux:
 
 ## 1. Shell, window & chrome (dev or packaged)
 
-| ID      | Step                                                                  | Expected                                                                                                                                                                                                                                | Result |
-| ------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| SHELL-1 | Launch app with no saved data                                         | Frameless window, WFHelper-style dark chrome; sidebar shows Dashboard / Warframes / Weapons / Relics with the **cog (Settings)** pinned at the bottom-left; Dashboard shows the "no inventory" empty state; nothing blank or misaligned |        |
-| SHELL-2 | Drag the title bar area; minimize, maximize/restore, close            | Window behaves like a normal window; close actually exits (no ghost process in Task Manager)                                                                                                                                            |        |
-| SHELL-3 | Click each sidebar entry                                              | View switches instantly, active item highlighted, no scroll-position bleed between views                                                                                                                                                |        |
-| SHELL-4 | Use the "move up/down" arrows to reorder sidebar entries; restart app | Order persists across restart; Settings is NOT in the reorderable list — the cog stays at the bottom. A sidebar saved before the cog move loads without Settings in the list                                                            |        |
-| SHELL-5 | Collapse the sidebar; restart                                         | Collapsed state persists; icons still identifiable by tooltip                                                                                                                                                                           |        |
-| SHELL-6 | Drag the sidebar resize handle to min and max                         | Content reflows, no text overlap; size persists across restart                                                                                                                                                                          |        |
-| SHELL-7 | Resize the window narrow (~900 px) and tall                           | Layout holds: status bar stays visible, lists get scrollbars, no horizontal page scroll                                                                                                                                                 |        |
-| SHELL-8 | Status bar                                                            | Shows `inventory: …` (None / N items / importing…), `data: …`, and the app version at all times                                                                                                                                         |        |
+| ID      | Step                                                                  | Expected                                                                                                                                                                                                                                        | Result |
+| ------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| SHELL-1 | Launch app with no saved data                                         | Frameless window, WFHelper-style dark chrome; sidebar shows Dashboard / Warframes / Weapons / Parts / Relics with the **cog (Settings)** pinned at the bottom-left; Dashboard shows the "no inventory" empty state; nothing blank or misaligned |        |
+| SHELL-2 | Drag the title bar area; minimize, maximize/restore, close            | Window behaves like a normal window; close actually exits (no ghost process in Task Manager)                                                                                                                                                    |        |
+| SHELL-3 | Click each sidebar entry                                              | View switches instantly, active item highlighted, no scroll-position bleed between views                                                                                                                                                        |        |
+| SHELL-4 | Use the "move up/down" arrows to reorder sidebar entries; restart app | Order persists across restart; Settings is NOT in the reorderable list — the cog stays at the bottom. A sidebar saved before the cog move loads without Settings in the list                                                                    |        |
+| SHELL-5 | Collapse the sidebar; restart                                         | Collapsed state persists; icons still identifiable by tooltip                                                                                                                                                                                   |        |
+| SHELL-6 | Drag the sidebar resize handle to min and max                         | Content reflows, no text overlap; size persists across restart                                                                                                                                                                                  |        |
+| SHELL-7 | Resize the window narrow (~900 px) and tall                           | Layout holds: status bar stays visible, lists get scrollbars, no horizontal page scroll                                                                                                                                                         |        |
+| SHELL-8 | Status bar                                                            | Shows `inventory: …` (None / N items / importing…), `data: …`, and the app version at all times                                                                                                                                                 |        |
 
 ## 2. Themes
 
@@ -113,15 +113,15 @@ Load test data first: Settings → Inventory → **Import inventory file…** �
 
 ## 4. Dashboard
 
-| ID     | Step                                                                           | Expected                                                                                                                                                                 | Result |
-| ------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ |
-| DASH-1 | Headline % and counts                                                          | Matches the Warframes/Weapons header percents (same snapshot); the headline card shows a full-width completion bar filled to that %                                      |        |
-| DASH-2 | Category bars (Warframes / Weapons / Archwing / gear…)                         | Percentages match the respective views; bar widths match their numbers                                                                                                   |        |
-| DASH-3 | "Next easiest targets"                                                         | Only missing/partial items; plausible ranking (fewer/cheaper parts first)                                                                                                |        |
-| DASH-4 | After pinning an item in LIST-7                                                | Appears in "Pinned targets" on Dashboard                                                                                                                                 |        |
-| DASH-5 | Import `snapshot-sample.json`, compare Dashboard %, then import the other file | % changes immediately without restart                                                                                                                                    |        |
-| DASH-6 | Warframes / Weapons sub-bars under the headline                                | Each shows `mastered/total · %` and a bar width matching the %; percentages match the respective views' "x/y mastered" headers                                           |        |
-| DASH-7 | Pinned targets with a mix of pins                                              | Starred items grouped under Warframes / Weapons (/ Other); each row shows progress: `1/3 parts`, `Lv 7/30`, `Mastered · Lv 30` or "Not started" with a matching mini bar |        |
+| ID     | Step                                                                           | Expected                                                                                                                                                                                                                                      | Result |
+| ------ | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| DASH-1 | Headline % and counts                                                          | Matches the Warframes/Weapons header percents (same snapshot); the headline card shows a full-width completion bar filled to that %                                                                                                           |        |
+| DASH-2 | Category cards (Warframe / Primary / Secondary / …)                            | Each category is an icon card (letter tile) showing `X/Y · N%`, a bar whose width matches the number, and a `prime x/y` line where the category has primes; percentages match the respective views (see §12 for the drill-through click test) |        |
+| DASH-3 | "Next easiest targets"                                                         | Only missing/partial items; plausible ranking (fewer/cheaper parts first)                                                                                                                                                                     |        |
+| DASH-4 | After pinning an item in LIST-7                                                | Appears in "Pinned targets" on Dashboard                                                                                                                                                                                                      |        |
+| DASH-5 | Import `snapshot-sample.json`, compare Dashboard %, then import the other file | % changes immediately without restart                                                                                                                                                                                                         |        |
+| DASH-6 | Warframes / Weapons sub-bars under the headline                                | Each shows `mastered/total · %` and a bar width matching the %; percentages match the respective views' "x/y mastered" headers                                                                                                                |        |
+| DASH-7 | Pinned targets with a mix of pins                                              | Starred items grouped under Warframes / Weapons (/ Other); each row shows progress: `1/3 parts`, `Lv 7/30`, `Mastered · Lv 30` or "Not started" with a matching mini bar                                                                      |        |
 
 ## 5. Relics view
 
@@ -271,6 +271,36 @@ with a bundled WFCD-derived fallback.
 - CPU while idle (game not running, watcher idle) ≈ negligible; EE.log polling must not spin a core.
 
 ---
+
+## 12. P3 — Dashboard category cards & Parts view (tick each after running)
+
+Load the test inventory first (Settings → Import → `inventory-sample.json`)
+so owned/missing states are non-trivial.
+
+- [ ] **12.1 Card drill-through — Warframes.** Dashboard → click the
+      **Warframe** category card → the Warframes view opens (grid visible).
+- [ ] **12.2 Card drill-through — weapon category.** Dashboard → click e.g.
+      the **Primary** card → the Weapons view opens with heading `Weapons /
+Primary` and the Primary chip active.
+- [ ] **12.3 Parts view loads.** Sidebar **Parts** (between Weapons and
+      Relics) opens a grid of every distinct blueprint part in the checklist,
+      sorted by name; header reads `N blueprints · M not owned`; each tile shows
+      part icon art (or letter-tile fallback offline), a ✔/✘ owned mark, and
+      `n item(s)` needing it.
+- [ ] **12.4 Parts search — by part name.** Type "Ash Prime Chassis" → grid
+      narrows to that part; clear → full grid returns; gibberish → "No parts
+      match."
+- [ ] **12.5 Parts search — by item name.** Type an item name (e.g. "Bo") →
+      the blueprints that item's variants need appear ("which weapons need this
+      blueprint?").
+- [ ] **12.6 Parts Missing filter.** **Missing** chip (with count) shows only
+      unowned parts; **All** restores; counts update after an inventory change.
+- [ ] **12.7 Part → farm locations.** Click a part tile → "Needed by" panel
+      lists the consuming items; click one → the detail popup opens; expand a
+      part's ⓘ there → ranked "Where to farm" rows (mission, rotation, chance).
+- [ ] **12.8 Parts selection cleanup.** Click the selected tile again (or the
+      panel's Close) → panel disappears; switching views and back leaves no
+      stale selection; no console errors in devtools.
 
 ## Bug reporting
 

@@ -9,6 +9,7 @@ import { loadSidebarState, saveSidebarState, type SidebarState } from "./app/sid
 import DashboardView from "./views/DashboardView";
 import WarframesView from "./views/WarframesView";
 import WeaponsView from "./views/WeaponsView";
+import PartsView from "./views/PartsView";
 import RelicsView from "./views/RelicsView";
 import SettingsView from "./views/SettingsView";
 import { initTheme } from "./lib/theme";
@@ -17,6 +18,7 @@ const VIEWS: Record<ViewName, React.ComponentType> = {
   dashboard: DashboardView,
   warframes: WarframesView,
   weapons: WeaponsView,
+  parts: PartsView,
   relics: RelicsView,
   settings: SettingsView,
 };
@@ -76,7 +78,15 @@ export default function App(): React.ReactElement {
           onAbout={() => setAboutOpen(true)}
         />
         <main className="min-w-0 flex-1 overflow-y-auto bg-bg-base p-6">
-          {view === "weapons" ? <WeaponsView weaponCategory={weaponCategory} /> : <ActiveView />}
+          {view === "weapons" ? (
+            <WeaponsView weaponCategory={weaponCategory} />
+          ) : view === "dashboard" ? (
+            // P3: category cards on the dashboard drill into the matching
+            // view (warframes, or weapons pre-filtered to the category).
+            <DashboardView onDrill={onNavSelect} />
+          ) : (
+            <ActiveView />
+          )}
         </main>
       </div>
       <StatusBar bridge={bridge} version={version} inventory={inventory} db={db} />

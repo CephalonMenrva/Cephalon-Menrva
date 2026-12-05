@@ -19,6 +19,14 @@
       }
     ],
     [
+      "/Lotus/Types/Recipes/WarframeRecipes/AshChassisComponent",
+      {
+        "count": 1,
+        "level": 0,
+        "mastered": false
+      }
+    ],
+    [
       "/Lotus/Types/Game/Projections/T4VoidProjectionESilver",
       {
         "count": 3,

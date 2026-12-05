@@ -6,9 +6,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { ChecklistEntry, DropRow } from "../../shared/api";
-import { iconImgUrl } from "../../main/icons/iconCache";
 import { missingParts, ownedPartCount } from "./checklistFilters";
 import type { IngredientConsumer } from "./craftingUsage";
+import TileIcon from "./IconTile";
 import { StageBadge } from "./StageBadge";
 
 function dropRowLine(r: DropRow): string {
@@ -48,40 +48,6 @@ function InfoButton({
     >
       i
     </button>
-  );
-}
-
-/** Icon tile art: cached wfc-icon image when the DB has a path, letter
- *  fallback otherwise (and after a failed fetch — dead CDN, offline). */
-function TileIcon({
-  icon,
-  name,
-  letterTestId,
-}: {
-  icon: string | null;
-  name: string;
-  letterTestId?: string;
-}): React.ReactElement {
-  const [imgFailed, setImgFailed] = useState(false);
-  if (icon && !imgFailed) {
-    return (
-      <img
-        src={iconImgUrl(icon)}
-        alt=""
-        loading="lazy"
-        onError={() => setImgFailed(true)}
-        className="h-10 w-10 object-contain"
-      />
-    );
-  }
-  return (
-    <span
-      aria-hidden
-      data-testid={letterTestId}
-      className="font-display flex h-10 w-10 items-center justify-center text-xl text-muted"
-    >
-      {name.slice(0, 1).toUpperCase()}
-    </span>
   );
 }
 
