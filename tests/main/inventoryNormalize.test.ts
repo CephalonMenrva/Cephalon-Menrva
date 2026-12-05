@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -19,6 +19,17 @@ const groupedText = readFileSync(
   "utf8",
 );
 const grouped: Record<string, unknown> = JSON.parse(groupedText);
+
+// Captured live response (npm run inventory:capture with the game running);
+// the suite self-skips until the capture exists.
+const livePath = path.join(
+  process.cwd(),
+  "tests",
+  "fixtures",
+  "inventory",
+  "inventory-live-response.json",
+);
+const liveSuite = existsSync(livePath) ? describe : describe.skip;
 
 describe("parseInventoryJson — senpai-era format", () => {
   it("accepts a senpai-style inventory.json fixture", () => {
@@ -297,5 +308,71 @@ describe("serialize/deserialize round trip", () => {
     expect(back.entries).toBeInstanceOf(Map);
     expect(back.entries.get("/Lotus/Powersuits/Ninja/Ninja")!.mastered).toBe(true);
     expect(back).toMatchObject({ accountId: "acct-1", fetchedAt: "2026-12-03T00:00:00Z" });
+  });
+});
+
+liveSuite("parseInventoryJson — captured live response", () => {
+  // Frozen golden capture (2026-12-05): 1285 entries, 110 mastered. Recapture
+  // with npm run inventory:capture may move those counts — update expectations
+  // deliberately, not silently.
+  const normalizeLive = () =>
+    normalizeInventory(parseInventoryJson(readFileSync(livePath, "utf8")), {
+      fetchedAt: "2026-12-05T00:00:00Z",
+      accountId: "captured",
+    });
+
+  it("parses DE's real payload end to end with sane entries", () => {
+    const inv = normalizeLive();
+    expect(inv.entries.size).toBe(1285);
+    let mastered = 0;
+    for (const [key, entry] of inv.entries) {
+      expect(key, "every entry has a non-empty uniqueName").not.toBe("");
+      expect(entry.count).toBeGreaterThanOrEqual(1);
+      expect(entry.level).toBeGreaterThanOrEqual(0);
+      expect(entry.level).toBeLessThanOrEqual(MASTERY_LEVEL);
+      expect(entry.mastered).toBe(entry.level >= MASTERY_LEVEL);
+      if (entry.mastered) mastered++;
+    }
+    expect(mastered).toBe(110);
+  });
+
+  it("XP-derived mastery matches the account's real progression", () => {
+    const inv = normalizeLive();
+    // 40,956,514 XP — far past rank 30.
+    expect(inv.entries.get("/Lotus/Powersuits/Pagemaster/Pagemaster")).toEqual({
+      count: 1,
+      level: MASTERY_LEVEL,
+      mastered: true,
+    });
+    // 940,766 XP — past the 180k mastered boundary, capped at 30.
+    expect(inv.entries.get("/Lotus/Powersuits/Excalibur/Excalibur")).toEqual({
+      count: 1,
+      level: MASTERY_LEVEL,
+      mastered: true,
+    });
+    // 74,582 XP — the capture's only sub-boundary row: floor(74582/6000) = 12.
+    expect(
+      inv.entries.get(
+        "/Lotus/Weapons/Sentients/OperatorAmplifiers/SentTrainingAmplifier/OperatorTrainingAmpWeapon",
+      ),
+    ).toEqual({ count: 1, level: 12, mastered: false });
+  });
+
+  it("gear without an XP field stays an owned level-0 slot", () => {
+    const inv = normalizeLive();
+    expect(
+      inv.entries.get("/Lotus/Powersuits/Archwing/DemolitionJetPack/DemolitionJetPack"),
+    ).toEqual({ count: 1, level: 0, mastered: false });
+    expect(inv.entries.get("/Lotus/Powersuits/EntratiMech/ThanoTech")).toEqual({
+      count: 1,
+      level: 0,
+      mastered: false,
+    });
+    // six trait prints share one ItemType: counts merge, none carry XP.
+    expect(inv.entries.get("/Lotus/Types/Game/KubrowPet/ImprintedTraitPrint")).toEqual({
+      count: 6,
+      level: 0,
+      mastered: false,
+    });
   });
 });

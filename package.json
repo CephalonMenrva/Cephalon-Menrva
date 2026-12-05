@@ -86,6 +86,7 @@
     "db:build": "tsx scripts/build-item-db.ts",
     "db:report": "tsx scripts/db-report.ts",
     "db:fixtures": "node scripts/make-fixtures.mjs",
+    "inventory:capture": "tsx scripts/capture-inventory.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",

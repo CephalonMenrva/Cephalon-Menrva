@@ -15,7 +15,12 @@ import type { InventoryEntry, NormalizedInventory } from "./types";
 
 export const MASTERY_LEVEL = 30;
 /** Mastery XP DE attributes per rank on a grouped-format row (approximate
- *  curve; only the >0 and >=30 boundaries drive checklist stages). */
+ *  curve; only the >0 and >=30 boundaries drive checklist stages). Parity
+ *  with WFHelper's XP_PER_RANK, cross-checked against the captured live
+ *  payload: the linear mapping reproduces the account's PlayerLevel (MR 15)
+ *  from item MP + intrinsics/missions/junctions, and the 180k mastered
+ *  boundary sits safely between the capture's only sub-rank row (74,582 XP)
+ *  and its lowest mastered row (285,375 XP). */
 export const MASTERY_XP_PER_RANK = 6000;
 
 export interface RawInventory {
