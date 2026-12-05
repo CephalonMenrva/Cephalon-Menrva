@@ -78,20 +78,3 @@ export function groupStats(
     percent: total === 0 ? 0 : Math.round((mastered / total) * 1000) / 10,
   };
 }
-
-/** How far along one item is: bar percent (0..100) + short human label. */
-export function entryProgress(e: ChecklistEntry): { percent: number; label: string } {
-  switch (e.stage) {
-    case "mastered":
-      return { percent: 100, label: `Mastered · Lv ${e.level}` };
-    case "built":
-      return { percent: Math.round((e.level / 30) * 100), label: `Lv ${e.level}/30` };
-    case "partial": {
-      const owned = ownedPartCount(e);
-      const percent = e.parts.length === 0 ? 0 : Math.round((owned / e.parts.length) * 100);
-      return { percent, label: `${owned}/${e.parts.length} parts` };
-    }
-    default:
-      return { percent: 0, label: "Not started" };
-  }
-}

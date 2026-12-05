@@ -1,25 +1,29 @@
 // Dashboard (SPEC M4.5): headline completion % with a progress bar,
 // warframes/weapons sub-bars, per-category progress, next-easiest targets,
-// and pinned ("working on") items grouped with per-item progress bars.
-// M6.5d: one-time icon-download prompt.
+// and pinned ("working on") items as full checklist cards (post-v0.3.0:
+// tiles replace the old text rows so a pin looks like the grid, with
+// click-through to the detail popup). M6.5d: one-time icon-download prompt.
 
 import { useEffect, useMemo, useState } from "react";
-import type { AppSettings } from "../../shared/api";
+import { DEFAULT_SETTINGS, type AppSettings } from "../../shared/api";
+import ItemCard from "../app/ItemCard";
+import ItemDetail from "../app/ItemDetail";
+import Modal from "../app/Modal";
+import { indexIngredientConsumers } from "../app/craftingUsage";
+import { groupStats, missingParts, WEAPON_CATEGORIES } from "../app/checklistFilters";
 import { useCompletion } from "../app/useCompletion";
-import {
-  entryProgress,
-  groupStats,
-  missingParts,
-  WEAPON_CATEGORIES,
-} from "../app/checklistFilters";
 
 function priceLabel(price: number | null): string {
   return price == null ? "" : ` · ${price.toLocaleString()} ‡`;
 }
 
 export default function DashboardView(): React.ReactElement {
-  const { loading, summary, entries } = useCompletion();
+  const { loading, summary, entries, usage, togglePin, toggleExclude } = useCompletion();
   const [settings, setSettings] = useState<AppSettings | null>(null);
+  const [selectedPinned, setSelectedPinned] = useState<string | null>(null);
+
+  const showRings = settings?.gridRings ?? DEFAULT_SETTINGS.gridRings;
+  const colorBlind = settings?.colorBlindRings ?? DEFAULT_SETTINGS.colorBlindRings;
 
   useEffect(() => {
     if (!window.api) return;
@@ -76,6 +80,11 @@ export default function DashboardView(): React.ReactElement {
       },
     ].filter((g) => g.items.length > 0);
   }, [entries]);
+
+  const consumers = useMemo(() => indexIngredientConsumers(usage, entries), [usage, entries]);
+  // Detail popup target: looked up fresh from `entries` so a pin/unpin
+  // toggled inside the popup re-renders against live data.
+  const selectedPinnedEntry = entries.find((e) => e.uniqueName === selectedPinned);
 
   return (
     <section>
@@ -174,7 +183,9 @@ export default function DashboardView(): React.ReactElement {
 
           {/* Pinned targets sit right under the headline: pinning from a
               checklist should be visible on the dashboard without scrolling
-              past the category bars (user report, post-v0.3.0). */}
+              past the category bars (user report, post-v0.3.0). Full
+              ItemCard tiles — same look as the checklist grids, with the
+              pin star doubling as an unpin control here. */}
           <div className="mt-4 rounded-lg border border-bg-raised bg-bg-surface p-4">
             <h2 className="font-display text-sm tracking-wide text-accent">
               Pinned targets — what you are working on
@@ -182,40 +193,21 @@ export default function DashboardView(): React.ReactElement {
             {pinnedGroups.map((g) => (
               <div key={g.key} data-testid={`pinned-group-${g.key}`}>
                 <h3 className="mt-3 font-display text-xs tracking-wide text-muted">{g.label}</h3>
-                <ul className="mt-1">
-                  {g.items.map((e) => {
-                    const p = entryProgress(e);
-                    return (
-                      <li
-                        key={e.uniqueName}
-                        className="py-1"
-                        data-testid={`pinned-${e.uniqueName}`}
-                      >
-                        <div className="flex items-baseline justify-between text-sm">
-                          <span>
-                            <span className="text-accent">★</span>{" "}
-                            <span className="text-primary">{e.name}</span>{" "}
-                            <span className="text-muted">({e.type})</span>
-                          </span>
-                          <span
-                            className="text-xs text-muted"
-                            data-testid={`pinned-progress-${e.uniqueName}`}
-                          >
-                            {p.label}
-                          </span>
-                        </div>
-                        <div className="mt-1 h-1.5 overflow-hidden rounded bg-bg-raised">
-                          <div
-                            className={`h-1.5 rounded ${
-                              e.stage === "mastered" ? "bg-stage-mastered" : "bg-accent"
-                            }`}
-                            data-testid={`pinned-bar-${e.uniqueName}`}
-                            style={{ width: `${p.percent}%` }}
-                          />
-                        </div>
-                      </li>
-                    );
-                  })}
+                <ul className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">
+                  {g.items.map((e) => (
+                    <li key={e.uniqueName} className="h-44" data-testid={`pinned-${e.uniqueName}`}>
+                      <ItemCard
+                        entry={e}
+                        testPrefix="pinnedcard"
+                        selected={false}
+                        showRings={showRings}
+                        colorBlind={colorBlind}
+                        consumers={consumers.get(e.uniqueName)}
+                        onSelect={() => setSelectedPinned(e.uniqueName)}
+                        onPin={() => void togglePin(e.uniqueName)}
+                      />
+                    </li>
+                  ))}
                 </ul>
               </div>
             ))}
@@ -262,6 +254,18 @@ export default function DashboardView(): React.ReactElement {
               )}
             </ol>
           </div>
+
+          {selectedPinnedEntry && (
+            <Modal testId="pinned-modal" onClose={() => setSelectedPinned(null)}>
+              <ItemDetail
+                entry={selectedPinnedEntry}
+                consumers={consumers.get(selectedPinnedEntry.uniqueName)}
+                onClose={() => setSelectedPinned(null)}
+                onPin={() => void togglePin(selectedPinnedEntry.uniqueName)}
+                onExclude={() => void toggleExclude(selectedPinnedEntry.uniqueName)}
+              />
+            </Modal>
+          )}
         </>
       )}
     </section>

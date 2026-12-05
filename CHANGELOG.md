@@ -12,6 +12,11 @@ farm locations, and crafting-ingredient warnings. Release notes:
 
 ### Changed
 
+- **Pinned targets are now full item cards on the dashboard**: the
+  "Pinned targets" section moved directly under the headline and renders
+  the same `ItemCard` tiles as the checklist grids (icon, status ring,
+  parts/level corner stats, crafting warnings); clicking a pinned card
+  opens its detail popup and the pin star unpins from the dashboard.
 - **Renamed to Cephalon Menrva**: the product takes its final name across
   windows, artifacts and identifiers — package `cephalon-menrva`, product
   `Cephalon Menrva`, appId `com.cephalonmenrva.app`; installers are now

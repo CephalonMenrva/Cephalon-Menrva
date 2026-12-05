@@ -27,7 +27,7 @@ describe("Dashboard (M4.5)", () => {
     expect(screen.getByTestId("pinned-/wf/ashprime").textContent).toContain("Ash Prime");
   });
 
-  it("pinned items group by warframes/weapons with per-item progress", async () => {
+  it("pinned items group by warframes/weapons as full cards", async () => {
     installBridge(ENTRIES.map((e) => ({ ...e, pinned: true })));
     render(<DashboardView />);
     const warframeGroup = await screen.findByTestId("pinned-group-warframes");
@@ -35,15 +35,22 @@ describe("Dashboard (M4.5)", () => {
     expect(screen.queryByTestId("pinned-group-other")).toBeNull();
     expect(warframeGroup.textContent).toContain("Ash Prime");
     expect(warframeGroup.textContent).toContain("Mag");
-    // One row per stage: mastered, partial (parts), built (level), missing.
-    expect(screen.getByTestId("pinned-progress-/wf/ash").textContent).toBe("Mastered · Lv 30");
-    expect(screen.getByTestId("pinned-bar-/wf/ash").style.width).toBe("100%");
-    expect(screen.getByTestId("pinned-progress-/wf/ashprime").textContent).toBe("1/3 parts");
-    expect(screen.getByTestId("pinned-bar-/wf/ashprime").style.width).toBe("33%");
-    expect(screen.getByTestId("pinned-progress-/w/skana").textContent).toBe("Lv 7/30");
-    expect(screen.getByTestId("pinned-bar-/w/skana").style.width).toBe("23%");
-    expect(screen.getByTestId("pinned-progress-/wf/mag").textContent).toBe("Not started");
-    expect(screen.getByTestId("pinned-bar-/wf/mag").style.width).toBe("0%");
+    // Cards carry the same signals as the checklist grids: DE completion
+    // art for mastered, parts/level corner stats, and an unpin star.
+    expect(screen.getByTestId("mastered-/wf/ash")).toBeTruthy();
+    expect(screen.getByTestId("corner-/wf/ashprime").textContent).toBe("1/3");
+    expect(screen.getByTestId("corner-/w/skana").textContent).toBe("7");
+    expect(screen.queryByTestId("corner-/wf/mag")).toBeNull();
+    expect(screen.getByTestId("pin-/wf/ash")).toBeTruthy();
+  });
+
+  it("clicking a pinned card opens the detail popup", async () => {
+    installBridge(ENTRIES.map((e) => ({ ...e, pinned: true })));
+    render(<DashboardView />);
+    fireEvent.click(await screen.findByTestId("select-/wf/ash"));
+    expect(screen.getByTestId("item-detail-/wf/ash")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("detail-close-/wf/ash"));
+    await waitFor(() => expect(screen.queryByTestId("item-detail-/wf/ash")).toBeNull());
   });
 
   it("no inventory loaded -> import prompt, no headline", async () => {
