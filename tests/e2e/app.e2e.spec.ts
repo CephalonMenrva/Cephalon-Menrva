@@ -64,6 +64,21 @@ test("boot -> seeded inventory -> dashboard, warframes, settings", async () => {
     await page.keyboard.press("Escape");
     await expect(page.getByTestId(`item-detail-${ash}`)).toHaveCount(0);
 
+    // Pin flow: marking a card must surface it under the dashboard's
+    // "Pinned targets" section with per-item progress (regression: a user
+    // reported pins marking but not showing on the dashboard).
+    await page.getByTestId(`pin-${ash}`).click();
+    await expect(page.getByTestId(`pin-${ash}`)).toHaveText("★");
+    await page.getByTestId("nav-dashboard").click();
+    await expect(page.getByTestId("pinned-group-warframes")).toBeVisible();
+    await expect(page.getByTestId(`pinned-${ash}`)).toContainText("Ash");
+    await expect(page.getByTestId(`pinned-bar-${ash}`)).toHaveAttribute("style", /100%/);
+    await page.getByTestId("nav-warframes").click();
+    await page.getByTestId(`pin-${ash}`).click(); // unpin restores ☆
+    await expect(page.getByTestId(`pin-${ash}`)).toHaveText("☆");
+    await page.getByTestId("nav-dashboard").click();
+    await expect(page.getByTestId("pinned-group-warframes")).toHaveCount(0);
+
     // Weapons view: sidebar category split drills the grid into one category.
     await page.getByTestId("nav-weapons").click();
     await expect(page.getByTestId("weapon-categories")).toBeVisible();
