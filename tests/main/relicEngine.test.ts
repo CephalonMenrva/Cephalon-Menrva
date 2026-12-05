@@ -51,10 +51,12 @@ const entry = (
   uniqueName: `/u/${over.name}`,
   category: "warframe",
   type: "Warframe",
+  isPrime: false,
   level: 0,
   buildPrice: null,
   pinned: false,
   parts: [],
+  craftRequires: [],
   ...over,
 });
 
@@ -63,22 +65,22 @@ const checklist: ChecklistEntry[] = [
     name: "Ash Prime",
     stage: "partial",
     parts: [
-      { uniqueName: "/p/neuro", name: "Ash Prime Neuroptics", owned: false },
-      { uniqueName: "/p/chassis", name: "Ash Prime Chassis", owned: true },
+      { uniqueName: "/p/neuro", name: "Ash Prime Neuroptics", owned: false, icon: null },
+      { uniqueName: "/p/chassis", name: "Ash Prime Chassis", owned: true, icon: null },
     ],
   }),
   entry({
     name: "Braton Prime",
     stage: "partial",
     parts: [
-      { uniqueName: "/p/stock", name: "Braton Prime Stock", owned: true }, // already have it
+      { uniqueName: "/p/stock", name: "Braton Prime Stock", owned: true, icon: null }, // already have it
     ],
   }),
   entry({ name: "Valkyr Prime", stage: "mastered" }), // mastered -> nothing needed
   entry({
     name: "Wukong Prime",
     stage: "built",
-    parts: [{ uniqueName: "/p/w1", name: "Wukong Prime Systems", owned: true }],
+    parts: [{ uniqueName: "/p/w1", name: "Wukong Prime Systems", owned: true, icon: null }],
   }),
   entry({ name: "Gara Prime", stage: "missing" }), // single-piece: blueprint needed
   entry({ name: "Nikana Prime", stage: "built" }), // single-piece, built: blueprint not needed

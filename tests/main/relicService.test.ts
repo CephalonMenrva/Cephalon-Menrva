@@ -38,11 +38,13 @@ const checklist: ChecklistEntry[] = [
     name: "Ash Prime",
     category: "warframe",
     type: "Warframe",
+    isPrime: true,
     stage: "partial",
     level: 0,
     buildPrice: null,
     pinned: false,
-    parts: [{ uniqueName: "/p/neuro", name: "Ash Prime Neuroptics", owned: false }],
+    parts: [{ uniqueName: "/p/neuro", name: "Ash Prime Neuroptics", owned: false, icon: null }],
+    craftRequires: [],
   },
 ];
 

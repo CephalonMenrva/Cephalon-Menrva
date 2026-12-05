@@ -1,9 +1,12 @@
-// Item detail popup (SPEC M4.4; popup plan): parts status with owned x/y
-// progress, and an ⓘ button per farm target (whole item + each unowned part)
-// that expands the top drop locations from the bundled drop rows.
+// Item detail popup (SPEC M4.4; popup plan): parts as an icon grid with
+// owned marks and farm ⓘ buttons (P2 upgrade: real part icons via the
+// wfc-icon cache + a "Blueprint requires" grid with have/needed counts from
+// the inventory), plus an ⓘ button per farm target (whole item + each
+// unowned part) that expands the top drop locations from the bundled rows.
 
 import { useEffect, useMemo, useState } from "react";
 import type { ChecklistEntry, DropRow } from "../../shared/api";
+import { iconImgUrl } from "../../main/icons/iconCache";
 import { missingParts, ownedPartCount } from "./checklistFilters";
 import type { IngredientConsumer } from "./craftingUsage";
 import { StageBadge } from "./StageBadge";
@@ -45,6 +48,40 @@ function InfoButton({
     >
       i
     </button>
+  );
+}
+
+/** Icon tile art: cached wfc-icon image when the DB has a path, letter
+ *  fallback otherwise (and after a failed fetch — dead CDN, offline). */
+function TileIcon({
+  icon,
+  name,
+  letterTestId,
+}: {
+  icon: string | null;
+  name: string;
+  letterTestId?: string;
+}): React.ReactElement {
+  const [imgFailed, setImgFailed] = useState(false);
+  if (icon && !imgFailed) {
+    return (
+      <img
+        src={iconImgUrl(icon)}
+        alt=""
+        loading="lazy"
+        onError={() => setImgFailed(true)}
+        className="h-10 w-10 object-contain"
+      />
+    );
+  }
+  return (
+    <span
+      aria-hidden
+      data-testid={letterTestId}
+      className="font-display flex h-10 w-10 items-center justify-center text-xl text-muted"
+    >
+      {name.slice(0, 1).toUpperCase()}
+    </span>
   );
 }
 
@@ -99,6 +136,10 @@ export default function ItemDetail({
     });
 
   const ownedParts = entry.parts.length > 0 ? ownedPartCount(entry) : 0;
+  // P2: the foundry recipe list is about planning the build — once the item
+  // is mastered there is nothing left to craft, so it hides like the farm
+  // sections do.
+  const showCraft = entry.stage !== "mastered" && entry.craftRequires.length > 0;
 
   return (
     <div
@@ -108,6 +149,14 @@ export default function ItemDetail({
       <div className="flex items-center gap-2">
         <h2 className="font-display text-lg text-primary">{entry.name}</h2>
         <StageBadge stage={entry.stage} />
+        {entry.isPrime && (
+          <span
+            className="rounded border border-accent px-1.5 py-0.5 text-xs text-accent"
+            data-testid={`prime-badge-${entry.uniqueName}`}
+          >
+            Prime
+          </span>
+        )}
         {entry.parts.length > 0 && (
           <span className="text-xs text-muted" data-testid={`parts-progress-${entry.uniqueName}`}>
             {ownedParts}/{entry.parts.length} parts
@@ -153,16 +202,25 @@ export default function ItemDetail({
       </div>
 
       {entry.parts.length > 0 && (
-        <ul className="mt-3 space-y-1">
+        <ul
+          className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-2"
+          data-testid={`parts-grid-${entry.uniqueName}`}
+        >
           {entry.parts.map((p) => (
-            <li key={p.uniqueName} className="flex items-center gap-2 text-sm">
-              <span
-                className={p.owned ? "text-accent" : "text-muted"}
-                data-testid={`part-${p.uniqueName}`}
-              >
-                {p.owned ? "✔" : "✘"}
+            <li
+              key={p.uniqueName}
+              className="flex flex-col items-center gap-1 rounded-lg border border-bg-raised bg-bg-deep p-2 text-center"
+            >
+              <TileIcon icon={p.icon} name={p.name} letterTestId={`part-tile-${p.uniqueName}`} />
+              <span className="flex items-center gap-1 text-xs leading-tight">
+                <span
+                  className={p.owned ? "text-accent" : "text-muted"}
+                  data-testid={`part-${p.uniqueName}`}
+                >
+                  {p.owned ? "✔" : "✘"}
+                </span>
+                <span className={p.owned ? "text-primary" : "text-muted"}>{p.name}</span>
               </span>
-              <span className={p.owned ? "text-primary" : "text-muted"}>{p.name}</span>
               {!p.owned && targets.includes(p.name) && (
                 <InfoButton
                   testId={`farm-info-${p.uniqueName}`}
@@ -174,6 +232,36 @@ export default function ItemDetail({
             </li>
           ))}
         </ul>
+      )}
+
+      {showCraft && (
+        <div className="mt-3" data-testid={`craft-requires-${entry.uniqueName}`}>
+          <h3 className="font-display text-xs tracking-wide text-accent">Blueprint requires</h3>
+          <ul className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-2">
+            {entry.craftRequires.map((r) => {
+              const enough = r.have >= r.needed;
+              return (
+                <li
+                  key={r.uniqueName}
+                  className="flex flex-col items-center gap-1 rounded-lg border border-bg-raised bg-bg-deep p-2 text-center"
+                  data-testid={`craft-${r.uniqueName}`}
+                  title={`${r.have} owned, ${r.needed} needed`}
+                >
+                  <TileIcon icon={r.icon} name={r.name} />
+                  <span className="text-xs leading-tight text-muted">{r.name}</span>
+                  <span
+                    className={`font-display text-xs font-bold ${
+                      enough ? "text-success" : "text-warning"
+                    }`}
+                    data-testid={`craft-count-${r.uniqueName}`}
+                  >
+                    {r.have}/{r.needed}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       )}
 
       {consumers && consumers.length > 0 && (

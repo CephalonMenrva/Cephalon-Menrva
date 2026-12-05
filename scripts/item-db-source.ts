@@ -40,6 +40,10 @@ export function buildItemDbEntries(): ItemDbEntry[] {
   for (const f of ["ExportWarframes.json", "ExportWeapons.json"]) {
     Object.assign(pep, readJson(`${PEP_DIR}/${f}`));
   }
+  // P2: blueprint craft requirements — ingredients per recipe + resource
+  // icons (ExportRecipes/ExportResources are PEP exports too).
+  const recipes = readJson(`${PEP_DIR}/ExportRecipes.json`) as Record<string, never>;
+  const resources = readJson(`${PEP_DIR}/ExportResources.json`) as Record<string, never>;
 
   // WFCD file(s) per checklist category — several files merge into one
   // category (Archwing = suits + arch-guns + arch-melee). "modular" and
@@ -61,7 +65,7 @@ export function buildItemDbEntries(): ItemDbEntry[] {
     wfcd[category] = files.flatMap((f) => asRows(readJson(`${WFCD_DIR}/data/json/${f}.json`)));
   }
 
-  return mergeItemDb({ wfcd, pep });
+  return mergeItemDb({ wfcd, pep, recipes, resources });
 }
 
 export function buildItemDb(): ItemDb {

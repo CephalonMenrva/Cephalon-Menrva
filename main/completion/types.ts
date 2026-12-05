@@ -11,6 +11,19 @@ export interface ChecklistPart {
   name: string;
   /** Component blueprint owned in inventory. */
   owned: boolean;
+  /** DE asset path for the part tile (PEP ExportResources); null -> letter. */
+  icon: string | null;
+}
+
+/** One crafting ingredient with the inventory join (P2 "needed vs have").
+ *  `needed` = total across the item's blueprint recipes; `have` = the
+ *  normalized inventory count (0 when absent). */
+export interface CraftHaveNeed {
+  uniqueName: string;
+  name: string;
+  icon: string | null;
+  needed: number;
+  have: number;
 }
 
 export interface ChecklistEntry {
@@ -19,6 +32,8 @@ export interface ChecklistEntry {
   category: ItemCategory;
   /** WFCD type ("Warframe", "Rifle", …) — used for grouping/filters. */
   type: string;
+  /** Prime variant flag from the item DB (P2: prime/non-prime filters). */
+  isPrime: boolean;
   stage: Stage;
   /** Mastery level of the parent item (0 when not built). */
   level: number;
@@ -26,6 +41,8 @@ export interface ChecklistEntry {
   buildPrice: number | null;
   pinned: boolean;
   parts: ChecklistPart[];
+  /** Crafting ingredients with the inventory have-count joined (P2). */
+  craftRequires: CraftHaveNeed[];
   /** DE asset path from the item DB ("/Lotus/Interface/…png"), UI plan M6.5. */
   icon: string | null;
 }
@@ -42,6 +59,8 @@ export interface CategorySummary {
   total: number;
   percent: number; // mastered/total, 0..100 rounded to 1 decimal
   counts: StageCounts;
+  /** Prime breakdown of the category (P2: prime/non-prime dashboard counts). */
+  prime: { total: number; mastered: number };
 }
 
 export interface CompletionSummary {

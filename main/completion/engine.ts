@@ -35,6 +35,7 @@ function toParts(dbEntry: ItemDbEntry, inv: NormalizedInventory | null): Checkli
     uniqueName: p.uniqueName,
     name: p.name,
     owned: inv?.entries.has(p.uniqueName) ?? false,
+    icon: p.icon,
   }));
 }
 
@@ -54,11 +55,19 @@ export function buildChecklist(
       name: e.name,
       category: e.category,
       type: e.type,
+      isPrime: e.isPrime,
       stage: stageFor(e, inv),
       level: inv?.entries.get(e.uniqueName)?.level ?? 0,
       buildPrice: e.buildPrice,
       pinned: pinned.has(e.uniqueName),
       parts: toParts(e, inv),
+      craftRequires: e.craftRequires.map((r) => ({
+        uniqueName: r.uniqueName,
+        name: r.name,
+        icon: r.icon,
+        needed: r.count,
+        have: inv?.entries.get(r.uniqueName)?.count ?? 0,
+      })),
       icon: e.icon,
     });
   }
@@ -78,13 +87,22 @@ function summarizeGroup(entries: ChecklistEntry[]): {
   total: number;
   percent: number;
   counts: StageCounts;
+  prime: { total: number; mastered: number };
 } {
   const counts = emptyCounts();
-  for (const e of entries) counts[e.stage]++;
+  const prime = { total: 0, mastered: 0 };
+  for (const e of entries) {
+    counts[e.stage]++;
+    if (e.isPrime) {
+      prime.total++;
+      if (e.stage === "mastered") prime.mastered++;
+    }
+  }
   return {
     total: entries.length,
     percent: percentMastered(counts.mastered, entries.length),
     counts,
+    prime,
   };
 }
 

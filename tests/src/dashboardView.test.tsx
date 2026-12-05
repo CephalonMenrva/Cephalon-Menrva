@@ -27,6 +27,14 @@ describe("Dashboard (M4.5)", () => {
     expect(screen.getByTestId("pinned-/wf/ashprime").textContent).toContain("Ash Prime");
   });
 
+  it("prime counts on the headline and category rows (P2)", async () => {
+    render(<DashboardView />);
+    expect((await screen.findByTestId("dashboard-prime")).textContent).toContain("0/1 mastered");
+    expect(screen.getByTestId("category-prime-warframe").textContent).toContain("prime 0/1");
+    // Categories without any prime rows get no prime annotation.
+    expect(screen.queryByTestId("category-prime-primary")).toBeNull();
+  });
+
   it("pinned items group by warframes/weapons as full cards", async () => {
     installBridge(ENTRIES.map((e) => ({ ...e, pinned: true })));
     render(<DashboardView />);

@@ -17,6 +17,7 @@ function entry(uniqueName: string, name: string): ItemDbEntry {
     variantType: null,
     baseUniqueName: null,
     parts: [],
+    craftRequires: [],
     tradable: false,
     buildPrice: null,
     icon: null,

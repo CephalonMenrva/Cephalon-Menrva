@@ -8,11 +8,13 @@ function entry(uniqueName: string, stage: ChecklistEntry["stage"]): ChecklistEnt
     name: uniqueName,
     category: "primary",
     type: "Rifle",
+    isPrime: false,
     stage,
     level: 0,
     buildPrice: null,
     pinned: false,
     parts: [],
+    craftRequires: [],
   };
 }
 

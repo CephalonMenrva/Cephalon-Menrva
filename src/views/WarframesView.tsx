@@ -9,7 +9,13 @@ import ChecklistToolbar from "../app/ChecklistToolbar";
 import ItemDetail from "../app/ItemDetail";
 import Modal from "../app/Modal";
 import VirtualGrid from "../app/VirtualGrid";
-import { applyFilters, stageCounts, type StageFilter } from "../app/checklistFilters";
+import {
+  applyFilters,
+  primeCounts,
+  stageCounts,
+  type PrimeFilter,
+  type StageFilter,
+} from "../app/checklistFilters";
 import { indexIngredientConsumers } from "../app/craftingUsage";
 import { useCompletion } from "../app/useCompletion";
 import { useSettings } from "../app/useSettings";
@@ -21,11 +27,16 @@ export default function WarframesView(): React.ReactElement {
   const colorBlind = settings?.colorBlindRings ?? DEFAULT_SETTINGS.colorBlindRings;
   const [query, setQuery] = useState("");
   const [stage, setStage] = useState<StageFilter>("all");
+  const [prime, setPrime] = useState<PrimeFilter>("all");
   const [selected, setSelected] = useState<string | null>(null);
 
   const byCategory = useMemo(() => entries.filter((e) => e.category === "warframe"), [entries]);
-  const rows = useMemo(() => applyFilters(byCategory, query, stage), [byCategory, query, stage]);
+  const rows = useMemo(
+    () => applyFilters(byCategory, query, stage, prime),
+    [byCategory, query, stage, prime],
+  );
   const counts = useMemo(() => stageCounts(byCategory), [byCategory]);
+  const primes = useMemo(() => primeCounts(byCategory), [byCategory]);
   const consumers = useMemo(() => indexIngredientConsumers(usage, entries), [usage, entries]);
   const selectedEntry: ChecklistEntry | undefined = entries.find((e) => e.uniqueName === selected);
 
@@ -43,9 +54,12 @@ export default function WarframesView(): React.ReactElement {
         testPrefix="warframes"
         query={query}
         stage={stage}
+        prime={prime}
         onQuery={setQuery}
         onStage={setStage}
+        onPrime={setPrime}
         counts={counts}
+        primeCounts={primes}
       />
       <div className="relative mt-3 min-h-0 flex-1">
         {loading && !summary ? (

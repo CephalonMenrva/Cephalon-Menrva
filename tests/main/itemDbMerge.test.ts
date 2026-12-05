@@ -58,16 +58,21 @@ describe("mergeItemDb — golden Ash/Prime/Dex list (M2.2)", () => {
       {
         uniqueName: "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeChassisComponent",
         name: "Ash Prime Chassis",
+        icon: null,
       },
       {
         uniqueName: "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeHelmetComponent",
         name: "Ash Prime Neuroptics",
+        icon: null,
       },
       {
         uniqueName: "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeSystemsComponent",
         name: "Ash Prime Systems",
+        icon: null,
       },
     ]);
+    // No recipe data in this input -> empty foundry list (P2).
+    expect(ashPrime.craftRequires).toEqual([]);
   });
 
   it("base Ash is tracked separately with its own parts", () => {
@@ -187,7 +192,112 @@ describe("mergeItemDb — filters & fallbacks", () => {
       tradable: true,
       buildPrice: 15000,
       icon: "/Lotus/Interface/Icons/y.png",
-      parts: [{ uniqueName: "/r/YBarrelComponent", name: "Y Barrel" }],
+      parts: [{ uniqueName: "/r/YBarrelComponent", name: "Y Barrel", icon: null }],
     });
+  });
+});
+
+describe("mergeItemDb — part icons & craftRequires (P2)", () => {
+  const WF = [
+    {
+      uniqueName: "/Lotus/Warframes/Wf",
+      name: "Wf",
+      masterable: true,
+      components: [
+        { uniqueName: "/r/WfChassisComponent" },
+        { uniqueName: "/r/Ore" }, // resource, not part-status
+      ],
+    },
+  ];
+
+  it("joins part icons through PEP ExportResources", () => {
+    const out = mergeItemDb({
+      wfcd: { warframe: WF },
+      pep: {},
+      resources: {
+        "/r/WfChassisComponent": { icon: "/Lotus/Icons/GenericWarframeChassis.png" },
+      },
+    });
+    expect(out[0].parts).toEqual([
+      {
+        uniqueName: "/r/WfChassisComponent",
+        name: "Wf Chassis",
+        icon: "/Lotus/Icons/GenericWarframeChassis.png",
+      },
+    ]);
+  });
+
+  it("sums ingredients across the item's own and each part's blueprint recipe", () => {
+    const out = mergeItemDb({
+      wfcd: { warframe: WF },
+      pep: {},
+      recipes: {
+        // The item's own blueprint.
+        "/Lotus/Types/Recipes/WarframeRecipes/WfBlueprint": {
+          ingredients: [
+            { ItemType: "/Lotus/Resources/Ore", ItemCount: 300 },
+            { ItemType: "/Lotus/Resources/Gallium", ItemCount: 150 },
+          ],
+        },
+        // The part's component blueprint (base minus "Component").
+        "/Lotus/Types/Recipes/WarframeRecipes/WfChassisBlueprint": {
+          ingredients: [
+            { ItemType: "/Lotus/Resources/Ore", ItemCount: 1500 },
+            { ItemType: "/Lotus/Resources/Crab", ItemCount: 25 },
+          ],
+        },
+      },
+      resources: {
+        "/Lotus/Resources/Ore": { icon: "/Lotus/Icons/Ore.png" },
+        "/Lotus/Resources/Gallium": { icon: "/Lotus/Icons/Gallium.png" },
+        // Crab has no resource row -> letter-tile fallback (null icon).
+      },
+    });
+    expect(out[0].craftRequires).toEqual([
+      { uniqueName: "/Lotus/Resources/Crab", name: "Crab", icon: null, count: 25 },
+      {
+        uniqueName: "/Lotus/Resources/Gallium",
+        name: "Gallium",
+        icon: "/Lotus/Icons/Gallium.png",
+        count: 150,
+      },
+      {
+        uniqueName: "/Lotus/Resources/Ore",
+        name: "Ore",
+        icon: "/Lotus/Icons/Ore.png",
+        count: 1800,
+      },
+    ]);
+  });
+
+  it("drops ambiguous duplicate recipe basenames entirely", () => {
+    const out = mergeItemDb({
+      wfcd: { warframe: WF },
+      pep: {},
+      recipes: {
+        "/a/WfBlueprint": { ingredients: [{ ItemType: "/r/FromA", ItemCount: 1 }] },
+        "/b/WfBlueprint": { ingredients: [{ ItemType: "/r/FromB", ItemCount: 1 }] },
+      },
+    });
+    expect(out[0].craftRequires).toEqual([]); // same basename twice -> no guess
+  });
+
+  it("ignores malformed ingredients and non-positive counts", () => {
+    const out = mergeItemDb({
+      wfcd: { warframe: WF },
+      pep: {},
+      recipes: {
+        "/r/WfChassisBlueprint": {}, // recipe with no ingredients list at all
+        "/r/WfBlueprint": {
+          ingredients: [
+            { ItemCount: 5 }, // no ItemType
+            { ItemType: "/r/Zero", ItemCount: 0 }, // non-positive
+            { ItemType: "/r/Neg", ItemCount: -3 },
+            { ItemType: "/r/Ok", ItemCount: 2 },
+          ],
+        },
+      },
+    });
+    expect(out[0].craftRequires.map((c) => c.uniqueName)).toEqual(["/r/Ok"]);
   });
 });

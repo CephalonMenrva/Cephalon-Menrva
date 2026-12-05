@@ -5,6 +5,22 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Prime/non-prime filter chips**: the Warframes and Weapons toolbars grow
+  an **All / Prime / Non-prime** chip group beside the stage filters, with
+  live counts over the current category (167 of the 761 items are prime).
+  The dashboard headlines a prime rollup ("Prime variants: x/y mastered")
+  and annotates every category bar with its prime count.
+- **Detail popup: blueprint parts icon grid + "Blueprint requires"**: parts
+  render as icon tiles using real PEP art (421 of 427 part tiles now carry
+  icons — component blueprints resolve through `ExportResources`) via the
+  `wfc-icon://` cache, with the letter-tile fallback for the rest. Under
+  them, a **Blueprint requires** grid lists every crafting ingredient across
+  the item's own and its parts' recipes (`ExportRecipes`) as an icon tile
+  with `have/needed` counts from your inventory — green when stocked, amber
+  when short. Mastered rows hide the foundry list like the farm sections.
+
 ### Changed
 
 - **About moved out of Settings into its own dialog**: an ⓘ icon labeled

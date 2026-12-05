@@ -32,6 +32,7 @@ function entry(partial: Partial<ItemDbEntry> & { uniqueName: string; name: strin
     variantType: null,
     baseUniqueName: null,
     parts: [],
+    craftRequires: [],
     tradable: false,
     buildPrice: null,
     icon: null,
@@ -45,9 +46,9 @@ const ASH = entry({
   icon: "Ash.png",
   buildPrice: 15000,
   parts: [
-    { uniqueName: "/part/ash chassis", name: "Ash Chassis" },
-    { uniqueName: "/part/ash neuro", name: "Ash Neuroptics" },
-    { uniqueName: "/part/ash sys", name: "Ash Systems" },
+    { uniqueName: "/part/ash chassis", name: "Ash Chassis", icon: null },
+    { uniqueName: "/part/ash neuro", name: "Ash Neuroptics", icon: null },
+    { uniqueName: "/part/ash sys", name: "Ash Systems", icon: null },
   ],
 });
 const ASH_PRIME = entry({
@@ -57,6 +58,10 @@ const ASH_PRIME = entry({
   category: "warframe",
   icon: "AshPrime.png",
   buildPrice: 25000,
+  craftRequires: [
+    { uniqueName: "/res/ferrite", name: "Ferrite", icon: null, count: 1500 },
+    { uniqueName: "/res/gallium", name: "Gallium", icon: "Gallium.png", count: 15 },
+  ],
 });
 const SKANA = entry({
   uniqueName: "/w/skana",
@@ -121,6 +126,17 @@ describe("buildChecklist", () => {
     expect(rows[0]).toMatchObject({ stage: "mastered", level: 30 });
     expect(rows[2]).toMatchObject({ stage: "built", level: 7 });
   });
+
+  it("carries isPrime and joins craftRequires have/needed from inventory (P2)", () => {
+    const rows = buildChecklist(DB, inv({}, ["/res/ferrite"]), EMPTY_OVERRIDES);
+    const ashPrime = rows.find((r) => r.uniqueName === "/wf/ashprime")!;
+    expect(ashPrime.isPrime).toBe(true);
+    expect(ashPrime.parts.map((p) => p.icon)).toEqual([]);
+    expect(ashPrime.craftRequires).toEqual([
+      { uniqueName: "/res/ferrite", name: "Ferrite", icon: null, needed: 1500, have: 1 },
+      { uniqueName: "/res/gallium", name: "Gallium", icon: "Gallium.png", needed: 15, have: 0 },
+    ]);
+  });
 });
 
 describe("summarize", () => {
@@ -141,6 +157,28 @@ describe("summarize", () => {
       ["warframe", 2, 50],
       ["primary", 1, 0],
     ]);
+  });
+
+  it("prime totals per category, counting mastered primes too (P2)", () => {
+    const wf = s.byCategory.find((c) => c.category === "warframe")!;
+    expect(wf.prime).toEqual({ total: 1, mastered: 0 });
+    // Ash Prime mastered as well -> prime.mastered increments.
+    const s2 = summarize(
+      buildChecklist(
+        DB,
+        inv({ "/wf/ash": 30, "/w/skana": 5, "/wf/ashprime": 30 }),
+        EMPTY_OVERRIDES,
+      ),
+      inv({ "/wf/ash": 30, "/w/skana": 5, "/wf/ashprime": 30 }),
+    );
+    expect(s2.byCategory.find((c) => c.category === "warframe")!.prime).toEqual({
+      total: 1,
+      mastered: 1,
+    });
+    expect(s2.byCategory.find((c) => c.category === "primary")!.prime).toEqual({
+      total: 0,
+      mastered: 0,
+    });
   });
 
   it("no inventory -> all missing, hasInventory false", () => {
@@ -180,17 +218,17 @@ describe("rankEasiest — dashboard widget ordering", () => {
         entry({
           uniqueName: "/wf/zephyr",
           name: "Zephyr",
-          parts: [{ uniqueName: "/part/z", name: "Z Chassis" }],
+          parts: [{ uniqueName: "/part/z", name: "Z Chassis", icon: null }],
         }),
         entry({
           uniqueName: "/wf/mag",
           name: "Mag",
-          parts: [{ uniqueName: "/part/m", name: "M Chassis" }],
+          parts: [{ uniqueName: "/part/m", name: "M Chassis", icon: null }],
         }),
         entry({
           uniqueName: "/wf/nova",
           name: "Nova",
-          parts: [{ uniqueName: "/part/n", name: "N Chassis" }],
+          parts: [{ uniqueName: "/part/n", name: "N Chassis", icon: null }],
         }),
       ],
     };

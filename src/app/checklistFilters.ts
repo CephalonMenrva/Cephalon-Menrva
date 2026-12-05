@@ -5,6 +5,17 @@ import type { ChecklistEntry, ChecklistPart, CompletionSummary, Stage } from "..
 
 export type StageFilter = Stage | "all";
 
+/** P2: prime/non-prime split — collection decisions differ between the two. */
+export type PrimeFilter = "all" | "prime" | "non-prime";
+
+export const PRIME_FILTER_OPTIONS: PrimeFilter[] = ["all", "prime", "non-prime"];
+
+export const PRIME_FILTER_LABELS: Record<PrimeFilter, string> = {
+  all: "All",
+  prime: "Prime",
+  "non-prime": "Non-prime",
+};
+
 /** Arsenal-style weapon categories, in sidebar nav order. Shared by the
  *  Weapons view, the dashboard bars and the sidebar category list. */
 export const WEAPON_CATEGORY_ORDER = [
@@ -35,15 +46,27 @@ export function stageCounts(entries: ChecklistEntry[]): Record<StageFilter, numb
   return counts;
 }
 
+/** Prime breakdown for the toolbar chips; same convention as stageCounts —
+ *  counted over the category-filtered entries, ignoring the other filters. */
+export function primeCounts(entries: ChecklistEntry[]): Record<PrimeFilter, number> {
+  let prime = 0;
+  for (const e of entries) if (e.isPrime) prime++;
+  return { all: entries.length, prime, "non-prime": entries.length - prime };
+}
+
 export function applyFilters(
   entries: ChecklistEntry[],
   query: string,
   stage: StageFilter,
+  prime: PrimeFilter = "all",
 ): ChecklistEntry[] {
   const q = query.trim().toLowerCase();
-  return entries.filter(
-    (e) => (stage === "all" || e.stage === stage) && (q === "" || e.name.toLowerCase().includes(q)),
-  );
+  return entries.filter((e) => {
+    if (stage !== "all" && e.stage !== stage) return false;
+    if (prime === "prime" && !e.isPrime) return false;
+    if (prime === "non-prime" && e.isPrime) return false;
+    return q === "" || e.name.toLowerCase().includes(q);
+  });
 }
 
 export function ownedPartCount(e: ChecklistEntry): number {

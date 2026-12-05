@@ -5,6 +5,7 @@ import type {
   ChecklistPart,
   CompletionOverrides,
   CompletionSummary,
+  CraftHaveNeed,
   Stage,
 } from "../main/completion/types";
 import type { CraftingUsage, CraftingUsageEdge } from "../main/crafting/types";
@@ -13,6 +14,7 @@ import type { ItemDb } from "../main/data/itemDb/types";
 import type { RelicEntry, RelicFilter, RelicTierStat, RelicView } from "../main/relics/engine";
 
 export type { ChecklistEntry, ChecklistPart, CompletionOverrides, CompletionSummary, Stage };
+export type { CraftHaveNeed };
 export type { CraftingUsage, CraftingUsageEdge };
 export type { DropRow, ItemDb, RelicEntry, RelicFilter, RelicTierStat, RelicView };
 

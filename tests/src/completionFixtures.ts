@@ -12,8 +12,8 @@ import type {
 } from "../../shared/api";
 import { DEFAULT_SETTINGS } from "../../shared/api";
 
-function part(uniqueName: string, name: string, owned: boolean) {
-  return { uniqueName, name, owned };
+function part(uniqueName: string, name: string, owned: boolean, icon: string | null = null) {
+  return { uniqueName, name, owned, icon };
 }
 
 export const ENTRIES: ChecklistEntry[] = [
@@ -22,6 +22,7 @@ export const ENTRIES: ChecklistEntry[] = [
     name: "Ash",
     category: "warframe",
     type: "Warframe",
+    isPrime: false,
     stage: "mastered",
     level: 30,
     buildPrice: 15000,
@@ -31,6 +32,10 @@ export const ENTRIES: ChecklistEntry[] = [
       part("/p/ash-n", "Ash Neuroptics", true),
       part("/p/ash-s", "Ash Systems", true),
     ],
+    // Mastered rows hide the foundry list like the farm sections.
+    craftRequires: [
+      { uniqueName: "/res/ferrite", name: "Ferrite", icon: null, needed: 1000, have: 0 },
+    ],
     icon: "Ash.png",
   },
   {
@@ -38,14 +43,25 @@ export const ENTRIES: ChecklistEntry[] = [
     name: "Ash Prime",
     category: "warframe",
     type: "Warframe",
+    isPrime: true,
     stage: "partial",
     level: 0,
     buildPrice: 25000,
     pinned: true,
     parts: [
-      part("/p/ap-c", "Ash Prime Chassis", true),
+      part("/p/ap-c", "Ash Prime Chassis", true, "/Lotus/x/GenericWarframePrimeChassis.png"),
       part("/p/ap-n", "Ash Prime Neuroptics", false),
       part("/p/ap-s", "Ash Prime Systems", false),
+    ],
+    craftRequires: [
+      {
+        uniqueName: "/res/ferrite",
+        name: "Ferrite",
+        icon: "/Lotus/x/ComponentFerrite.png",
+        needed: 1000,
+        have: 1500, // stocked -> success colour
+      },
+      { uniqueName: "/res/gallium", name: "Gallium", icon: null, needed: 90, have: 12 }, // short
     ],
   },
   {
@@ -53,6 +69,7 @@ export const ENTRIES: ChecklistEntry[] = [
     name: "Mag",
     category: "warframe",
     type: "Warframe",
+    isPrime: false,
     stage: "missing",
     level: 0,
     buildPrice: 15000,
@@ -62,28 +79,33 @@ export const ENTRIES: ChecklistEntry[] = [
       part("/p/mag-n", "Mag Neuroptics", false),
       part("/p/mag-s", "Mag Systems", false),
     ],
+    craftRequires: [], // no recipe data -> no foundry section
   },
   {
     uniqueName: "/w/skana",
     name: "Skana",
     category: "primary",
     type: "Rifle",
+    isPrime: false,
     stage: "built",
     level: 7,
     buildPrice: 15000,
     pinned: false,
     parts: [],
+    craftRequires: [{ uniqueName: "/res/rubedo", name: "Rubedo", icon: null, needed: 1, have: 5 }],
   },
   {
     uniqueName: "/w/latron",
     name: "Latron Wraith",
     category: "primary",
     type: "Rifle",
+    isPrime: false,
     stage: "missing",
     level: 0,
     buildPrice: 50000,
     pinned: false,
     parts: [],
+    craftRequires: [],
   },
 ];
 
@@ -161,31 +183,49 @@ export const DROPS: Record<string, DropRow[]> = {
   ],
 };
 
-/** Summary fixture; `hasInventory: false` reproduces the fresh-install state. */
+/** Summary fixture; `hasInventory: false` reproduces the fresh-install state.
+ *  byCategory is grouped from the given entries (first-seen category order)
+ *  so prime/stage counts always match whatever the test passes in. */
 export function makeSummary(entries: ChecklistEntry[], hasInventory = true): CompletionSummary {
   const counts = { missing: 0, partial: 0, built: 0, mastered: 0 };
   for (const e of entries) counts[e.stage]++;
   const total = entries.length;
+  const order: ChecklistEntry["category"][] = [];
+  const groups = new Map<ChecklistEntry["category"], ChecklistEntry[]>();
+  for (const e of entries) {
+    if (!groups.has(e.category)) {
+      groups.set(e.category, []);
+      order.push(e.category);
+    }
+    groups.get(e.category)!.push(e);
+  }
+  const byCategory = order.map((category) => {
+    const list = groups.get(category)!;
+    const catCounts = { missing: 0, partial: 0, built: 0, mastered: 0 };
+    let primeTotal = 0;
+    let primeMastered = 0;
+    for (const e of list) {
+      catCounts[e.stage]++;
+      if (e.isPrime) {
+        primeTotal++;
+        if (e.stage === "mastered") primeMastered++;
+      }
+    }
+    return {
+      category,
+      total: list.length,
+      percent: list.length === 0 ? 0 : Math.round((catCounts.mastered / list.length) * 1000) / 10,
+      counts: catCounts,
+      prime: { total: primeTotal, mastered: primeMastered },
+    };
+  });
   return {
     hasInventory,
     inventoryFetchedAt: "2026-12-02T00:00:00Z",
     total,
     percent: total === 0 ? 0 : Math.round((counts.mastered / total) * 1000) / 10,
     counts,
-    byCategory: [
-      {
-        category: "warframe",
-        total: 3,
-        percent: 33.3,
-        counts: { missing: 1, partial: 1, built: 0, mastered: 1 },
-      },
-      {
-        category: "primary",
-        total: 2,
-        percent: 0,
-        counts: { missing: 1, partial: 0, built: 1, mastered: 0 },
-      },
-    ],
+    byCategory,
     easiest: entries.filter((e) => e.stage !== "mastered").slice(0, 10),
   };
 }

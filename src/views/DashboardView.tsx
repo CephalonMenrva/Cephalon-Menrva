@@ -58,6 +58,18 @@ export default function DashboardView(): React.ReactElement {
     [summary],
   );
 
+  // P2: overall prime breakdown rolled up from the per-category rows.
+  const primeTotals = useMemo(() => {
+    if (!summary) return { total: 0, mastered: 0 };
+    let total = 0;
+    let mastered = 0;
+    for (const c of summary.byCategory) {
+      total += c.prime.total;
+      mastered += c.prime.mastered;
+    }
+    return { total, mastered };
+  }, [summary]);
+
   const pinnedGroups = useMemo(() => {
     const pinned = entries.filter((e) => e.pinned);
     return [
@@ -164,6 +176,11 @@ export default function DashboardView(): React.ReactElement {
                 {summary.counts.mastered} mastered · {summary.counts.built} unmastered ·{" "}
                 {summary.counts.partial} parts · {summary.counts.missing} missing of {summary.total}
               </p>
+              {primeTotals.total > 0 && (
+                <p className="mt-1 text-sm text-muted" data-testid="dashboard-prime">
+                  Prime variants: {primeTotals.mastered}/{primeTotals.total} mastered
+                </p>
+              )}
               <ul className="mt-4 grid gap-3 sm:grid-cols-2">
                 {subBars.map((b) => (
                   <li key={b.key} data-testid={`subbar-${b.key}`}>
@@ -238,6 +255,12 @@ export default function DashboardView(): React.ReactElement {
                         <span className="capitalize text-primary">{c.category}</span>
                         <span className="text-muted">
                           {c.counts.mastered}/{c.total} · {c.percent}%
+                          {c.prime.total > 0 && (
+                            <span data-testid={`category-prime-${c.category}`}>
+                              {" "}
+                              · prime {c.prime.mastered}/{c.prime.total}
+                            </span>
+                          )}
                         </span>
                       </div>
                       <div className="mt-1 h-1.5 rounded bg-bg-raised">

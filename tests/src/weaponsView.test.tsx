@@ -12,11 +12,13 @@ const GENERATED: ChecklistEntry[] = Array.from({ length: 100 }, (_, i) => ({
   name: `Gen ${String(i).padStart(3, "0")}`,
   category: "primary",
   type: "Rifle",
+  isPrime: false,
   stage: "missing",
   level: 0,
   buildPrice: 1000 + i,
   pinned: false,
   parts: [],
+  craftRequires: [],
   icon: null,
 }));
 
@@ -25,11 +27,13 @@ const ODONATA: ChecklistEntry = {
   name: "Odonata",
   category: "archwing",
   type: "Archwing",
+  isPrime: false,
   stage: "missing",
   level: 0,
   buildPrice: 25000,
   pinned: false,
   parts: [],
+  craftRequires: [],
   icon: null,
 };
 
@@ -92,6 +96,17 @@ describe("Weapons view (M4.3, virtualized)", () => {
     await screen.findByTestId("weapons-/w/gen/0");
     fireEvent.click(screen.getByTestId("weapons-stage-mastered"));
     expect(await screen.findByText("No matches.")).toBeTruthy();
+  });
+
+  it("prime chips filter the virtual list and carry counts (P2)", async () => {
+    render(<WeaponsView />);
+    await screen.findByTestId("weapons-/w/gen/0");
+    expect(screen.getByTestId("weapons-prime-count-all").textContent).toBe("102");
+    expect(screen.getByTestId("weapons-prime-count-prime").textContent).toBe("0");
+    fireEvent.click(screen.getByTestId("weapons-prime-prime"));
+    expect(await screen.findByText("No matches.")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("weapons-prime-all"));
+    expect(screen.getByTestId("weapons-/w/gen/0")).toBeTruthy();
   });
 
   it("sidebar category prop drills into one category", async () => {

@@ -25,6 +25,22 @@ export interface ItemPart {
   uniqueName: string;
   /** Display name derived from the part uniqueName, e.g. "Ash Prime Chassis". */
   name: string;
+  /** DE asset path from PEP ExportResources (component blueprints carry
+   *  generic art there too); null -> letter-tile fallback in the renderer. */
+  icon: string | null;
+}
+
+/** One crafting ingredient across the item's blueprint recipes (P2:
+ *  "blueprint parts as an icon grid with number needed vs have"). Merged
+ *  from PEP ExportRecipes ingredients; the engine joins the owned count. */
+export interface CraftRequirement {
+  uniqueName: string;
+  /** Display name derived from the ingredient uniqueName, e.g. "Gallium". */
+  name: string;
+  /** DE asset path from PEP ExportResources; null -> letter tile fallback. */
+  icon: string | null;
+  /** Total needed across every blueprint of this item. */
+  count: number;
 }
 
 export interface ItemDbEntry {
@@ -39,6 +55,8 @@ export interface ItemDbEntry {
   baseUniqueName: string | null;
   /** Craft sub-components that are separately tracked/droppable. */
   parts: ItemPart[];
+  /** Crafting ingredients across this item's + its parts' blueprint recipes. */
+  craftRequires: CraftRequirement[];
   tradable: boolean;
   buildPrice: number | null;
   icon: string | null;

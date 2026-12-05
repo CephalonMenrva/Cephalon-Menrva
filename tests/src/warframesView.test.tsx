@@ -70,6 +70,43 @@ describe("Warframes view (M4.2)", () => {
     fireEvent.click(await screen.findByTestId("select-/wf/ash"));
     await screen.findByTestId("item-detail-/wf/ash");
     expect(screen.queryByTestId(/^farm-/)).toBeNull();
+    // Nothing left to craft either — the foundry list hides on mastered rows.
+    expect(screen.queryByTestId("craft-requires-/wf/ash")).toBeNull();
+  });
+
+  it("prime chips filter the grid and carry live counts (P2)", async () => {
+    render(<WarframesView />);
+    await screen.findByTestId("warframes-/wf/mag");
+    expect(screen.getByTestId("warframes-prime-count-all").textContent).toBe("3");
+    expect(screen.getByTestId("warframes-prime-count-prime").textContent).toBe("1");
+    expect(screen.getByTestId("warframes-prime-count-non-prime").textContent).toBe("2");
+    fireEvent.click(screen.getByTestId("warframes-prime-prime"));
+    expect(screen.getByTestId("warframes-/wf/ashprime")).toBeTruthy();
+    expect(screen.queryByTestId("warframes-/wf/ash")).toBeNull();
+    expect(screen.queryByTestId("warframes-/wf/mag")).toBeNull();
+    fireEvent.click(screen.getByTestId("warframes-prime-non-prime"));
+    expect(screen.getByTestId("warframes-/wf/ash")).toBeTruthy();
+    expect(screen.queryByTestId("warframes-/wf/ashprime")).toBeNull();
+  });
+
+  it("detail shows prime badge, part icon tiles and have/needed craft grid (P2)", async () => {
+    render(<WarframesView />);
+    fireEvent.click(await screen.findByTestId("select-/wf/ashprime"));
+    const detail = await screen.findByTestId("item-detail-/wf/ashprime");
+    expect(screen.getByTestId("prime-badge-/wf/ashprime")).toBeTruthy();
+    // Parts grid: parts with a DB icon render as cached wfc-icon images;
+    // iconless parts fall back to a letter tile.
+    expect(screen.getByTestId("parts-grid-/wf/ashprime")).toBeTruthy();
+    const img = detail.querySelector("img");
+    expect(img?.getAttribute("src")).toBe(
+      "wfc-icon://static/Lotus/x/GenericWarframePrimeChassis.png",
+    );
+    expect(screen.getByTestId("part-tile-/p/ap-n").textContent).toBe("A");
+    // Foundry list: stocked ingredients are success-coloured, short ones warn.
+    expect(screen.getByTestId("craft-count-/res/ferrite").textContent).toBe("1500/1000");
+    expect(screen.getByTestId("craft-count-/res/ferrite").className).toContain("text-success");
+    expect(screen.getByTestId("craft-count-/res/gallium").textContent).toBe("12/90");
+    expect(screen.getByTestId("craft-count-/res/gallium").className).toContain("text-warning");
   });
 
   it("pin button re-fetches and shows the pinned star", async () => {

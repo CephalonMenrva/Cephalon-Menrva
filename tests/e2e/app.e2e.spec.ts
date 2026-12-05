@@ -47,6 +47,9 @@ test("boot -> seeded inventory -> dashboard, warframes, settings", async () => {
     await expect(page.getByTestId("dashboard-bar-fill")).toBeVisible();
     await expect(page.getByTestId("subbar-warframes")).toContainText("Warframes");
     await expect(page.getByTestId("subbar-weapons")).toContainText("Weapons");
+    // P2: headline prime rollup + per-category prime annotation.
+    await expect(page.getByTestId("dashboard-prime")).toContainText("mastered");
+    await expect(page.getByTestId("category-prime-warframe")).toContainText("prime ");
 
     // Real checklist card for the fixture warframe, mastered (M6.5 grid).
     await page.getByTestId("nav-warframes").click();
@@ -65,8 +68,28 @@ test("boot -> seeded inventory -> dashboard, warframes, settings", async () => {
     await expect(page.getByTestId("warframes-count-mastered")).toBeVisible();
     await page.getByTestId(`select-${ash}`).click();
     await expect(page.getByTestId(`item-detail-${ash}`)).toBeVisible();
+    // Mastered rows hide the foundry list even when the DB has recipe data.
+    await expect(page.getByTestId(`craft-requires-${ash}`)).toHaveCount(0);
     await page.keyboard.press("Escape");
     await expect(page.getByTestId(`item-detail-${ash}`)).toHaveCount(0);
+
+    // P2: prime/non-prime chips filter the grid; the all-count matches the
+    // stage chip total. Prime details add a badge + have/needed foundry grid.
+    const warframesTotal = await page.getByTestId("warframes-count-all").textContent();
+    await expect(page.getByTestId("warframes-prime-count-all")).toHaveText(warframesTotal ?? "");
+    await page.getByTestId("warframes-prime-prime").click();
+    await expect(page.getByTestId(`warframes-${ash}`)).toHaveCount(0);
+    const ashPrime = "/Lotus/Powersuits/Ninja/AshPrime";
+    await expect(page.getByTestId(`warframes-${ashPrime}`)).toBeVisible();
+    await page.getByTestId(`select-${ashPrime}`).click();
+    await expect(page.getByTestId(`prime-badge-${ashPrime}`)).toHaveText("Prime");
+    await expect(page.getByTestId(`parts-grid-${ashPrime}`)).toBeVisible();
+    await expect(page.getByTestId(`craft-requires-${ashPrime}`)).toContainText("Ferrite");
+    await expect(page.locator('[data-testid^="craft-count-"]').first()).toHaveText(/\d+\/\d+/);
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId(`item-detail-${ashPrime}`)).toHaveCount(0);
+    await page.getByTestId("warframes-prime-all").click();
+    await expect(page.getByTestId(`warframes-${ash}`)).toBeVisible();
 
     // Pin flow: marking a card must surface it as a full card under the
     // dashboard's "Pinned targets" section (regression: a user reported

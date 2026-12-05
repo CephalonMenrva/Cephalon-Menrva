@@ -32,6 +32,7 @@ function entry(partial: Partial<ItemDbEntry> & { uniqueName: string; name: strin
     variantType: null,
     baseUniqueName: null,
     parts: [],
+    craftRequires: [],
     tradable: false,
     buildPrice: null,
     icon: null,
@@ -47,7 +48,7 @@ const DB: ItemDb = {
     entry({
       uniqueName: "/wf/ash",
       name: "Ash",
-      parts: [{ uniqueName: "/part/ash chassis", name: "Ash Chassis" }],
+      parts: [{ uniqueName: "/part/ash chassis", name: "Ash Chassis", icon: null }],
     }),
     entry({ uniqueName: "/w/skana", name: "Skana", category: "primary", type: "Rifle" }),
   ],

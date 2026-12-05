@@ -14,9 +14,11 @@ import Modal from "../app/Modal";
 import VirtualGrid from "../app/VirtualGrid";
 import {
   applyFilters,
+  primeCounts,
   stageCounts,
   WEAPON_CATEGORIES,
   WEAPON_CATEGORY_ORDER,
+  type PrimeFilter,
   type StageFilter,
 } from "../app/checklistFilters";
 import { indexIngredientConsumers } from "../app/craftingUsage";
@@ -35,6 +37,7 @@ export default function WeaponsView({ weaponCategory }: Props): React.ReactEleme
   const colorBlind = settings?.colorBlindRings ?? DEFAULT_SETTINGS.colorBlindRings;
   const [query, setQuery] = useState("");
   const [stage, setStage] = useState<StageFilter>("all");
+  const [prime, setPrime] = useState<PrimeFilter>("all");
   const [selected, setSelected] = useState<string | null>(null);
 
   const byCategory = useMemo(
@@ -45,8 +48,12 @@ export default function WeaponsView({ weaponCategory }: Props): React.ReactEleme
       ),
     [entries, weaponCategory],
   );
-  const rows = useMemo(() => applyFilters(byCategory, query, stage), [byCategory, query, stage]);
+  const rows = useMemo(
+    () => applyFilters(byCategory, query, stage, prime),
+    [byCategory, query, stage, prime],
+  );
   const counts = useMemo(() => stageCounts(byCategory), [byCategory]);
+  const primes = useMemo(() => primeCounts(byCategory), [byCategory]);
   const consumers = useMemo(() => indexIngredientConsumers(usage, entries), [usage, entries]);
   const selectedEntry: ChecklistEntry | undefined = entries.find((e) => e.uniqueName === selected);
   const activeLabel = WEAPON_CATEGORY_ORDER.find((c) => c.key === weaponCategory)?.label;
@@ -67,9 +74,12 @@ export default function WeaponsView({ weaponCategory }: Props): React.ReactEleme
         testPrefix="weapons"
         query={query}
         stage={stage}
+        prime={prime}
         onQuery={setQuery}
         onStage={setStage}
+        onPrime={setPrime}
         counts={counts}
+        primeCounts={primes}
       />
       <div className="relative mt-3 min-h-0 flex-1">
         {loading && !summary ? (
