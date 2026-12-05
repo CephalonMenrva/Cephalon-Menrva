@@ -58,12 +58,16 @@ describe("Sidebar", () => {
 
   it("the about icon beside the cog reports an about click", () => {
     const { onAbout, onSelect } = renderSidebar();
+    // Labelled "About" next to the icon (post-0.3.0 request) - same pattern
+    // as the settings cog label.
+    expect(screen.getByTestId("nav-about").textContent).toContain("About");
     fireEvent.click(screen.getByTestId("nav-about"));
     expect(onAbout).toHaveBeenCalledTimes(1);
     expect(onSelect).not.toHaveBeenCalled(); // About is a dialog, not a view
-    // Still reachable while the sidebar is collapsed (icon-only row).
+    // Still reachable (icon-only, no label) while the sidebar is collapsed.
     cleanup();
     const collapsed = renderSidebar({ ...baseState, collapsed: true });
+    expect(screen.getByTestId("nav-about").textContent).not.toContain("About");
     fireEvent.click(screen.getByTestId("nav-about"));
     expect(collapsed.onAbout).toHaveBeenCalledTimes(1);
   });

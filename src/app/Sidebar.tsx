@@ -155,11 +155,12 @@ export default function Sidebar({
           onClick={onAbout}
           title="About Cephalon Menrva"
           aria-label="About Cephalon Menrva"
-          className="shrink-0 rounded-lg p-2 text-muted hover:bg-bg-surface hover:text-primary"
+          className="font-display flex items-center gap-3 rounded-lg px-3 py-2 text-left text-sm tracking-wide text-muted hover:bg-bg-surface hover:text-primary"
         >
-          <span className="grid h-7 w-7 place-items-center rounded border border-bg-raised bg-bg-deep text-xs">
+          <span className="grid h-7 w-7 shrink-0 place-items-center rounded border border-bg-raised bg-bg-deep text-xs">
             ⓘ
           </span>
+          {!state.collapsed && <span className="truncate">About</span>}
         </button>
         <button
           data-testid="nav-settings"

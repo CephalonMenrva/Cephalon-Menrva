@@ -7,10 +7,11 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- **About moved out of Settings into its own dialog**: an ⓘ icon now sits
-  beside the settings cog at the bottom of the sidebar and opens the About
-  dialog (version, WFHelper attribution, Digital Extremes disclaimer,
-  expandable MIT + SIL OFL font texts) — Settings is about settings again.
+- **About moved out of Settings into its own dialog**: an ⓘ icon labeled
+  "About" now sits beside the settings cog at the bottom of the sidebar and
+  opens the About dialog (version, WFHelper attribution, Digital Extremes
+  disclaimer, expandable MIT + SIL OFL font texts) — Settings is about
+  settings again.
 
 ## [0.3.0] - 2026-12-04
 
