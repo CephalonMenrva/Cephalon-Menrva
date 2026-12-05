@@ -98,15 +98,29 @@ describe("Weapons view (M4.3, virtualized)", () => {
     expect(await screen.findByText("No matches.")).toBeTruthy();
   });
 
-  it("prime chips filter the virtual list and carry counts (P2)", async () => {
+  it("prime chips are toggles (no All button) and carry counts (P2)", async () => {
     render(<WeaponsView />);
     await screen.findByTestId("weapons-/w/gen/0");
-    expect(screen.getByTestId("weapons-prime-count-all").textContent).toBe("102");
     expect(screen.getByTestId("weapons-prime-count-prime").textContent).toBe("0");
+    expect(screen.queryByTestId("weapons-prime-all")).toBeNull();
     fireEvent.click(screen.getByTestId("weapons-prime-prime"));
     expect(await screen.findByText("No matches.")).toBeTruthy();
-    fireEvent.click(screen.getByTestId("weapons-prime-all"));
+    // clicking the active chip toggles the filter back off
+    fireEvent.click(screen.getByTestId("weapons-prime-prime"));
     expect(screen.getByTestId("weapons-/w/gen/0")).toBeTruthy();
+    expect(screen.getByTestId("weapons-prime-prime").getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("hide owned checkbox removes built/mastered rows", async () => {
+    render(<WeaponsView />);
+    // Skana is the one built weapon in the fixture; the rest are missing.
+    expect(await screen.findByTestId("weapons-/w/skana")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("weapons-hide-owned"));
+    expect(screen.queryByTestId("weapons-/w/skana")).toBeNull();
+    expect(screen.getByTestId("weapons-/w/gen/0")).toBeTruthy();
+    // toggling it back restores the row
+    fireEvent.click(screen.getByTestId("weapons-hide-owned"));
+    expect(screen.getByTestId("weapons-/w/skana")).toBeTruthy();
   });
 
   it("sidebar category prop drills into one category", async () => {

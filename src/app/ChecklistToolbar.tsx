@@ -1,9 +1,11 @@
 // Search + stage-filter + prime-filter toolbar shared by the checklist
 // views (SPEC M4.2; P2: prime/non-prime chips — collection decisions differ
-// between prime and non-prime drops).
+// between prime and non-prime drops). Prime chips are toggles (no "All"
+// chip — clicking the active one clears the filter); "Hide owned" hides
+// built/mastered rows (featuresToAdd).
 
 import type { PrimeFilter, StageFilter } from "./checklistFilters";
-import { PRIME_FILTER_LABELS, PRIME_FILTER_OPTIONS } from "./checklistFilters";
+import { PRIME_FILTER_LABELS, PRIME_FILTER_OPTIONS, togglePrimeFilter } from "./checklistFilters";
 
 const STAGE_OPTIONS: StageFilter[] = ["all", "missing", "partial", "built", "mastered"];
 const STAGE_LABELS: Record<StageFilter, string> = {
@@ -19,9 +21,11 @@ interface ToolbarProps {
   query: string;
   stage: StageFilter;
   prime: PrimeFilter;
+  hideOwned: boolean;
   onQuery(next: string): void;
   onStage(next: StageFilter): void;
   onPrime(next: PrimeFilter): void;
+  onHideOwned(next: boolean): void;
   /** Live per-stage chip counts over the category-filtered entries (M6.5c). */
   counts?: Record<StageFilter, number>;
   /** Live per-prime chip counts over the same entries (P2). */
@@ -33,9 +37,11 @@ export default function ChecklistToolbar({
   query,
   stage,
   prime,
+  hideOwned,
   onQuery,
   onStage,
   onPrime,
+  onHideOwned,
   counts,
   primeCounts,
 }: ToolbarProps): React.ReactElement {
@@ -73,15 +79,14 @@ export default function ChecklistToolbar({
           </button>
         ))}
       </div>
-      <div role="radiogroup" aria-label="Prime filter" className="flex gap-1">
+      <div role="group" aria-label="Prime filter" className="flex gap-1">
         {PRIME_FILTER_OPTIONS.map((opt) => (
           <button
             key={opt}
             type="button"
-            role="radio"
-            aria-checked={prime === opt}
+            aria-pressed={prime === opt}
             data-testid={`${testPrefix}-prime-${opt}`}
-            onClick={() => onPrime(opt)}
+            onClick={() => onPrime(togglePrimeFilter(prime, opt))}
             className={`rounded border px-2 py-1 text-xs ${
               prime === opt
                 ? "border-accent text-accent"
@@ -97,6 +102,16 @@ export default function ChecklistToolbar({
           </button>
         ))}
       </div>
+      <label className="flex items-center gap-1.5 rounded border border-bg-raised px-2 py-1 text-xs text-muted hover:text-primary">
+        <input
+          type="checkbox"
+          data-testid={`${testPrefix}-hide-owned`}
+          checked={hideOwned}
+          onChange={(e) => onHideOwned(e.target.checked)}
+          className="accent-accent"
+        />
+        Hide owned
+      </label>
     </div>
   );
 }

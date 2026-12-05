@@ -73,10 +73,15 @@ test("boot -> seeded inventory -> dashboard, warframes, settings", async () => {
     await page.keyboard.press("Escape");
     await expect(page.getByTestId(`item-detail-${ash}`)).toHaveCount(0);
 
-    // P2: prime/non-prime chips filter the grid; the all-count matches the
-    // stage chip total. Prime details add a badge + have/needed foundry grid.
+    // P2: prime/non-prime chips are toggles (no All button); their counts
+    // sum to the stage chip total. Prime details add a badge + have/needed
+    // foundry grid.
     const warframesTotal = await page.getByTestId("warframes-count-all").textContent();
-    await expect(page.getByTestId("warframes-prime-count-all")).toHaveText(warframesTotal ?? "");
+    const primeCount = Number(await page.getByTestId("warframes-prime-count-prime").textContent());
+    const nonPrimeCount = Number(
+      await page.getByTestId("warframes-prime-count-non-prime").textContent(),
+    );
+    expect(primeCount + nonPrimeCount).toBe(Number(warframesTotal));
     await page.getByTestId("warframes-prime-prime").click();
     await expect(page.getByTestId(`warframes-${ash}`)).toHaveCount(0);
     const ashPrime = "/Lotus/Powersuits/Ninja/AshPrime";
@@ -88,7 +93,15 @@ test("boot -> seeded inventory -> dashboard, warframes, settings", async () => {
     await expect(page.locator('[data-testid^="craft-count-"]').first()).toHaveText(/\d+\/\d+/);
     await page.keyboard.press("Escape");
     await expect(page.getByTestId(`item-detail-${ashPrime}`)).toHaveCount(0);
-    await page.getByTestId("warframes-prime-all").click();
+    // clicking the active chip toggles the filter off (replaces the old All chip)
+    await page.getByTestId("warframes-prime-prime").click();
+    await expect(page.getByTestId(`warframes-${ash}`)).toBeVisible();
+
+    // featuresToAdd: "Hide owned" checkbox drops mastered/built rows.
+    await page.getByTestId("warframes-hide-owned").check();
+    await expect(page.getByTestId(`warframes-${ash}`)).toHaveCount(0); // Ash is mastered
+    await expect(page.getByTestId(`warframes-${ashPrime}`)).toBeVisible();
+    await page.getByTestId("warframes-hide-owned").uncheck();
     await expect(page.getByTestId(`warframes-${ash}`)).toBeVisible();
 
     // Pin flow: marking a card must surface it as a full card under the

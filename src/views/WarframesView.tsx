@@ -28,12 +28,13 @@ export default function WarframesView(): React.ReactElement {
   const [query, setQuery] = useState("");
   const [stage, setStage] = useState<StageFilter>("all");
   const [prime, setPrime] = useState<PrimeFilter>("all");
+  const [hideOwned, setHideOwned] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
 
   const byCategory = useMemo(() => entries.filter((e) => e.category === "warframe"), [entries]);
   const rows = useMemo(
-    () => applyFilters(byCategory, query, stage, prime),
-    [byCategory, query, stage, prime],
+    () => applyFilters(byCategory, query, stage, prime, hideOwned),
+    [byCategory, query, stage, prime, hideOwned],
   );
   const counts = useMemo(() => stageCounts(byCategory), [byCategory]);
   const primes = useMemo(() => primeCounts(byCategory), [byCategory]);
@@ -55,9 +56,11 @@ export default function WarframesView(): React.ReactElement {
         query={query}
         stage={stage}
         prime={prime}
+        hideOwned={hideOwned}
         onQuery={setQuery}
         onStage={setStage}
         onPrime={setPrime}
+        onHideOwned={setHideOwned}
         counts={counts}
         primeCounts={primes}
       />

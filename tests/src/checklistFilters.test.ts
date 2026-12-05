@@ -10,6 +10,7 @@ import {
   ownedPartCount,
   primeCounts,
   stageCounts,
+  togglePrimeFilter,
 } from "../../src/app/checklistFilters";
 
 function entry(
@@ -102,8 +103,37 @@ describe("applyFilters", () => {
     expect(applyFilters([ASH_PRIME], "", "missing", "non-prime")).toEqual([]);
   });
 
-  it("PRIME_FILTER_OPTIONS covers all three chips", () => {
-    expect(PRIME_FILTER_OPTIONS).toEqual(["all", "prime", "non-prime"]);
+  it("hideOwned drops built and mastered rows, keeps missing + partial", () => {
+    const built = entry({ uniqueName: "/wf/built", name: "Built", stage: "built" });
+    expect(
+      applyFilters([ASH, ASH_PRIME, MAG, built], "", "all", "all", true).map((e) => e.name),
+    ).toEqual(["Ash Prime", "Mag"]);
+    // default off keeps everything
+    expect(applyFilters([ASH, ASH_PRIME, MAG, built], "", "all", "all")).toHaveLength(4);
+  });
+
+  it("hideOwned combines with the prime filter (AND)", () => {
+    const ownedPrime = entry({
+      uniqueName: "/wf/prime-owned",
+      name: "Owned Prime",
+      isPrime: true,
+      stage: "mastered",
+    });
+    expect(
+      applyFilters([ASH, ASH_PRIME, MAG, ownedPrime], "", "all", "prime", true).map((e) => e.name),
+    ).toEqual(["Ash Prime"]);
+  });
+
+  it("PRIME_FILTER_OPTIONS covers the two toggle chips (no All button)", () => {
+    expect(PRIME_FILTER_OPTIONS).toEqual(["prime", "non-prime"]);
+  });
+
+  it("togglePrimeFilter: active chip toggles off, other chip switches", () => {
+    expect(togglePrimeFilter("all", "prime")).toBe("prime");
+    expect(togglePrimeFilter("prime", "prime")).toBe("all");
+    expect(togglePrimeFilter("prime", "non-prime")).toBe("non-prime");
+    expect(togglePrimeFilter("non-prime", "non-prime")).toBe("all");
+    expect(togglePrimeFilter("all", "all")).toBe("all");
   });
 });
 

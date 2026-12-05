@@ -74,19 +74,38 @@ describe("Warframes view (M4.2)", () => {
     expect(screen.queryByTestId("craft-requires-/wf/ash")).toBeNull();
   });
 
-  it("prime chips filter the grid and carry live counts (P2)", async () => {
+  it("prime chips are toggles (no All button) and carry live counts (P2)", async () => {
     render(<WarframesView />);
     await screen.findByTestId("warframes-/wf/mag");
-    expect(screen.getByTestId("warframes-prime-count-all").textContent).toBe("3");
     expect(screen.getByTestId("warframes-prime-count-prime").textContent).toBe("1");
     expect(screen.getByTestId("warframes-prime-count-non-prime").textContent).toBe("2");
+    expect(screen.queryByTestId("warframes-prime-all")).toBeNull();
     fireEvent.click(screen.getByTestId("warframes-prime-prime"));
     expect(screen.getByTestId("warframes-/wf/ashprime")).toBeTruthy();
     expect(screen.queryByTestId("warframes-/wf/ash")).toBeNull();
     expect(screen.queryByTestId("warframes-/wf/mag")).toBeNull();
+    // clicking the other chip switches the filter
     fireEvent.click(screen.getByTestId("warframes-prime-non-prime"));
     expect(screen.getByTestId("warframes-/wf/ash")).toBeTruthy();
     expect(screen.queryByTestId("warframes-/wf/ashprime")).toBeNull();
+    // clicking the active chip toggles it off -> everything is back
+    fireEvent.click(screen.getByTestId("warframes-prime-non-prime"));
+    expect(screen.getByTestId("warframes-/wf/ashprime")).toBeTruthy();
+    expect(screen.getByTestId("warframes-prime-non-prime").getAttribute("aria-pressed")).toBe(
+      "false",
+    );
+  });
+
+  it("hide owned checkbox removes mastered/built rows", async () => {
+    render(<WarframesView />);
+    // Ash is mastered in the fixture; Ash Prime (partial) and Mag (missing) are not.
+    expect(await screen.findByTestId("warframes-/wf/ash")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("warframes-hide-owned"));
+    expect(screen.queryByTestId("warframes-/wf/ash")).toBeNull();
+    expect(screen.getByTestId("warframes-/wf/ashprime")).toBeTruthy();
+    expect(screen.getByTestId("warframes-/wf/mag")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("warframes-hide-owned"));
+    expect(screen.getByTestId("warframes-/wf/ash")).toBeTruthy();
   });
 
   it("detail shows prime badge, part icon tiles and have/needed craft grid (P2)", async () => {

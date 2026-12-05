@@ -5,16 +5,25 @@ import type { ChecklistEntry, ChecklistPart, CompletionSummary, Stage } from "..
 
 export type StageFilter = Stage | "all";
 
-/** P2: prime/non-prime split — collection decisions differ between the two. */
+/** P2: prime/non-prime split — collection decisions differ between the two.
+ *  "all" is the internal no-filter state (both toggle chips off); it is not
+ *  rendered as a chip (featuresToAdd: "Prime / non prime should be a
+ *  toggle. remove the all button for it."). */
 export type PrimeFilter = "all" | "prime" | "non-prime";
 
-export const PRIME_FILTER_OPTIONS: PrimeFilter[] = ["all", "prime", "non-prime"];
+export const PRIME_FILTER_OPTIONS: PrimeFilter[] = ["prime", "non-prime"];
 
 export const PRIME_FILTER_LABELS: Record<PrimeFilter, string> = {
   all: "All",
   prime: "Prime",
   "non-prime": "Non-prime",
 };
+
+/** Chip click semantics: clicking the active chip toggles it off (back to
+ *  showing everything); clicking the other chip switches to it. */
+export function togglePrimeFilter(current: PrimeFilter, next: PrimeFilter): PrimeFilter {
+  return current === next ? "all" : next;
+}
 
 /** Arsenal-style weapon categories, in sidebar nav order. Shared by the
  *  Weapons view, the dashboard bars and the sidebar category list. */
@@ -59,12 +68,16 @@ export function applyFilters(
   query: string,
   stage: StageFilter,
   prime: PrimeFilter = "all",
+  hideOwned = false,
 ): ChecklistEntry[] {
   const q = query.trim().toLowerCase();
   return entries.filter((e) => {
     if (stage !== "all" && e.stage !== stage) return false;
     if (prime === "prime" && !e.isPrime) return false;
     if (prime === "non-prime" && e.isPrime) return false;
+    // "Hide owned" (featuresToAdd): built/mastered rows are already in the
+    // inventory — a completionist only needs missing + partial.
+    if (hideOwned && (e.stage === "built" || e.stage === "mastered")) return false;
     return q === "" || e.name.toLowerCase().includes(q);
   });
 }
