@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import DashboardView from "../../src/views/DashboardView";
 import { DEFAULT_SETTINGS } from "../../shared/api";
-import { ENTRIES, installBridge } from "./completionFixtures";
+import { ENTRIES, installBridge, makeSummary } from "./completionFixtures";
 
 afterEach(cleanup);
 
@@ -53,12 +53,31 @@ describe("Dashboard (M4.5)", () => {
     await waitFor(() => expect(screen.queryByTestId("item-detail-/wf/ash")).toBeNull());
   });
 
-  it("no inventory loaded -> import prompt, no headline", async () => {
+  it("no inventory loaded -> import prompt, no headline, no completion sections", async () => {
     const bridge = installBridge(ENTRIES);
-    bridge.api.getCompletionSummary = async () => ({ ...bridge.summary, hasInventory: false });
+    bridge.api.getCompletionSummary = async () => makeSummary(ENTRIES, false);
     render(<DashboardView />);
     expect(await screen.findByTestId("dashboard-empty")).toBeTruthy();
     expect(screen.queryByTestId("dashboard-percent")).toBeNull();
+    expect(screen.queryByTestId("category-warframe")).toBeNull();
+    expect(screen.queryByTestId("easiest-/wf/ashprime")).toBeNull();
+  });
+
+  // Regression (bug report 2026-12-04): a pin is a user override joined onto
+  // item-DB entries, so it must show on the dashboard even before the first
+  // inventory import — the section used to be trapped behind hasInventory.
+  it("no inventory + pinned entries -> pinned cards render, unpin works", async () => {
+    const bridge = installBridge(ENTRIES);
+    bridge.api.getCompletionSummary = async () => makeSummary(ENTRIES, false);
+    render(<DashboardView />);
+    const group = await screen.findByTestId("pinned-group-warframes");
+    expect(screen.getByTestId("dashboard-empty")).toBeTruthy(); // warning stays
+    expect(group.textContent).toContain("Ash Prime");
+    expect(screen.getByTestId("pinnedcard-/wf/ashprime")).toBeTruthy();
+    // The pin star still unpins from the dashboard without an inventory.
+    fireEvent.click(screen.getByTestId("pin-/wf/ashprime"));
+    await waitFor(() => expect(screen.queryByTestId("pinned-group-warframes")).toBeNull());
+    expect(screen.getByTestId("dashboard-empty")).toBeTruthy();
   });
 
   it("everything mastered -> empty easiest list note", async () => {

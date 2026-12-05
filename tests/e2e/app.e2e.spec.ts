@@ -38,6 +38,10 @@ test("boot -> seeded inventory -> dashboard, warframes, settings", async () => {
     await expect(page.getByTestId("sidebar")).toBeVisible();
     await expect(page.getByTestId("nav-warframes")).toBeVisible();
 
+    // Status bar reports the real bundled-DB state (regression: the "data:"
+    // segment used to be hardcoded "not loaded" while the DB was loaded).
+    await expect(page.getByTestId("status-data")).toContainText("761 items");
+
     // Seeded snapshot -> dashboard headline.
     await expect(page.getByTestId("dashboard-percent")).toBeVisible();
     await expect(page.getByTestId("dashboard-bar-fill")).toBeVisible();
@@ -151,6 +155,57 @@ test("boot -> seeded inventory -> dashboard, warframes, settings", async () => {
     await expect(page.getByTestId("update-status")).toContainText(
       "only available in packaged builds",
     );
+  } finally {
+    await app.close();
+    rmSync(userData, { recursive: true, force: true });
+  }
+  expect(pageErrors).toEqual([]);
+});
+
+// Regression (bug report 2026-12-04, "pin not showing on dashboard" x3):
+// a fresh session with NO inventory must still surface pins on the
+// dashboard — the section used to be trapped behind the hasInventory gate.
+test("fresh session (no inventory) -> pinned card shows on the dashboard", async () => {
+  const userData = mkdtempSync(path.join(os.tmpdir(), "wfc-e2e-noinv-"));
+  // Deliberately no inventory.json: the app boots in the empty state.
+  const app = await electron.launch({
+    cwd: ROOT,
+    executablePath: electronPath,
+    args: [".", `--user-data-dir=${userData}`],
+    env: {
+      ...process.env,
+      WFC_ICON_BASE: "http://127.0.0.1:9/",
+      WFC_CRAFTING_WIKI: "http://127.0.0.1:9/raw",
+    },
+  });
+  const pageErrors: string[] = [];
+  try {
+    const page = await app.firstWindow();
+    page.on("pageerror", (e) => pageErrors.push(e.message));
+
+    // Empty state: import prompt, no completion numbers, truthful status bar
+    // (the bundled DB is up even without an inventory).
+    await expect(page.getByTestId("dashboard-empty")).toBeVisible();
+    await expect(page.getByTestId("dashboard-percent")).toHaveCount(0);
+    await expect(page.getByTestId("status-data")).toContainText("761 items");
+    await expect(page.getByTestId("status-inventory")).toContainText("not connected");
+
+    // The grids work without an inventory (all stages "missing"): pin a
+    // warframe straight from the Warframes view.
+    await page.getByTestId("nav-warframes").click();
+    const ash = "/Lotus/Powersuits/Ninja/Ninja";
+    await expect(page.getByTestId(`warframes-${ash}`)).toBeVisible();
+    await page.getByTestId(`pin-${ash}`).click();
+
+    // Dashboard shows the pin as a full card next to the import warning.
+    await page.getByTestId("nav-dashboard").click();
+    await expect(page.getByTestId("dashboard-empty")).toBeVisible();
+    await expect(page.getByTestId("pinned-group-warframes")).toBeVisible();
+    await expect(page.getByTestId(`pinnedcard-${ash}`)).toContainText("Ash");
+
+    // Unpinning from the dashboard works too; the section empties out.
+    await page.getByTestId(`pin-${ash}`).click();
+    await expect(page.getByTestId("pinned-group-warframes")).toHaveCount(0);
   } finally {
     await app.close();
     rmSync(userData, { recursive: true, force: true });

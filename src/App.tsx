@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { InventoryStatus } from "../shared/api";
+import type { DatabaseStatus, InventoryStatus } from "../shared/api";
 import type { ViewName } from "../shared/views";
 import TitleBar from "./app/TitleBar";
 import Sidebar from "./app/Sidebar";
@@ -27,6 +27,7 @@ export default function App(): React.ReactElement {
   const [bridge, setBridge] = useState<BridgeStatus>("loading");
   const [version, setVersion] = useState<string | undefined>(undefined);
   const [inventory, setInventory] = useState<InventoryStatus | undefined>(undefined);
+  const [db, setDb] = useState<DatabaseStatus | null>(null);
 
   useEffect(() => {
     initTheme(); // paint the persisted theme before first paint of content
@@ -42,6 +43,7 @@ export default function App(): React.ReactElement {
       setBridge("ok");
     });
     void window.api.getInventoryStatus().then(setInventory);
+    void window.api.getDatabaseStatus().then(setDb); // status bar "data:" segment
     return window.api.onInventoryStatus(setInventory);
   }, []);
 
@@ -74,7 +76,7 @@ export default function App(): React.ReactElement {
           {view === "weapons" ? <WeaponsView weaponCategory={weaponCategory} /> : <ActiveView />}
         </main>
       </div>
-      <StatusBar bridge={bridge} version={version} inventory={inventory} />
+      <StatusBar bridge={bridge} version={version} inventory={inventory} db={db} />
     </div>
   );
 }

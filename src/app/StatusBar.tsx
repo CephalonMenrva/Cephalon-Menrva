@@ -1,4 +1,4 @@
-import type { InventoryStatus } from "../../shared/api";
+import type { DatabaseStatus, InventoryStatus } from "../../shared/api";
 
 export type BridgeStatus = "loading" | "ok" | "no-bridge";
 
@@ -6,6 +6,8 @@ interface Props {
   bridge: BridgeStatus;
   version?: string;
   inventory?: InventoryStatus;
+  /** Bundled-data readiness for the "data:" segment (SPEC §6). */
+  db?: DatabaseStatus | null;
 }
 
 function inventoryLabel(inv: InventoryStatus | undefined): string {
@@ -15,8 +17,18 @@ function inventoryLabel(inv: InventoryStatus | undefined): string {
   return `${inv.items} items`;
 }
 
+// The "data:" segment used to be hardcoded "not loaded" while the bundled
+// item DB was in fact up (bug report 2026-12-04) — mirror the real
+// DatabaseStatus instead, same three-way split Settings shows.
+function databaseLabel(db: DatabaseStatus | null | undefined): string {
+  if (!db) return "not loaded";
+  if (db.error !== null) return "load failed";
+  if (!db.itemDb.ready) return "not loaded";
+  return `${db.itemDb.entries} items`;
+}
+
 // Bottom status bar (SPEC §3): inventory + data status left, app status right.
-export default function StatusBar({ bridge, version, inventory }: Props) {
+export default function StatusBar({ bridge, version, inventory, db }: Props) {
   return (
     <footer
       data-testid="statusbar"
@@ -24,7 +36,7 @@ export default function StatusBar({ bridge, version, inventory }: Props) {
     >
       <span className="flex gap-4">
         <span data-testid="status-inventory">inventory: {inventoryLabel(inventory)}</span>
-        <span data-testid="status-data">data: not loaded</span>
+        <span data-testid="status-data">data: {databaseLabel(db)}</span>
       </span>
       <span data-testid="status-app">
         {bridge === "ok" && `v${version}`}

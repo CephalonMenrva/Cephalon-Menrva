@@ -136,56 +136,65 @@ export default function DashboardView(): React.ReactElement {
         </p>
       )}
 
-      {summary && summary.hasInventory && (
+      {summary && (
         <>
-          <div
-            className="mt-4 rounded-lg border border-bg-raised bg-bg-surface p-6"
-            data-testid="dashboard-headline"
-          >
-            <h2 className="font-display text-sm tracking-wide text-accent">Total completion</h2>
-            <div className="font-display text-5xl text-accent" data-testid="dashboard-percent">
-              {summary.percent}%
-            </div>
+          {/* Completion numbers are meaningless without an inventory — every
+              stage would read "missing" — so the headline, category bars and
+              next-easiest list stay gated on hasInventory. */}
+          {summary.hasInventory && (
             <div
-              className="mt-3 h-3 overflow-hidden rounded bg-bg-raised"
-              data-testid="dashboard-bar"
+              className="mt-4 rounded-lg border border-bg-raised bg-bg-surface p-6"
+              data-testid="dashboard-headline"
             >
+              <h2 className="font-display text-sm tracking-wide text-accent">Total completion</h2>
+              <div className="font-display text-5xl text-accent" data-testid="dashboard-percent">
+                {summary.percent}%
+              </div>
               <div
-                className="h-3 rounded bg-accent"
-                data-testid="dashboard-bar-fill"
-                style={{ width: `${summary.percent}%` }}
-              />
+                className="mt-3 h-3 overflow-hidden rounded bg-bg-raised"
+                data-testid="dashboard-bar"
+              >
+                <div
+                  className="h-3 rounded bg-accent"
+                  data-testid="dashboard-bar-fill"
+                  style={{ width: `${summary.percent}%` }}
+                />
+              </div>
+              <p className="mt-2 text-sm text-muted" data-testid="dashboard-counts">
+                {summary.counts.mastered} mastered · {summary.counts.built} unmastered ·{" "}
+                {summary.counts.partial} parts · {summary.counts.missing} missing of {summary.total}
+              </p>
+              <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+                {subBars.map((b) => (
+                  <li key={b.key} data-testid={`subbar-${b.key}`}>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-primary">{b.label}</span>
+                      <span className="text-muted" data-testid={`subbar-${b.key}-pct`}>
+                        {b.stats.mastered}/{b.stats.total} · {b.stats.percent}%
+                      </span>
+                    </div>
+                    <div className="mt-1 h-2 overflow-hidden rounded bg-bg-raised">
+                      <div
+                        className="h-2 rounded bg-accent"
+                        data-testid={`subbar-${b.key}-fill`}
+                        style={{ width: `${b.stats.percent}%` }}
+                      />
+                    </div>
+                  </li>
+                ))}
+              </ul>
             </div>
-            <p className="mt-2 text-sm text-muted" data-testid="dashboard-counts">
-              {summary.counts.mastered} mastered · {summary.counts.built} unmastered ·{" "}
-              {summary.counts.partial} parts · {summary.counts.missing} missing of {summary.total}
-            </p>
-            <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-              {subBars.map((b) => (
-                <li key={b.key} data-testid={`subbar-${b.key}`}>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-primary">{b.label}</span>
-                    <span className="text-muted" data-testid={`subbar-${b.key}-pct`}>
-                      {b.stats.mastered}/{b.stats.total} · {b.stats.percent}%
-                    </span>
-                  </div>
-                  <div className="mt-1 h-2 overflow-hidden rounded bg-bg-raised">
-                    <div
-                      className="h-2 rounded bg-accent"
-                      data-testid={`subbar-${b.key}-fill`}
-                      style={{ width: `${b.stats.percent}%` }}
-                    />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
+          )}
 
           {/* Pinned targets sit right under the headline: pinning from a
               checklist should be visible on the dashboard without scrolling
-              past the category bars (user report, post-v0.3.0). Full
-              ItemCard tiles — same look as the checklist grids, with the
-              pin star doubling as an unpin control here. */}
+              past the category bars (user report, post-v0.3.0). A pin is a
+              user override joined onto item-DB entries, so it needs no
+              inventory: the section renders even before the first import
+              (bug report: pins invisible on a fresh install), with the same
+              all-"missing" stage visuals as the checklist grids. Full
+              ItemCard tiles — same look as the grids, with the pin star
+              doubling as an unpin control here. */}
           <div className="mt-4 rounded-lg border border-bg-raised bg-bg-surface p-4">
             <h2 className="font-display text-sm tracking-wide text-accent">
               Pinned targets — what you are working on
@@ -218,42 +227,55 @@ export default function DashboardView(): React.ReactElement {
             )}
           </div>
 
-          <div className="mt-4 rounded-lg border border-bg-raised bg-bg-surface p-4">
-            <h2 className="font-display text-sm tracking-wide text-accent">By category</h2>
-            <ul className="mt-2 space-y-2">
-              {summary.byCategory.map((c) => (
-                <li key={c.category} className="text-sm" data-testid={`category-${c.category}`}>
-                  <div className="flex justify-between">
-                    <span className="capitalize text-primary">{c.category}</span>
-                    <span className="text-muted">
-                      {c.counts.mastered}/{c.total} · {c.percent}%
-                    </span>
-                  </div>
-                  <div className="mt-1 h-1.5 rounded bg-bg-raised">
-                    <div className="h-1.5 rounded bg-accent" style={{ width: `${c.percent}%` }} />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
+          {summary.hasInventory && (
+            <>
+              <div className="mt-4 rounded-lg border border-bg-raised bg-bg-surface p-4">
+                <h2 className="font-display text-sm tracking-wide text-accent">By category</h2>
+                <ul className="mt-2 space-y-2">
+                  {summary.byCategory.map((c) => (
+                    <li key={c.category} className="text-sm" data-testid={`category-${c.category}`}>
+                      <div className="flex justify-between">
+                        <span className="capitalize text-primary">{c.category}</span>
+                        <span className="text-muted">
+                          {c.counts.mastered}/{c.total} · {c.percent}%
+                        </span>
+                      </div>
+                      <div className="mt-1 h-1.5 rounded bg-bg-raised">
+                        <div
+                          className="h-1.5 rounded bg-accent"
+                          style={{ width: `${c.percent}%` }}
+                        />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
 
-          <div className="mt-4 rounded-lg border border-bg-raised bg-bg-surface p-4">
-            <h2 className="font-display text-sm tracking-wide text-accent">Next easiest targets</h2>
-            <ol className="mt-2 list-decimal pl-5 text-sm">
-              {summary.easiest.map((e) => (
-                <li key={e.uniqueName} className="py-0.5" data-testid={`easiest-${e.uniqueName}`}>
-                  <span className="text-primary">{e.name}</span>
-                  <span className="text-muted">
-                    {e.parts.length > 0 && ` · ${missingParts(e).length} parts missing`}
-                    {priceLabel(e.buildPrice)}
-                  </span>
-                </li>
-              ))}
-              {summary.easiest.length === 0 && (
-                <li className="text-muted">Everything is mastered.</li>
-              )}
-            </ol>
-          </div>
+              <div className="mt-4 rounded-lg border border-bg-raised bg-bg-surface p-4">
+                <h2 className="font-display text-sm tracking-wide text-accent">
+                  Next easiest targets
+                </h2>
+                <ol className="mt-2 list-decimal pl-5 text-sm">
+                  {summary.easiest.map((e) => (
+                    <li
+                      key={e.uniqueName}
+                      className="py-0.5"
+                      data-testid={`easiest-${e.uniqueName}`}
+                    >
+                      <span className="text-primary">{e.name}</span>
+                      <span className="text-muted">
+                        {e.parts.length > 0 && ` · ${missingParts(e).length} parts missing`}
+                        {priceLabel(e.buildPrice)}
+                      </span>
+                    </li>
+                  ))}
+                  {summary.easiest.length === 0 && (
+                    <li className="text-muted">Everything is mastered.</li>
+                  )}
+                </ol>
+              </div>
+            </>
+          )}
 
           {selectedPinnedEntry && (
             <Modal testId="pinned-modal" onClose={() => setSelectedPinned(null)}>

@@ -19,10 +19,29 @@ describe("StatusBar", () => {
     expect(screen.getByTestId("status-app").textContent).toBe("no bridge");
   });
 
-  it("has inventory + data segments for M2/M3 to wire", () => {
+  it("has inventory + data segments before the bridge reports", () => {
     render(<StatusBar bridge="ok" version="0.0.1" />);
     expect(screen.getByTestId("status-inventory").textContent).toContain("not connected");
     expect(screen.getByTestId("status-data").textContent).toContain("not loaded");
+  });
+
+  // Regression (bug report 2026-12-04): "data:" was hardcoded "not loaded"
+  // even with the bundled DB up — it must mirror the real DatabaseStatus.
+  it("data segment reflects the bundled database status", () => {
+    const ready = {
+      itemDb: { ready: true, builtAt: "2026-12-02T00:00:00Z", entries: 761 },
+      drops: { ready: true, rows: 33853 },
+      relics: { ready: true, tables: 121 },
+      error: null,
+    };
+    render(<StatusBar bridge="ok" db={ready} />);
+    expect(screen.getByTestId("status-data").textContent).toBe("data: 761 items");
+    cleanup();
+    render(<StatusBar bridge="ok" db={{ ...ready, itemDb: { ...ready.itemDb, ready: false } }} />);
+    expect(screen.getByTestId("status-data").textContent).toBe("data: not loaded");
+    cleanup();
+    render(<StatusBar bridge="ok" db={{ ...ready, error: "corrupt item-db.json" }} />);
+    expect(screen.getByTestId("status-data").textContent).toBe("data: load failed");
   });
 
   it("shows imported / failed inventory status", () => {

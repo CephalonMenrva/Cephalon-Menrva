@@ -161,12 +161,13 @@ export const DROPS: Record<string, DropRow[]> = {
   ],
 };
 
-export function makeSummary(entries: ChecklistEntry[]): CompletionSummary {
+/** Summary fixture; `hasInventory: false` reproduces the fresh-install state. */
+export function makeSummary(entries: ChecklistEntry[], hasInventory = true): CompletionSummary {
   const counts = { missing: 0, partial: 0, built: 0, mastered: 0 };
   for (const e of entries) counts[e.stage]++;
   const total = entries.length;
   return {
-    hasInventory: true,
+    hasInventory,
     inventoryFetchedAt: "2026-12-02T00:00:00Z",
     total,
     percent: total === 0 ? 0 : Math.round((counts.mastered / total) * 1000) / 10,
@@ -239,7 +240,10 @@ export function installBridge(entries: ChecklistEntry[] = ENTRIES): FakeBridge {
     getDropSources: async (name) => DROPS[name] ?? [],
     setCompletionPin: async (uniqueName) => {
       calls.push(`pin:${uniqueName}`);
-      for (const e of current) if (e.uniqueName === uniqueName) e.pinned = !e.pinned;
+      // Replace immutably — main rebuilds the checklist from the override
+      // lists on every fetch, and an in-place mutation would keep the old
+      // array identity (memoized `entries` consumers never recompute).
+      current = current.map((e) => (e.uniqueName === uniqueName ? { ...e, pinned: !e.pinned } : e));
       return { pinned: current.filter((e) => e.pinned).map((e) => e.uniqueName), excluded: [] };
     },
     setCompletionExclude: async (uniqueName) => {

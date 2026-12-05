@@ -103,6 +103,20 @@ farm locations, and crafting-ingredient warnings. Release notes:
 
 ### Fixed
 
+- **Dashboard shows pins before the first inventory import**: the "Pinned
+  targets" section was trapped behind the "inventory loaded" gate, so
+  pinning items on a fresh install (no inventory yet) left the dashboard
+  looking empty — "pin not showing on dashboard", reported three times.
+  Pins are user overrides joined onto the item DB and need no inventory:
+  pinned cards now render regardless (with the same all-"missing" stage
+  visuals as the checklist grids until an inventory lands), while the
+  completion headline, category bars and next-easiest targets stay gated
+  on `hasInventory` where their numbers would be meaningless.
+- **Status bar "data:" tells the truth**: the bottom bar hardcoded
+  `data: not loaded` even while the bundled item DB was loaded, misleading
+  users and debugging. It now mirrors the real database status —
+  `data: 761 items` when ready, `data: load failed` on a build error,
+  `data: not loaded` otherwise.
 - **Icon downloads (all 694 failed in 0.2.0)**: warframe.market retired
   the flat asset slugs (`Ash.png`) that the bundled item DB carried, so
   every icon fetch 404'd. Icon art now comes from **browse.wf** using each
