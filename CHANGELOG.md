@@ -61,6 +61,11 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Update feed now points at the real repo**: the GitHub `publish` config
+  moves from the old placeholder repo names to `darkwisperer/cephalon-menrva`
+  (the rebranded project name under the actual GitHub account), so releases
+  published from CI land where the built app checks for updates. The
+  v0.3.0 note about still pointing at old repo names is resolved.
 - **About moved out of Settings into its own dialog**: an ⓘ icon labeled
   "About" now sits beside the settings cog at the bottom of the sidebar and
   opens the About dialog (version, WFHelper attribution, Digital Extremes

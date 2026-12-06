@@ -51,7 +51,7 @@ While you play:
 ## Install
 
 Download the latest `Cephalon Menrva-<version>-Setup.exe` from
-[Releases](https://github.com/wfcompletionist/wfcompletionist/releases) and
+[Releases](https://github.com/darkwisperer/cephalon-menrva/releases) and
 run it. A portable `Cephalon Menrva-<version>-Portable.exe` is on the same
 page if you'd rather not install.
 
@@ -61,7 +61,7 @@ code-signed: click "More info", then "Run anyway".
 ### Linux
 
 Download `Cephalon Menrva-<version>.AppImage` from
-[Releases](https://github.com/wfcompletionist/wfcompletionist/releases), make
+[Releases](https://github.com/darkwisperer/cephalon-menrva/releases), make
 it executable and run it:
 
 ```

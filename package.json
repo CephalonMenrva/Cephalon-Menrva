@@ -15,8 +15,8 @@
     "productName": "Cephalon Menrva",
     "publish": {
       "provider": "github",
-      "owner": "wfcompletionist",
-      "repo": "wfcompletionist"
+      "owner": "darkwisperer",
+      "repo": "cephalon-menrva"
     },
     "directories": {
       "output": "release"
