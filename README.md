@@ -51,7 +51,7 @@ While you play:
 ## Install
 
 Download the latest `Cephalon Menrva-<version>-Setup.exe` from
-[Releases](https://github.com/darkwisperer/cephalon-menrva/releases) and
+[Releases](https://github.com/darkwisperer/Cephalon-Menrva/releases) and
 run it. A portable `Cephalon Menrva-<version>-Portable.exe` is on the same
 page if you'd rather not install.
 
@@ -61,7 +61,7 @@ code-signed: click "More info", then "Run anyway".
 ### Linux
 
 Download `Cephalon Menrva-<version>.AppImage` from
-[Releases](https://github.com/darkwisperer/cephalon-menrva/releases), make
+[Releases](https://github.com/darkwisperer/Cephalon-Menrva/releases), make
 it executable and run it:
 
 ```
@@ -178,7 +178,7 @@ Windows 10/11 or Linux (Ubuntu 24.04 tested).
 ### Item and drop data
 
 Data is built from pinned open datasets at dev time (no runtime game-data
-redistribution — see SPEC.md §4):
+redistribution):
 
 | Command               | What it does                                                                     |
 | --------------------- | -------------------------------------------------------------------------------- |

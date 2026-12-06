@@ -16,7 +16,7 @@
     "publish": {
       "provider": "github",
       "owner": "darkwisperer",
-      "repo": "cephalon-menrva"
+      "repo": "Cephalon-Menrva"
     },
     "directories": {
       "output": "release"
