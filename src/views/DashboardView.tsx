@@ -1,7 +1,8 @@
 // Dashboard (SPEC M4.5): headline completion % with a progress bar,
-// warframes/weapons sub-bars, per-category progress, next-easiest targets,
-// and pinned ("working on") items as full checklist cards (post-v0.3.0:
-// tiles replace the old text rows so a pin looks like the grid, with
+// warframes/weapons sub-bars, per-category progress, next-easiest targets
+// (hidden ahead of the first public build — see SHOW_NEXT_EASIEST), and
+// pinned ("working on") items as full checklist cards (post-v0.3.0: tiles
+// replace the old text rows so a pin looks like the grid, with
 // click-through to the detail popup). M6.5d: one-time icon-download prompt.
 // P3: the "By category" bars became clickable icon cards that drill into
 // the matching view.
@@ -15,6 +16,12 @@ import Modal from "../app/Modal";
 import { indexIngredientConsumers } from "../app/craftingUsage";
 import { groupStats, missingParts, WEAPON_CATEGORIES } from "../app/checklistFilters";
 import { useCompletion } from "../app/useCompletion";
+
+// "Next easiest targets" is hidden ahead of the first public build: it is
+// being reworked into a dedicated side tab (plus a grid of the next 5
+// targets on the dashboard) — TODO in featuresToAdd.md. Flip back to true
+// to restore the old list until that feature ships.
+const SHOW_NEXT_EASIEST: boolean = false;
 
 function priceLabel(price: number | null): string {
   return price == null ? "" : ` · ${price.toLocaleString()} ‡`;
@@ -319,29 +326,31 @@ export default function DashboardView({ onDrill }: DashboardViewProps = {}): Rea
                 </ul>
               </div>
 
-              <div className="mt-4 rounded-lg border border-bg-raised bg-bg-surface p-4">
-                <h2 className="font-display text-sm tracking-wide text-accent">
-                  Next easiest targets
-                </h2>
-                <ol className="mt-2 list-decimal pl-5 text-sm">
-                  {summary.easiest.map((e) => (
-                    <li
-                      key={e.uniqueName}
-                      className="py-0.5"
-                      data-testid={`easiest-${e.uniqueName}`}
-                    >
-                      <span className="text-primary">{e.name}</span>
-                      <span className="text-muted">
-                        {e.parts.length > 0 && ` · ${missingParts(e).length} parts missing`}
-                        {priceLabel(e.buildPrice)}
-                      </span>
-                    </li>
-                  ))}
-                  {summary.easiest.length === 0 && (
-                    <li className="text-muted">Everything is mastered.</li>
-                  )}
-                </ol>
-              </div>
+              {SHOW_NEXT_EASIEST && (
+                <div className="mt-4 rounded-lg border border-bg-raised bg-bg-surface p-4">
+                  <h2 className="font-display text-sm tracking-wide text-accent">
+                    Next easiest targets
+                  </h2>
+                  <ol className="mt-2 list-decimal pl-5 text-sm">
+                    {summary.easiest.map((e) => (
+                      <li
+                        key={e.uniqueName}
+                        className="py-0.5"
+                        data-testid={`easiest-${e.uniqueName}`}
+                      >
+                        <span className="text-primary">{e.name}</span>
+                        <span className="text-muted">
+                          {e.parts.length > 0 && ` · ${missingParts(e).length} parts missing`}
+                          {priceLabel(e.buildPrice)}
+                        </span>
+                      </li>
+                    ))}
+                    {summary.easiest.length === 0 && (
+                      <li className="text-muted">Everything is mastered.</li>
+                    )}
+                  </ol>
+                </div>
+              )}
             </>
           )}
 

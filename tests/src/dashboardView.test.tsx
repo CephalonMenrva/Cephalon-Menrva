@@ -10,7 +10,7 @@ afterEach(cleanup);
 describe("Dashboard (M4.5)", () => {
   beforeEach(() => installBridge(ENTRIES));
 
-  it("headline, category bars, easiest list and pinned list", async () => {
+  it("headline, category bars and pinned list (easiest list hidden)", async () => {
     render(<DashboardView />);
     expect((await screen.findByTestId("dashboard-percent")).textContent).toBe("20%");
     expect(screen.getByTestId("dashboard-bar-fill").style.width).toBe("20%");
@@ -22,8 +22,9 @@ describe("Dashboard (M4.5)", () => {
     expect(screen.getByTestId("dashboard-counts").textContent).toContain("of 5");
     expect(screen.getByTestId("category-warframe").textContent).toContain("33.3%");
     expect(screen.getByTestId("category-primary").textContent).toContain("0/2");
-    expect(screen.getByTestId("easiest-/wf/ashprime").textContent).toContain("2 parts missing");
-    expect(screen.getByTestId("easiest-/wf/ashprime").textContent).toContain("25,000");
+    // "Next easiest targets" is hidden until the side-tab feature lands
+    // (featuresToAdd.md) — the old dashboard list must not render.
+    expect(screen.queryByTestId("easiest-/wf/ashprime")).toBeNull();
     expect(screen.getByTestId("pinned-/wf/ashprime").textContent).toContain("Ash Prime");
   });
 
@@ -98,7 +99,10 @@ describe("Dashboard (M4.5)", () => {
     expect(screen.getByTestId("dashboard-empty")).toBeTruthy();
   });
 
-  it("everything mastered -> empty easiest list note", async () => {
+  // The "Everything is mastered." note lives inside the hidden easiest
+  // list, so a fully-mastered account simply sees no section (the list is
+  // hidden pending the side-tab TODO).
+  it("everything mastered -> no easiest section (hidden)", async () => {
     const mastered = ENTRIES.map((e) => ({
       ...e,
       stage: "mastered" as const,
@@ -107,7 +111,8 @@ describe("Dashboard (M4.5)", () => {
     }));
     installBridge(mastered);
     render(<DashboardView />);
-    expect(await screen.findByText("Everything is mastered.")).toBeTruthy();
+    await screen.findByTestId("dashboard-percent");
+    expect(screen.queryByText("Everything is mastered.")).toBeNull();
     expect(screen.getByText(/Nothing pinned/)).toBeTruthy();
   });
 

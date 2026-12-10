@@ -13,8 +13,8 @@ In the app:
 - Completion checklist: every craftable item (761 of them) moves through
   `Missing → Parts → Unmastered → Mastered` — level 30 counts as mastered.
   Prime and Dex variants are their own rows.
-- Dashboard: headline percentage, per-category progress, prime rollup,
-  "Next easiest targets" and your pinned items.
+- Dashboard: headline percentage, per-category progress, prime rollup and
+  your pinned items.
 - Farm locations: open any item and every missing part gets a "Where to
   farm" list ranked from bundled drop data — relic, rotation and drop chance
   included.

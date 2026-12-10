@@ -71,6 +71,11 @@ This project follows [Semantic Versioning](https://semver.org/).
   opens the About dialog (version, WFHelper attribution, Digital Extremes
   disclaimer, expandable MIT + SIL OFL font texts) — Settings is about
   settings again.
+- **"Next easiest targets" hidden from the Dashboard**: the ranked list is
+  tucked away ahead of the first public build while it gets reworked into a
+  dedicated side tab (with a grid of the next 5 targets on the dashboard) —
+  see the feature TODO. The section stays in the code behind a flag
+  (`SHOW_NEXT_EASIEST` in `DashboardView`), so it returns with that feature.
 
 ### Fixed
 
