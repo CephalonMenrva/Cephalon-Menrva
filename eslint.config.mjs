@@ -20,6 +20,15 @@ export default tseslint.config(
     },
   },
   {
+    // Docs site (GitHub Pages): browser globals for the vanilla JS.
+    files: ["docs/assets/js/**/*.js"],
+    languageOptions: {
+      globals: {
+        document: "readonly",
+      },
+    },
+  },
+  {
     rules: {
       "@typescript-eslint/no-unused-vars": [
         "error",
