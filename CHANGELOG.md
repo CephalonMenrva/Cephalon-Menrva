@@ -7,6 +7,14 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **First-run welcome popup**: a fresh install now opens with a single gate
+  asking the two things it cannot decide for itself — memory-scan consent (the
+  DE ToS note, **Allow memory scan** / **Not now**) and the color-blind ring
+  palette (**Enable** / **Keep standard**), with the current values
+  pre-selected. **Get started** saves both picks in one write; skipping (the
+  button, the backdrop or Escape) just records the popup as seen. A new
+  `welcomeAsked` setting keeps it from ever interrupting again — both choices
+  stay changeable in Settings.
 - **Parts browser covers materials**: the Parts view now indexes every
   crafting ingredient from the recipe data alongside the blueprint parts —
   resources (Orokin Cell, Alloy Plate, …) and weapon part items ("Acceltra

@@ -47,6 +47,8 @@ export interface AppSettings {
   relicOverlay: boolean;
   /** M6.5d: first-run "download all icons?" prompt has been answered. */
   iconPrefetchAsked: boolean;
+  /** First-run welcome popup (scan consent + color-blind palette) answered. */
+  welcomeAsked: boolean;
   /** Colour-coded status rings on item cards (green/yellow/red by stage). */
   gridRings: boolean;
   /** Color-blind ring palette: blue replaces green, orange replaces red. */
@@ -58,6 +60,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   refreshMinutes: 10,
   relicOverlay: true,
   iconPrefetchAsked: false,
+  welcomeAsked: false,
   gridRings: true,
   colorBlindRings: false,
 };

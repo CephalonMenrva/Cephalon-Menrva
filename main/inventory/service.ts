@@ -129,6 +129,10 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
             typeof merged.iconPrefetchAsked === "boolean"
               ? merged.iconPrefetchAsked
               : DEFAULT_SETTINGS.iconPrefetchAsked,
+          welcomeAsked:
+            typeof merged.welcomeAsked === "boolean"
+              ? merged.welcomeAsked
+              : DEFAULT_SETTINGS.welcomeAsked,
           gridRings:
             typeof merged.gridRings === "boolean" ? merged.gridRings : DEFAULT_SETTINGS.gridRings,
           colorBlindRings:
@@ -366,6 +370,8 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
         typeof patch.iconPrefetchAsked === "boolean"
           ? patch.iconPrefetchAsked
           : settings.iconPrefetchAsked,
+      welcomeAsked:
+        typeof patch.welcomeAsked === "boolean" ? patch.welcomeAsked : settings.welcomeAsked,
       gridRings: typeof patch.gridRings === "boolean" ? patch.gridRings : settings.gridRings,
       colorBlindRings:
         typeof patch.colorBlindRings === "boolean"

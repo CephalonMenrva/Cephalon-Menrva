@@ -2,7 +2,14 @@
 // pre-seeded inventory snapshot, and renders the real completion checklist.
 
 import { _electron as electron, expect, test } from "@playwright/test";
-import { appendFileSync, cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  cpSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import electronPath from "electron";
@@ -15,6 +22,8 @@ test("boot -> seeded inventory -> dashboard, warframes, settings", async () => {
     path.join(ROOT, "tests", "fixtures", "inventory", "snapshot-sample.json"),
     path.join(userData, "inventory.json"),
   );
+  // First-run welcome gate answered: the popup would otherwise cover the app.
+  writeFileSync(path.join(userData, "settings.json"), JSON.stringify({ welcomeAsked: true }));
 
   const app = await electron.launch({
     cwd: ROOT,
@@ -259,6 +268,8 @@ test("boot -> seeded inventory -> dashboard, warframes, settings", async () => {
 test("fresh session (no inventory) -> pinned card shows on the dashboard", async () => {
   const userData = mkdtempSync(path.join(os.tmpdir(), "wfc-e2e-noinv-"));
   // Deliberately no inventory.json: the app boots in the empty state.
+  // First-run welcome gate answered (see the seeded-inventory test).
+  writeFileSync(path.join(userData, "settings.json"), JSON.stringify({ welcomeAsked: true }));
   const app = await electron.launch({
     cwd: ROOT,
     executablePath: electronPath,
@@ -310,10 +321,11 @@ test("relic picker overlay opens/closes from EE.log lines (M6.3)", async () => {
     path.join(ROOT, "tests", "fixtures", "inventory", "snapshot-sample.json"),
     path.join(userData, "inventory.json"),
   );
-  // consent pre-granted so the EE.log watcher arms; auto-refresh off.
+  // consent pre-granted so the EE.log watcher arms; auto-refresh off;
+  // welcome gate answered so the popup does not cover the app.
   writeFileSync(
     path.join(userData, "settings.json"),
-    JSON.stringify({ scanConsent: true, refreshMinutes: "off", relicOverlay: true }),
+    JSON.stringify({ scanConsent: true, refreshMinutes: "off", relicOverlay: true, welcomeAsked: true }),
   );
   const eeLog = path.join(userData, "EE.log");
   writeFileSync(eeLog, "Sys [Info]: boot (before watcher start)\n");
@@ -358,6 +370,46 @@ test("relic picker overlay opens/closes from EE.log lines (M6.3)", async () => {
         { timeout: 15_000 },
       )
       .toBe(true);
+  } finally {
+    await app.close();
+    rmSync(userData, { recursive: true, force: true });
+  }
+  expect(pageErrors).toEqual([]);
+});
+
+// First-run gate (post-v0.4.0 polish): a completely fresh profile opens with
+// the welcome popup (scan consent + color-blind palette); the answers persist
+// to settings.json and the gate never shows again.
+test("first run: welcome gate asks consent + color-blind and persists the answers", async () => {
+  const userData = mkdtempSync(path.join(os.tmpdir(), "wfc-e2e-welcome-"));
+  const app = await electron.launch({
+    cwd: ROOT,
+    executablePath: electronPath,
+    args: [".", `--user-data-dir=${userData}`],
+    env: { ...process.env, WFC_ICON_BASE: "http://127.0.0.1:9/" },
+  });
+  const pageErrors: string[] = [];
+  try {
+    const page = await app.firstWindow();
+    page.on("pageerror", (e) => pageErrors.push(e.message));
+
+    // No settings.json -> the gate covers the app before anything else.
+    await expect(page.getByTestId("welcome-dialog")).toBeVisible();
+    await page.getByTestId("welcome-scan-allow").click();
+    await page.getByTestId("welcome-colorblind-on").click();
+    await page.getByTestId("welcome-done").click();
+    // The gate closes once setSettings (and its disk write) resolves.
+    await expect(page.getByTestId("welcome-dialog")).toHaveCount(0);
+
+    // Both picks + welcomeAsked landed in the stored settings.
+    const stored = JSON.parse(readFileSync(path.join(userData, "settings.json"), "utf8")) as {
+      welcomeAsked?: boolean;
+      scanConsent?: boolean;
+      colorBlindRings?: boolean;
+    };
+    expect(stored.welcomeAsked).toBe(true);
+    expect(stored.scanConsent).toBe(true);
+    expect(stored.colorBlindRings).toBe(true);
   } finally {
     await app.close();
     rmSync(userData, { recursive: true, force: true });

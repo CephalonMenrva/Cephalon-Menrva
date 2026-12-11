@@ -28,6 +28,7 @@ function installApi() {
     refreshMinutes: 10,
     relicOverlay: true,
     iconPrefetchAsked: false,
+    welcomeAsked: false,
     gridRings: true,
     colorBlindRings: false,
   };
