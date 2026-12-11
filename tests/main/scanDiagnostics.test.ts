@@ -1,3 +1,5 @@
+// TEMP-DEV-ONLY: remove with main/scan/diagnostics.ts once sync works again.
+//
 // Triage-pass tests (2026-12-11 auth-string breakage): the whole point of
 // main/scan/diagnostics.ts is that the next "no auth string found" lands in
 // main.log with enough (masked) structure to fix the profile. These tests

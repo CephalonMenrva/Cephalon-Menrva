@@ -366,6 +366,7 @@ describe("inventory refresh via memory scan (M3.3)", () => {
   // 2026-12-11: the auth string moved in memory after a game update. The
   // failure now carries a triage report (probe hits + masked context) into
   // the log, so the profile can be fixed from main.log alone.
+  // TEMP-DEV-ONLY: remove with the diagnostics module once sync works.
   it("scan failure logs a masked diagnostics report before erroring", async () => {
     logs.length = 0;
     const backend = {

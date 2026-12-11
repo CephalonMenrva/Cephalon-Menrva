@@ -289,11 +289,12 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
         logInfo("inventory", "scanning game memory for the auth string");
         authz = pickAuthz(backend.regions(proc.pid), profile);
         if (authz === null) {
-          // Triage pass before giving up (2026-12-11: a game update moved the
+          // TEMP-DEV-ONLY triage pass (2026-12-11: a game update moved the
           // auth string out of the profile's layout). One extra walk reports
           // WHAT the memory still holds — probe hits, extractability, masked
           // context — so main.log alone says how to fix the profile. Purely
           // best-effort: a diagnostics failure must never mask the real one.
+          // Remove this block with main/scan/diagnostics.ts once sync works.
           try {
             logInfo(
               "inventory",

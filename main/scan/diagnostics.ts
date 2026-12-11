@@ -1,3 +1,7 @@
+// TEMP-DEV-ONLY: remove this module once sync works again after the
+// 2026-12-11 auth-string breakage. The permanent fix belongs in the
+// hot-fix scan profile (resources/scan-profiles.json), not in app code.
+//
 // Scan-failure triage (2026-12-11): when the authz scan comes up empty the
 // game update almost certainly changed the memory layout, and guessing costs
 // release cycles. This pass re-walks the regions once and reports WHAT is
