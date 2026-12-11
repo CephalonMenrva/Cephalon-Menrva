@@ -56,10 +56,11 @@ describe("maskContext", () => {
     expect(ctx).not.toContain(NONCE);
   });
 
-  it("decodes a UTF-16LE window before masking", () => {
+  it("decodes a UTF-16LE window before masking when asked for utf16 mode", () => {
     const wide = Buffer.from(`?accountId=${ACCOUNT}&nonce=${NONCE}`, "utf16le");
-    const ctx = maskContext(wide, 0);
+    const ctx = maskContext(wide, 0, "utf16");
     expect(ctx).toContain(MASKED_ACCOUNT);
+    expect(ctx).toContain(MASKED_NONCE);
     expect(ctx).not.toContain(ACCOUNT);
     expect(ctx).not.toContain(NONCE);
   });
@@ -78,8 +79,7 @@ describe("diagnoseScan", () => {
     expect(r.bytes).toBe(0);
     expect(r.extractable).toBe(0);
     expect(r.distinct).toBe(0);
-    expect(r.context).toBeNull();
-    expect(r.contextProbe).toBeNull();
+    expect(r.probes.every((p) => p.context === null)).toBe(true);
     expect(Object.values(countsByProbe(r)).every((c) => c === 0)).toBe(true);
   });
 
@@ -91,12 +91,17 @@ describe("diagnoseScan", () => {
     expect(r.distinct).toBe(1); // same account+nonce in both regions
     const counts = countsByProbe(r);
     expect(counts[PATTERN_NAME]).toBe(2);
+    expect(counts[`ci accountId":"`]).toBe(0); // not a JSON-style layout
+    expect(counts["accountId="]).toBe(2); // the bare key is a substring of "?accountId="
     expect(counts["ci accountId"]).toBe(2); // the strict hit is also a ci hit
     expect(counts["ascii nonce="]).toBe(2);
     expect(counts["utf16 accountId"]).toBe(0);
     expect(counts["utf16 nonce="]).toBe(0);
-    expect(r.contextProbe).toBe(PATTERN_NAME);
-    expect(r.context).toContain(MASKED_ACCOUNT);
+    // every probe that hit carries its own masked context window
+    const pat = r.probes.find((x) => x.name === PATTERN_NAME)!;
+    expect(pat.context).toContain(MASKED_ACCOUNT);
+    const ci = r.probes.find((x) => x.name === "ci accountId")!;
+    expect(ci.variants).toEqual([{ variant: "accountId", count: 2 }]);
   });
 
   it("flags a case-changed layout: ci probe sees it, extractor cannot use it", () => {
@@ -109,9 +114,39 @@ describe("diagnoseScan", () => {
     expect(r.distinct).toBe(0);
     const counts = countsByProbe(r);
     expect(counts[PATTERN_NAME]).toBe(0);
+    expect(counts["accountId="]).toBe(0); // the exact-case bare key misses too
     expect(counts["ci accountId"]).toBe(1);
-    expect(r.contextProbe).toBe("ci accountId");
-    expect(r.context).toContain(MASKED_ACCOUNT); // still diagnosable
+    const ci = r.probes.find((x) => x.name === "ci accountId")!;
+    expect(ci.variants).toEqual([{ variant: "AccountID", count: 1 }]); // casing disambiguated
+    expect(ci.context).toContain(MASKED_ACCOUNT); // still diagnosable
+  });
+
+  it("spots a JSON-serialized layout via the quoted-key probe", () => {
+    // Another conceivable post-update shape: the authz embedded in a JSON blob.
+    const region = Buffer.from(`{"accountId":"${ACCOUNT}","nonce":${NONCE}}`, "latin1");
+    const r = diagnoseScan([region], BUILTIN_PROFILE);
+    expect(r.extractable).toBe(0);
+    const counts = countsByProbe(r);
+    expect(counts[PATTERN_NAME]).toBe(0);
+    expect(counts[`ci accountId":"`]).toBe(1);
+    expect(counts["accountId="]).toBe(0);
+    const p = r.probes.find((x) => x.name === `ci accountId":"`);
+    expect(p?.variants).toEqual([{ variant: `accountId":"`, count: 1 }]);
+    expect(p?.context).toContain(MASKED_ACCOUNT);
+  });
+
+  it("histograms the case variants a loose probe saw", () => {
+    // The 2026-12-11 log had 88 ci hits and no way to tell which casing —
+    // masking erases case, so the probe records it before masking.
+    const region = Buffer.from("accountId and AccountId and ACCOUNTID", "latin1");
+    const r = diagnoseScan([region], BUILTIN_PROFILE);
+    const ci = r.probes.find((x) => x.name === "ci accountId")!;
+    expect(ci.count).toBe(3);
+    expect(ci.variants).toEqual([
+      { variant: "accountId", count: 1 },
+      { variant: "AccountId", count: 1 },
+      { variant: "ACCOUNTID", count: 1 },
+    ]);
   });
 
   it("finds a UTF-16LE stored authz via the wide probes only", () => {
@@ -124,6 +159,9 @@ describe("diagnoseScan", () => {
     expect(counts["utf16 accountId"]).toBe(1);
     expect(counts["ascii nonce="]).toBe(0);
     expect(counts["utf16 nonce="]).toBe(1);
+    // the wide probe's context is decoded before masking, not byte-wise
+    const wp = r.probes.find((x) => x.name === "utf16 accountId")!;
+    expect(wp.context).toContain(MASKED_ACCOUNT);
   });
 
   it("explains a dedup failure: candidates present but none repeats", () => {
@@ -155,7 +193,8 @@ describe("formatDiagnostics", () => {
     expect(text).toContain(`ci accountId ×1`);
     expect(text).toContain("extractable ×1");
     expect(text).toContain("distinct candidates ×1");
-    expect(text).toContain("\ncontext around first");
+    expect(text).toContain(`\ncontext[${PATTERN_NAME}]:`);
+    expect(text).toContain(MASKED_ACCOUNT); // the context rides along in the log
   });
 
   it("omits the context line when nothing hit", () => {

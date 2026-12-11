@@ -381,7 +381,8 @@ describe("inventory refresh via memory scan (M3.3)", () => {
     expect(r).toMatchObject({ kind: "error", message: "no auth string found in game memory" });
     const diag = logs.find((l) => l.message.startsWith("scan diagnostics:"));
     expect(diag).toBeDefined();
-    expect(diag!.message).toContain("ci accountId ×1");
+    expect(diag!.message).toContain("ci accountId ×1 [AccountID ×1]"); // casing disambiguated
+    expect(diag!.message).toContain("\ncontext[ci accountId]:"); // per-probe masked context
     expect(diag!.message).toContain("extractable ×0");
     // masked: the raw account/nonce never reach the log
     expect(diag!.message).not.toContain("a".repeat(24));
