@@ -17,6 +17,15 @@ export interface FetchResponseLike {
 export type FetchLike = (url: string) => Promise<FetchResponseLike>;
 
 /**
+ * Log-safe summary of an authz string: the account id only, never the nonce
+ * (the nonce is session-auth material and must not reach the log file).
+ */
+export function describeAuthz(authz: string): string {
+  const m = /accountId=([^&\s]*)/.exec(authz);
+  return m?.[1] ?? "unknown";
+}
+
+/**
  * GET inventory.php with the authz query string, trying each host in order.
  * authz must already start with "?" (the scan layer builds it that way).
  */

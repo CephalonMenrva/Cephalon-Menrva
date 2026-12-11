@@ -250,6 +250,16 @@ export default function SettingsView(): React.ReactElement {
           Warframe process. “Clear cache” deletes the stored snapshot so you can start from a blank
           slate (settings and consent are kept).
         </p>
+        <button
+          type="button"
+          data-testid="inventory-show-log"
+          disabled={!window.api}
+          onClick={() => void window.api?.showLog()}
+          title="Reveal the log file in your file manager — attach it to bug reports"
+          className="mt-2 text-xs text-muted underline decoration-dotted hover:text-primary disabled:opacity-50"
+        >
+          Show troubleshooting log
+        </button>
         {exportResult && (
           <p className="mt-2 text-xs text-muted" data-testid="export-result">
             {exportResultLine(exportResult)}
@@ -492,6 +502,8 @@ function inventoryStatusLine(inv: InventoryStatus | undefined): string {
   if (!inv || inv.kind === "none") return "No inventory loaded.";
   if (inv.kind === "canceled") return "Import canceled.";
   if (inv.kind === "needs-consent") return "Memory scan needs your consent first (see below).";
+  if (inv.kind === "game-closed")
+    return "Warframe isn't running — start the game and press Refresh now, or import a snapshot file below.";
   if (inv.kind === "error") return `Last update failed: ${inv.message}`;
   return `${inv.items} items, updated ${new Date(inv.at).toLocaleString()}`;
 }

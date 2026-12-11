@@ -64,4 +64,13 @@ describe("StatusBar", () => {
       "inventory: scan consent required",
     );
   });
+
+  // 2026-12-10: a closed game must never read as breakage — the bar says
+  // "Warframe not running" instead of the generic "import failed".
+  it("shows the game-closed status distinctly from an import failure", () => {
+    render(<StatusBar bridge="ok" inventory={{ kind: "game-closed" }} />);
+    expect(screen.getByTestId("status-inventory").textContent).toBe(
+      "inventory: Warframe not running",
+    );
+  });
 });

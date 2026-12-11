@@ -67,8 +67,22 @@ This project follows [Semantic Versioning](https://semver.org/).
   with `have/needed` counts from your inventory — green when stocked, amber
   when short. Mastered rows hide the foundry list like the farm sections.
 
+- **Troubleshooting log**: every inventory-sync step (refresh trigger, game
+  process found/missing, memory-scan stage, fetch, parse, save) now appends a
+  timestamped line to `<userData>\logs\main.log` — packaged builds have no
+  console, so failures left no trace at all before. The log rotates once at
+  512 KB, never blocks the app on disk errors, and the auth nonce is never
+  written (account id only). Settings → Inventory grows a **Show
+  troubleshooting log** link that reveals the file for bug reports.
+
 ### Changed
 
+- **The status bar tells "game closed" apart from breakage**: a refresh that
+  cannot find the Warframe process now reports a benign *Warframe not running*
+  instead of the generic *import failed* — the game simply isn't open (the
+  normal state when gaming and other heavy apps don't mix), the stored
+  snapshot stays valid and nothing is broken. Settings spells out the next
+  step ("start the game and press Refresh now, or import a snapshot").
 - **Update feed now points at the real repo**: the GitHub `publish` config
   moves from the old placeholder repo names to `darkwisperer/Cephalon-Menrva`
   (the rebranded project name under the actual GitHub account), so releases

@@ -10,6 +10,7 @@ import { registerRelicIpc } from "./relics/service";
 import { makeOverlayWindow, registerOverlay } from "./overlay/service";
 import { registerIconScheme, registerIconService } from "./icons/service";
 import { registerUpdateIpc } from "./update/service";
+import { getLogPath, initMainLog, logInfo } from "./log";
 import { IPC } from "../shared/ipcChannels";
 
 const DEV_SERVER_URL = process.env.VITE_DEV_SERVER_URL;
@@ -120,9 +121,20 @@ function registerIpcHandlers(): void {
     if (/^https?:\/\//.test(url)) return shell.openExternal(url);
     return Promise.reject(new Error("only http(s) URLs may be opened"));
   });
+  // Troubleshooting: reveal the log file so users can attach it to bug
+  // reports without hunting through %APPDATA% (Settings -> Inventory card).
+  ipcMain.handle(IPC.LOG_SHOW, async () => {
+    const file = getLogPath();
+    if (file === "") return; // logger never initialized: nothing to reveal
+    await shell.showItemInFolder(file);
+  });
 }
 
 app.whenReady().then(async () => {
+  // First thing after ready: the log file exists from boot on, so "show log"
+  // always has something to reveal and startup itself is traceable.
+  initMainLog(app.getPath("userData"));
+  logInfo("app", `Cephalon Menrva v${app.getVersion()} started (${process.platform})`);
   registerIpcHandlers();
   const data = registerDataService();
   registerIconService(data); // protocol.handle + IPC (scheme registered above)

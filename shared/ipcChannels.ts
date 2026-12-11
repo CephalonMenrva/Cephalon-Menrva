@@ -9,6 +9,8 @@ export const IPC = {
   WINDOW_MAXIMIZE: "window:maximize",
   WINDOW_CLOSE: "window:close",
   OPEN_EXTERNAL: "app:open-external",
+  /** Reveal <userData>/logs/main.log in the file manager (troubleshooting). */
+  LOG_SHOW: "app:show-log",
 
   // Inventory (implemented in M3)
   INVENTORY_GET: "inventory:get",

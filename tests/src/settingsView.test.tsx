@@ -60,6 +60,9 @@ function installApi() {
       return settings;
     },
     refreshInventory: async () => refreshQueue.shift() ?? { kind: "none" },
+    showLog: async () => {
+      calls.push("show-log");
+    },
     onInventoryStatus: () => () => {},
     prefetchIcons: async () => {
       calls.push("icons-prefetch");
@@ -117,14 +120,32 @@ describe("SettingsView inventory controls (M3.3)", () => {
   });
 
   it("refresh result (error) is shown in the status line", async () => {
-    refreshQueue.push({ kind: "error", message: "Warframe is not running" });
+    refreshQueue.push({ kind: "error", message: "no auth string found in game memory" });
     render(<SettingsView />);
     fireEvent.click(screen.getByTestId("inventory-refresh"));
     await waitFor(() =>
       expect(screen.getByTestId("inventory-status").textContent).toContain(
-        "Warframe is not running",
+        "Last update failed: no auth string found in game memory",
       ),
     );
+  });
+
+  it("game-closed renders the benign copy, not a failure", async () => {
+    refreshQueue.push({ kind: "game-closed" });
+    render(<SettingsView />);
+    fireEvent.click(screen.getByTestId("inventory-refresh"));
+    await waitFor(() =>
+      expect(screen.getByTestId("inventory-status").textContent).toContain(
+        "Warframe isn't running",
+      ),
+    );
+    expect(screen.getByTestId("inventory-status").textContent).not.toContain("failed");
+  });
+
+  it("the troubleshooting-log link asks the main process to reveal the file", async () => {
+    render(<SettingsView />);
+    fireEvent.click(screen.getByTestId("inventory-show-log"));
+    await waitFor(() => expect(calls).toContain("show-log"));
   });
 
   it("clear cache wipes the snapshot; the status line follows", async () => {

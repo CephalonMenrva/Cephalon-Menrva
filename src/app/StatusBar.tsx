@@ -13,6 +13,9 @@ interface Props {
 function inventoryLabel(inv: InventoryStatus | undefined): string {
   if (!inv || inv.kind === "none" || inv.kind === "canceled") return "not connected";
   if (inv.kind === "needs-consent") return "scan consent required";
+  // Benign state, deliberately distinct from "import failed" (2026-12-10):
+  // the game just is not running — sync cannot reach it, nothing is broken.
+  if (inv.kind === "game-closed") return "Warframe not running";
   if (inv.kind === "error") return "import failed";
   return `${inv.items} items`;
 }

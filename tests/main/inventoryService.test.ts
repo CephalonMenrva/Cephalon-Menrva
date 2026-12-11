@@ -305,7 +305,7 @@ describe("inventory refresh via memory scan (M3.3)", () => {
     expect(await call(IPC.INVENTORY_REFRESH)).toEqual({ kind: "needs-consent" });
   });
 
-  it("errors when the game is not running", async () => {
+  it("game closed is a benign status, not an error (2026-12-10)", async () => {
     register(
       makeScanDeps({
         backend: { findProcess: () => null, regions: function* () {} },
@@ -313,7 +313,9 @@ describe("inventory refresh via memory scan (M3.3)", () => {
     );
     await call(IPC.SETTINGS_SET, { scanConsent: true });
     const r = await call(IPC.INVENTORY_REFRESH);
-    expect(r).toMatchObject({ kind: "error", message: "Warframe is not running" });
+    expect(r).toEqual({ kind: "game-closed" });
+    // it still broadcasts, so the status bar can say "Warframe not running"
+    expect(sends.at(-1)?.payload).toEqual({ kind: "game-closed" });
   });
 
   it("scans, fetches with the deduped authz and stores the snapshot", async () => {

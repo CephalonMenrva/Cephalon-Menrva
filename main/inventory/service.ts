@@ -11,7 +11,7 @@ import { DEFAULT_SETTINGS, type ExportResult } from "../../shared/api";
 import { IPC } from "../../shared/ipcChannels";
 import { importInventoryFile } from "./importService";
 import { normalizeInventory, parseInventoryJson } from "./normalize";
-import { AuthzCache, fetchInventoryJson, type FetchLike } from "./fetchService";
+import { AuthzCache, describeAuthz, fetchInventoryJson, type FetchLike } from "./fetchService";
 import {
   BUILTIN_PROFILE,
   parseScanProfile,
@@ -21,6 +21,7 @@ import {
 import { pickAuthz } from "../scan/extract";
 import type { ScanBackend } from "../scan/platform/types";
 import { loadJson, saveJsonAtomic, type PersistenceFs } from "../persistence";
+import { logError, logInfo } from "../log";
 import { refreshIntervalMs, sanitizeRefreshMinutes } from "../util/refreshPolicy";
 import { startEeLogWatcher, type EeFs } from "./eeLog";
 import { resolveEeLogPath } from "./eeLogPath";
@@ -164,9 +165,13 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
     const text = await deps.readProfile();
     if (text === null) return BUILTIN_PROFILE;
     try {
+      logInfo("inventory", "scan profile: hot-fix file (resources/scan-profiles.json)");
       return parseScanProfile(text);
-    } catch {
-      return BUILTIN_PROFILE; // broken hot-fix file: never brick the scan
+    } catch (err) {
+      // Broken hot-fix file: never brick the scan, but leave a trace — a
+      // game update changing the auth layout is exactly when this matters.
+      logError("inventory", "scan-profiles.json invalid — using the builtin profile", err);
+      return BUILTIN_PROFILE;
     }
   };
 
@@ -183,6 +188,7 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
     });
     if (canceled || filePaths.length === 0) return { kind: "canceled" } satisfies InventoryStatus;
 
+    logInfo("inventory", `import requested: ${filePaths[0]}`);
     try {
       const inv: NormalizedInventory = await importInventoryFile(filePaths[0], {
         fetchedAt: new Date().toISOString(),
@@ -198,8 +204,10 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
         at: inv.fetchedAt,
       };
       setStatus(next);
+      logInfo("inventory", `imported ${inv.entries.size} entries from ${filePaths[0]}`);
       return next;
     } catch (err) {
+      logError("inventory", `import failed (${filePaths[0]})`, err);
       const failed: InventoryStatus = {
         kind: "error",
         message: err instanceof Error ? err.message : String(err),
@@ -250,8 +258,12 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
     return next;
   });
 
-  const runRefresh = async (): Promise<InventoryStatus> => {
-    if (!settings.scanConsent) return { kind: "needs-consent" } satisfies InventoryStatus;
+  const runRefresh = async (trigger: string): Promise<InventoryStatus> => {
+    logInfo("inventory", `refresh started (trigger: ${trigger})`);
+    if (!settings.scanConsent) {
+      logInfo("inventory", "refresh refused: memory-scan consent not granted");
+      return { kind: "needs-consent" } satisfies InventoryStatus;
+    }
 
     try {
       const backend = deps.loadBackend();
@@ -259,16 +271,32 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
       const profile = await profileFor();
       const names = processNamesFor(process.platform, profile);
       const proc = backend.findProcess(names);
-      if (!proc) throw new Error("Warframe is not running");
+      if (!proc) {
+        // Benign, not an error: the game simply is not running (auto-refresh
+        // ticks land here constantly on machines that game separately). The
+        // status bar says "Warframe not running"; a stored snapshot stays
+        // valid and the dashboard keeps working.
+        logInfo("inventory", `game process not found (looked for: ${names.join(", ")})`);
+        const closed: InventoryStatus = { kind: "game-closed" };
+        setStatus(closed);
+        return closed;
+      }
+      logInfo("inventory", `game process found: ${proc.name} (pid ${proc.pid})`);
 
       let authz = authzCache.get(proc.pid);
       if (authz === null) {
+        logInfo("inventory", "scanning game memory for the auth string");
         authz = pickAuthz(backend.regions(proc.pid), profile);
         if (authz === null) throw new Error("no auth string found in game memory");
         authzCache.set(proc.pid, authz); // valid for this game process (senpai README)
+        logInfo("inventory", `auth string found (account ${describeAuthz(authz)})`);
+      } else {
+        logInfo("inventory", `auth string cache hit (pid ${proc.pid})`);
       }
 
+      logInfo("inventory", "fetching inventory.php");
       const text = await fetchInventoryJson(authz, deps.fetchImpl);
+      logInfo("inventory", `inventory.php responded (${text.length} chars)`);
       const raw = parseInventoryJson(text);
       // safe: authz was validated to start with "?accountId="
       const accountId = new URLSearchParams(authz.slice(1)).get("accountId")!;
@@ -277,7 +305,9 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
         accountId,
         rawPath: "memory-scan",
       });
+      logInfo("inventory", `normalized ${inv.entries.size} entries (account ${accountId})`);
       await saveJsonAtomic(pdeps, dataPath(), serializeInventory(inv));
+      logInfo("inventory", `snapshot saved (${dataPath()})`);
       loaded = true;
       current = inv;
       const next: InventoryStatus = {
@@ -290,6 +320,7 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
       return next;
     } catch (err) {
       authzCache.clear(); // a stale/revoked authz should never be retried blindly
+      logError("inventory", `refresh failed (trigger: ${trigger})`, err);
       const failed: InventoryStatus = {
         kind: "error",
         message: err instanceof Error ? err.message : String(err),
@@ -301,16 +332,16 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
 
   ipcMain.handle(IPC.INVENTORY_REFRESH, async () => {
     await loadSettings();
-    return startRefresh();
+    return startRefresh("manual");
   });
 
   // One refresh at a time: button, timer and the EE.log login trigger may
   // overlap; concurrent callers share the in-flight run instead of racing
   // two memory scans for one game process.
   let inflight: Promise<InventoryStatus> | null = null;
-  const startRefresh = (): Promise<InventoryStatus> => {
+  const startRefresh = (trigger: string): Promise<InventoryStatus> => {
     if (inflight === null) {
-      inflight = runRefresh().finally(() => {
+      inflight = runRefresh(trigger).finally(() => {
         inflight = null;
       });
     }
@@ -328,7 +359,7 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
     if (ms === null || !settings.scanConsent) return;
     timer = setTimeout(() => {
       timer = null;
-      void startRefresh().finally(armAutoRefresh);
+      void startRefresh("timer").finally(armAutoRefresh);
     }, ms);
     timer.unref(); // never hold the event loop open (tests, quit flow)
   };
@@ -346,7 +377,7 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
       eeLogPath: deps.eePath(),
       fs: deps.eeFs,
       intervalMs: deps.eeIntervalMs,
-      onLogin: () => void startRefresh(),
+      onLogin: () => void startRefresh("login"),
       onPickerOpen: deps.onPickerOpen,
       onPickerClose: deps.onPickerClose,
     });
@@ -402,7 +433,7 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
     } catch {
       return; // FFI unavailable on this platform: nothing to check, nothing to do
     }
-    void startRefresh();
+    void startRefresh("startup");
   };
 
   // Start the schedule + login watcher as soon as settings are known (startup).

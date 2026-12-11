@@ -28,6 +28,9 @@ export type InventoryStatus =
   | { kind: "none" }
   | { kind: "canceled" }
   | { kind: "needs-consent" }
+  /** A refresh ran but the game process was not there — benign, not an error
+   *  (2026-12-10: the status bar used to show the generic "import failed"). */
+  | { kind: "game-closed" }
   | { kind: "imported"; items: number; path: string; at: string }
   | { kind: "error"; message: string };
 
@@ -102,6 +105,8 @@ export interface WfcApi {
   windowClose(): void;
   /** Open an http(s) URL in the user's default browser (About links). */
   openExternal(url: string): Promise<void>;
+  /** Reveal the main-process log file in the file manager (troubleshooting). */
+  showLog(): Promise<void>;
   getInventoryStatus(): Promise<InventoryStatus>;
   importInventory(): Promise<InventoryStatus>;
   /** Save the current snapshot as JSON (re-importable). */
