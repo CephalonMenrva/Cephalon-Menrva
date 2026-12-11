@@ -63,6 +63,17 @@ describe("parsePattern / indexOfBytes", () => {
     expect(indexOfBytes(hay, Buffer.from("zzz", "latin1"))).toBe(-1);
     expect(indexOfBytes(new Uint8Array(0), patternBytes)).toBe(-1);
   });
+
+  it("handles the edges of the native first-byte search", () => {
+    const hay = Buffer.from("hello world", "latin1");
+    expect(indexOfBytes(hay, Buffer.from("", "latin1"))).toBe(0); // empty needle
+    expect(indexOfBytes(hay, Buffer.from("hello world!", "latin1"))).toBe(-1); // longer than hay
+    expect(indexOfBytes(hay, Buffer.from("world", "latin1"))).toBe(6); // match at the very end
+    // repeated first byte with a false start before the real match
+    expect(indexOfBytes(Buffer.from("aaab", "latin1"), Buffer.from("aab", "latin1"))).toBe(1);
+    // needle whose first byte never occurs again after a partial hit
+    expect(indexOfBytes(Buffer.from("abababc", "latin1"), Buffer.from("abc", "latin1"))).toBe(4);
+  });
 });
 
 describe("scanRegion", () => {
@@ -97,18 +108,33 @@ describe("pickAuthz — senpai dedup-at-3 heuristic", () => {
   const good = regionWith("a".repeat(24), "111");
   const stale = regionWith("b".repeat(24), "222");
 
-  it("accepts the first candidate seen acceptCount times", () => {
+  it("accepts the first candidate seen acceptCount times", async () => {
     const regions = [stale, good, stale, good, good];
-    expect(pickAuthz(regions, BUILTIN_PROFILE)).toBe(`?accountId=${"a".repeat(24)}&nonce=111`);
+    expect(await pickAuthz(regions, BUILTIN_PROFILE)).toBe(
+      `?accountId=${"a".repeat(24)}&nonce=111`,
+    );
   });
 
-  it("returns null when nothing repeats enough (garbage never wins)", () => {
+  it("returns null when nothing repeats enough (garbage never wins)", async () => {
     const regions = [stale, good, Buffer.from("junk", "latin1"), good];
-    expect(pickAuthz(regions, BUILTIN_PROFILE)).toBeNull();
+    expect(await pickAuthz(regions, BUILTIN_PROFILE)).toBeNull();
   });
 
-  it("honours an overridden acceptCount", () => {
+  it("honours an overridden acceptCount", async () => {
     const p = { ...BUILTIN_PROFILE, acceptCount: 2 };
-    expect(pickAuthz([stale, stale], p)).toBe(`?accountId=${"b".repeat(24)}&nonce=222`);
+    expect(await pickAuthz([stale, stale], p)).toBe(`?accountId=${"b".repeat(24)}&nonce=222`);
+  });
+
+  it("consumes an async region stream (the production backend shape)", async () => {
+    // The backends yield chunk by chunk and await the event loop in between;
+    // pickAuthz must drive that stream without ever blocking the caller.
+    async function* stream(): AsyncGenerator<Uint8Array> {
+      yield* [stale, good, stale, good, good];
+    }
+    expect(await pickAuthz(stream(), BUILTIN_PROFILE)).toBe(
+      `?accountId=${"a".repeat(24)}&nonce=111`,
+    );
+    async function* empty(): AsyncGenerator<Uint8Array> {}
+    expect(await pickAuthz(empty(), BUILTIN_PROFILE)).toBeNull();
   });
 });

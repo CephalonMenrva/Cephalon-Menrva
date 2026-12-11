@@ -13,11 +13,27 @@ export function parsePattern(hex: string): Uint8Array {
 
 /** Index of the first occurrence of `needle` in `haystack`, or -1. */
 export function indexOfBytes(haystack: Uint8Array, needle: Uint8Array): number {
-  outer: for (let i = 0; i + needle.length <= haystack.length; i++) {
-    for (let j = 0; j < needle.length; j++) {
-      if (haystack[i + j] !== needle[j]) continue outer;
+  if (needle.length === 0) return 0;
+  if (needle.length > haystack.length) return -1;
+  // Native first-byte scan (memchr speed) + byte-wise verification of the
+  // tail. The old all-JS nested loop compared every position of the walk;
+  // the pattern's first byte ("?" for "?accountId=") is rare in binary
+  // memory, so this turns the dominant cost of a multi-GiB pass into a
+  // handful of native scans (2026-12-10: minutes -> seconds).
+  const first = needle[0]!;
+  for (
+    let i = haystack.indexOf(first);
+    i >= 0 && i + needle.length <= haystack.length;
+    i = haystack.indexOf(first, i + 1)
+  ) {
+    let match = true;
+    for (let j = 1; j < needle.length; j++) {
+      if (haystack[i + j] !== needle[j]) {
+        match = false;
+        break;
+      }
     }
-    return i;
+    if (match) return i;
   }
   return -1;
 }
@@ -63,10 +79,17 @@ export function scanRegion(region: Uint8Array, profile: ScanProfile): string | n
  * Feed regions through scanRegion and apply senpai's dedup heuristic
  * (main.cpp lines 42-53): the first authz string seen `acceptCount` times
  * wins; it filters stale/garbage matches from a live process.
+ *
+ * Accepts sync arrays (tests) and async region streams (production: the
+ * backend yields chunk by chunk, awaiting the event loop in between, so the
+ * main process stays responsive during a multi-GiB walk — 2026-12-10).
  */
-export function pickAuthz(regions: Iterable<Uint8Array>, profile: ScanProfile): string | null {
+export async function pickAuthz(
+  regions: Iterable<Uint8Array> | AsyncIterable<Uint8Array>,
+  profile: ScanProfile,
+): Promise<string | null> {
   const seen = new Map<string, number>();
-  for (const region of regions) {
+  for await (const region of regions) {
     const candidate = scanRegion(region, profile);
     if (candidate === null) continue;
     const count = (seen.get(candidate) ?? 0) + 1;

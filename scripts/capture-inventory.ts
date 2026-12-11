@@ -37,7 +37,7 @@ async function waitForAuthz(
   for (;;) {
     const proc = backend.findProcess(names);
     if (proc !== null) {
-      const authz = pickAuthz(backend.regions(proc.pid), BUILTIN_PROFILE);
+      const authz = await pickAuthz(backend.regions(proc.pid), BUILTIN_PROFILE);
       if (authz !== null) return { pid: proc.pid, authz };
       if (!announced) {
         console.log(`game process found (pid ${proc.pid}) — no auth string yet (logged in yet?)`);

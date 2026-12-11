@@ -3,6 +3,23 @@
 All notable changes to Cephalon Menrva are documented here.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- **App "not responding" while syncing**: the memory scan ran as one giant
+  blocking walk on Electron's main thread — every Sync click froze the whole
+  window for minutes on a logged-in game, and a failed scan froze it for even
+  longer (the diagnostics triage pass does a second full walk). The region
+  stream is now async: the backends hand over committed-memory chunks one at a
+  time and let the event loop breathe between reads, so IPC, window messages
+  and rendering keep flowing for the whole walk. Pattern search also got
+  faster — a native first-byte scan (`?` is rare in binary memory) plus a
+  byte-wise tail check replaces the all-JS nested loop, turning the dominant
+  cost of a multi-GiB pass from minutes into seconds. And the status bar /
+  Settings now show **"scanning memory…"** before the walk starts, so a slow
+  scan looks like progress instead of a dead window.
+
 ## [0.4.0] - 2026-12-10
 
 ### Added

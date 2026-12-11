@@ -287,7 +287,11 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
       let authz = authzCache.get(proc.pid);
       if (authz === null) {
         logInfo("inventory", "scanning game memory for the auth string");
-        authz = pickAuthz(backend.regions(proc.pid), profile);
+        // Broadcast the transient state before the walk: the scan is async
+        // now (event loop keeps turning), but it still takes seconds on a
+        // loaded game and the bar should say so (2026-12-10 freeze report).
+        setStatus({ kind: "scanning" });
+        authz = await pickAuthz(backend.regions(proc.pid), profile);
         if (authz === null) {
           // TEMP-DEV-ONLY triage pass (2026-12-11: a game update moved the
           // auth string out of the profile's layout). One extra walk reports
@@ -298,7 +302,7 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
           try {
             logInfo(
               "inventory",
-              formatDiagnostics(diagnoseScan(backend.regions(proc.pid), profile)),
+              formatDiagnostics(await diagnoseScan(backend.regions(proc.pid), profile)),
             );
           } catch (diagErr) {
             logError("inventory", "scan diagnostics pass failed", diagErr);

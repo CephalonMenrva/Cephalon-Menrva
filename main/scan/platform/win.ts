@@ -4,7 +4,7 @@
 /* v8 ignore start */
 
 import koffi from "koffi";
-import type { ScanBackend } from "./types";
+import { yieldToEventLoop, type ScanBackend } from "./types";
 
 const PROCESS_QUERY_INFORMATION = 0x0400;
 const PROCESS_VM_READ = 0x0010;
@@ -93,7 +93,7 @@ export const winBackend: ScanBackend = {
     }
   },
 
-  *regions(pid) {
+  async *regions(pid) {
     const h = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, false, pid);
     if (h === null) return;
     try {
@@ -129,6 +129,9 @@ export const winBackend: ScanBackend = {
           const n = Number(koffi.decode(readPtr, "uintptr"));
           if (n > 0) yield buf.subarray(0, n);
           if (n < len) break;
+          // One event-loop turn between chunks: the walk is no longer one
+          // giant blocking block on the main thread (2026-12-10 freeze fix).
+          await yieldToEventLoop();
         }
       }
     } finally {

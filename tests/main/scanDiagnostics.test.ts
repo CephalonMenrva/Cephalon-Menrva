@@ -15,6 +15,7 @@ import {
   indexOfBytesCI,
   maskContext,
   maskWindow,
+  type ScanDiagnostics,
 } from "../../main/scan/diagnostics";
 
 // Run masking: the 24-char account is one all-hex run -> h×24, the 10-digit
@@ -34,7 +35,7 @@ function senpaiRegion(accountId = ACCOUNT, nonce = NONCE, pad = 32): Uint8Array 
 }
 
 /** Probe counts by name — the log line is what users read, keep it stable. */
-function countsByProbe(r: ReturnType<typeof diagnoseScan>): Record<string, number> {
+function countsByProbe(r: ScanDiagnostics): Record<string, number> {
   return Object.fromEntries(r.probes.map((p) => [p.name, p.count]));
 }
 
@@ -91,8 +92,8 @@ describe("maskContext", () => {
 });
 
 describe("diagnoseScan", () => {
-  it("reports zeros and no context for an empty walk", () => {
-    const r = diagnoseScan([], BUILTIN_PROFILE);
+  it("reports zeros and no context for an empty walk", async () => {
+    const r = await diagnoseScan([], BUILTIN_PROFILE);
     expect(r.regions).toBe(0);
     expect(r.bytes).toBe(0);
     expect(r.extractable).toBe(0);
@@ -101,8 +102,8 @@ describe("diagnoseScan", () => {
     expect(Object.values(countsByProbe(r)).every((c) => c === 0)).toBe(true);
   });
 
-  it("sees a senpai-style region as fully extractable", () => {
-    const r = diagnoseScan([senpaiRegion(), senpaiRegion()], BUILTIN_PROFILE);
+  it("sees a senpai-style region as fully extractable", async () => {
+    const r = await diagnoseScan([senpaiRegion(), senpaiRegion()], BUILTIN_PROFILE);
     expect(r.regions).toBe(2);
     expect(r.bytes).toBeGreaterThan(0);
     expect(r.extractable).toBe(2);
@@ -122,12 +123,12 @@ describe("diagnoseScan", () => {
     expect(ci.variants).toEqual([{ variant: "accountId", count: 2 }]);
   });
 
-  it("flags a case-changed layout: ci probe sees it, extractor cannot use it", () => {
+  it("flags a case-changed layout: ci probe sees it, extractor cannot use it", async () => {
     // The 2026-12-11 failure mode: the strict "?accountId=" pattern misses
     // "?AccountID=" — pickAuthz returns null while the string is still there.
     const region = Buffer.from(`?AccountID=${ACCOUNT}&nonce=${NONCE}`, "latin1");
-    const r = diagnoseScan([region], BUILTIN_PROFILE);
-    expect(pickAuthz([region], BUILTIN_PROFILE)).toBeNull(); // the scan really failed
+    const r = await diagnoseScan([region], BUILTIN_PROFILE);
+    expect(await pickAuthz([region], BUILTIN_PROFILE)).toBeNull(); // the scan really failed
     expect(r.extractable).toBe(0);
     expect(r.distinct).toBe(0);
     const counts = countsByProbe(r);
@@ -140,12 +141,12 @@ describe("diagnoseScan", () => {
     expect(ci.context).toContain(MASKED_ACCOUNT);
   });
 
-  it("spots a JSON-token layout via the loose auth probes", () => {
+  it("spots a JSON-token layout via the loose auth probes", async () => {
     // The 2026-12-11 report left only PascalCase AccountId in binary records;
     // a token-shaped credential is the next hypothesis to price out.
     const jwt = "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.sig";
     const region = Buffer.from(`{"SessionToken":"${jwt}"}`, "latin1");
-    const r = diagnoseScan([region], BUILTIN_PROFILE);
+    const r = await diagnoseScan([region], BUILTIN_PROFILE);
     expect(r.extractable).toBe(0);
     const counts = countsByProbe(r);
     expect(counts[PATTERN_NAME]).toBe(0);
@@ -159,9 +160,9 @@ describe("diagnoseScan", () => {
     expect(p.context).not.toContain(jwt); // …while the token itself is masked
   });
 
-  it("finds a UTF-16LE stored authz via the wide probe only", () => {
+  it("finds a UTF-16LE stored authz via the wide probe only", async () => {
     const wide = Buffer.from(`?accountId=${ACCOUNT}&nonce=${NONCE}`, "utf16le");
-    const r = diagnoseScan([wide], BUILTIN_PROFILE);
+    const r = await diagnoseScan([wide], BUILTIN_PROFILE);
     expect(r.extractable).toBe(0);
     const counts = countsByProbe(r);
     expect(counts[PATTERN_NAME]).toBe(0);
@@ -173,32 +174,32 @@ describe("diagnoseScan", () => {
     expect(wp.context).toContain(MASKED_ACCOUNT);
   });
 
-  it("explains a dedup failure: candidates present but none repeats", () => {
+  it("explains a dedup failure: candidates present but none repeats", async () => {
     // pickAuthz needs acceptCount (3) repeats of one candidate; two one-off
     // matches leave the scan empty even though the layout still parses.
     const a = senpaiRegion(ACCOUNT, "1111111111");
     const b = senpaiRegion("fedcba9876543210fedcba98", "2222222222");
-    expect(pickAuthz([a, b], BUILTIN_PROFILE)).toBeNull();
-    const r = diagnoseScan([a, b], BUILTIN_PROFILE);
+    expect(await pickAuthz([a, b], BUILTIN_PROFILE)).toBeNull();
+    const r = await diagnoseScan([a, b], BUILTIN_PROFILE);
     expect(r.extractable).toBe(2);
     expect(r.distinct).toBe(2);
   });
 
-  it("caps occurrence counts so a hit-heavy heap cannot spin", () => {
+  it("caps occurrence counts so a hit-heavy heap cannot spin", async () => {
     const chunk = Buffer.concat(
       Array.from({ length: 1000 }, () => Buffer.from("accountId=", "latin1")),
     );
-    const r = diagnoseScan([chunk], BUILTIN_PROFILE);
+    const r = await diagnoseScan([chunk], BUILTIN_PROFILE);
     const p = r.probes.find((x) => x.name === "ci accountId")!;
     expect(p.count).toBe(999);
     expect(p.capped).toBe(true);
   });
 
-  it("histograms the case variants a loose probe saw", () => {
+  it("histograms the case variants a loose probe saw", async () => {
     // The 2026-12-11 log had 88 ci hits and no way to tell which casing —
     // masking erases case, so the probe records it before masking.
     const region = Buffer.from("accountId and AccountId and ACCOUNTID", "latin1");
-    const r = diagnoseScan([region], BUILTIN_PROFILE);
+    const r = await diagnoseScan([region], BUILTIN_PROFILE);
     const ci = r.probes.find((x) => x.name === "ci accountId")!;
     expect(ci.count).toBe(3);
     expect(ci.variants).toEqual([
@@ -210,8 +211,8 @@ describe("diagnoseScan", () => {
 });
 
 describe("formatDiagnostics", () => {
-  it("summarizes regions, probes, extractability and dedup in one head line", () => {
-    const text = formatDiagnostics(diagnoseScan([senpaiRegion()], BUILTIN_PROFILE));
+  it("summarizes regions, probes, extractability and dedup in one head line", async () => {
+    const text = formatDiagnostics(await diagnoseScan([senpaiRegion()], BUILTIN_PROFILE));
     expect(text.startsWith("scan diagnostics: 1 regions · ")).toBe(true);
     expect(text).toContain(`ci accountId ×1`);
     expect(text).toContain("extractable ×1");
@@ -220,15 +221,15 @@ describe("formatDiagnostics", () => {
     expect(text).toContain(MASKED_ACCOUNT); // the context rides along in the log
   });
 
-  it("omits the context line when nothing hit", () => {
-    const text = formatDiagnostics(diagnoseScan([], BUILTIN_PROFILE));
+  it("omits the context line when nothing hit", async () => {
+    const text = formatDiagnostics(await diagnoseScan([], BUILTIN_PROFILE));
     expect(text).not.toContain("\n");
     expect(text).toContain("extractable ×0");
     expect(text).toContain("distinct candidates ×0");
   });
 
-  it("never leaks the raw account or nonce into the log text", () => {
-    const text = formatDiagnostics(diagnoseScan([senpaiRegion()], BUILTIN_PROFILE));
+  it("never leaks the raw account or nonce into the log text", async () => {
+    const text = formatDiagnostics(await diagnoseScan([senpaiRegion()], BUILTIN_PROFILE));
     expect(text).not.toContain(ACCOUNT);
     expect(text).not.toContain(NONCE);
   });

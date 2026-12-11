@@ -527,6 +527,8 @@ function inventoryStatusLine(inv: InventoryStatus | undefined): string {
   if (!inv || inv.kind === "none") return "No inventory loaded.";
   if (inv.kind === "canceled") return "Import canceled.";
   if (inv.kind === "needs-consent") return "Memory scan needs your consent first (see below).";
+  if (inv.kind === "scanning")
+    return "Scanning game memory for the auth string — the app stays responsive; this can take a moment.";
   if (inv.kind === "game-closed")
     return "Warframe isn't running — start the game and press Refresh now, or import a snapshot file below.";
   if (inv.kind === "error") return `Last update failed: ${inv.message}`;

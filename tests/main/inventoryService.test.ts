@@ -267,7 +267,7 @@ const AUTHZ_REGIONS = Array.from({ length: 3 }, () =>
 function makeScanDeps(opts?: {
   backend?: {
     findProcess: (n: string[]) => unknown;
-    regions: (pid: number) => Iterable<Uint8Array>;
+    regions: (pid: number) => Iterable<Uint8Array> | AsyncIterable<Uint8Array>;
   } | null;
   fetchText?: string | null;
   profileText?: string | null;
@@ -342,6 +342,19 @@ describe("inventory refresh via memory scan (M3.3)", () => {
     await call(IPC.INVENTORY_REFRESH);
     expect(sd.regionsCallCount()).toBe(1);
     expect(sd.fetchedUrls).toHaveLength(2);
+  });
+
+  // 2026-12-10 freeze fix: the walk is async now (the event loop keeps
+  // turning), but it still takes seconds on a loaded game — the UI must hear
+  // about the transient state, not only the end result.
+  it("broadcasts a scanning status while the walk runs", async () => {
+    const sd = makeScanDeps();
+    register(sd.deps);
+    await call(IPC.SETTINGS_SET, { scanConsent: true });
+    await call(IPC.INVENTORY_REFRESH);
+    const kinds = sends.map((s) => (s.payload as { kind?: string }).kind);
+    expect(kinds).toContain("scanning");
+    expect(kinds.indexOf("scanning")).toBeLessThan(kinds.indexOf("imported"));
   });
 
   it("no authz in memory -> error, and the cache is dropped on failure", async () => {

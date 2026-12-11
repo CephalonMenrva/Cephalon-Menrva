@@ -28,6 +28,10 @@ export type InventoryStatus =
   | { kind: "none" }
   | { kind: "canceled" }
   | { kind: "needs-consent" }
+  /** A memory scan is running. The walk is async now (the app stays
+   *  responsive), but it still takes seconds on a loaded game — the bar says
+   *  what is happening instead of looking frozen (2026-12-10 freeze report). */
+  | { kind: "scanning" }
   /** A refresh ran but the game process was not there — benign, not an error
    *  (2026-12-10: the status bar used to show the generic "import failed"). */
   | { kind: "game-closed" }

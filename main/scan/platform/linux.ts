@@ -4,7 +4,7 @@
 
 import { readdirSync, readFileSync } from "node:fs";
 import koffi from "koffi";
-import type { ScanBackend } from "./types";
+import { yieldToEventLoop, type ScanBackend } from "./types";
 
 const CHUNK = 1024 * 1024;
 const MAX_REGION_BYTES = 128 * 1024 * 1024;
@@ -50,7 +50,7 @@ export const linuxBackend: ScanBackend = {
     return null;
   },
 
-  *regions(pid) {
+  async *regions(pid) {
     let regions: MapRegion[];
     try {
       regions = parseMaps(readFileSync(`/proc/${pid}/maps`, "utf8"));
@@ -67,6 +67,8 @@ export const linuxBackend: ScanBackend = {
         if (n <= 0) break; // region unreadable
         yield buf.subarray(0, n);
         if (n < len) break;
+        // One event-loop turn between chunks (2026-12-10 freeze fix).
+        await yieldToEventLoop();
       }
     }
   },

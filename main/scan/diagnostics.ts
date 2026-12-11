@@ -187,7 +187,10 @@ function sortVariants(st: ProbeState): VariantCount[] {
   return list;
 }
 
-export function diagnoseScan(regions: Iterable<Uint8Array>, profile: ScanProfile): ScanDiagnostics {
+export async function diagnoseScan(
+  regions: Iterable<Uint8Array> | AsyncIterable<Uint8Array>,
+  profile: ScanProfile,
+): Promise<ScanDiagnostics> {
   // Probe set = one question each, re-aimed after the 2026-12-11 report:
   // the old "?accountId=…&nonce=…" format is gone (no '=', no 'nonce=', no
   // JSON keys anywhere) while PascalCase "AccountId" survives inside binary
@@ -221,7 +224,7 @@ export function diagnoseScan(regions: Iterable<Uint8Array>, profile: ScanProfile
   let extractable = 0;
   const candidates = new Set<string>();
 
-  for (const chunk of regions) {
+  for await (const chunk of regions) {
     regionCount++;
     byteCount += chunk.length;
     for (let pi = 0; pi < probes.length; pi++) {
