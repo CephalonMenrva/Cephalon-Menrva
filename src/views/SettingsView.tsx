@@ -5,6 +5,7 @@ import type {
   ExportResult,
   IconPrefetchProgress,
   InventoryStatus,
+  LogExportResult,
   RefreshMinutes,
   UpdateStatus,
 } from "../../shared/api";
@@ -31,6 +32,8 @@ export default function SettingsView(): React.ReactElement {
   const [importing, setImporting] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [exportResult, setExportResult] = useState<ExportResult | null>(null);
+  const [exportingLog, setExportingLog] = useState(false);
+  const [logExportResult, setLogExportResult] = useState<LogExportResult | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [clearing, setClearing] = useState(false);
   // Which card opened the ToS consent gate: the Inventory section ("Refresh
@@ -250,16 +253,38 @@ export default function SettingsView(): React.ReactElement {
           Warframe process. “Clear cache” deletes the stored snapshot so you can start from a blank
           slate (settings and consent are kept).
         </p>
-        <button
-          type="button"
-          data-testid="inventory-show-log"
-          disabled={!window.api}
-          onClick={() => void window.api?.showLog()}
-          title="Reveal the log file in your file manager — attach it to bug reports"
-          className="mt-2 text-xs text-muted underline decoration-dotted hover:text-primary disabled:opacity-50"
-        >
-          Show troubleshooting log
-        </button>
+        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+          <button
+            type="button"
+            data-testid="inventory-show-log"
+            disabled={!window.api}
+            onClick={() => void window.api?.showLog()}
+            title="Reveal the log file in your file manager"
+            className="text-xs text-muted underline decoration-dotted hover:text-primary disabled:opacity-50"
+          >
+            Show troubleshooting log
+          </button>
+          <button
+            type="button"
+            data-testid="inventory-export-log"
+            disabled={exportingLog || !window.api}
+            onClick={async () => {
+              if (!window.api) return;
+              setExportingLog(true);
+              setLogExportResult(await window.api.exportLog());
+              setExportingLog(false);
+            }}
+            title="Save a copy of the log to a file you choose — attach it to bug reports"
+            className="text-xs text-muted underline decoration-dotted hover:text-primary disabled:opacity-50"
+          >
+            {exportingLog ? "Exporting…" : "Export log…"}
+          </button>
+        </div>
+        {logExportResult && (
+          <p className="mt-2 text-xs text-muted" data-testid="log-export-result">
+            {logExportResultLine(logExportResult)}
+          </p>
+        )}
         {exportResult && (
           <p className="mt-2 text-xs text-muted" data-testid="export-result">
             {exportResultLine(exportResult)}
@@ -506,6 +531,12 @@ function inventoryStatusLine(inv: InventoryStatus | undefined): string {
     return "Warframe isn't running — start the game and press Refresh now, or import a snapshot file below.";
   if (inv.kind === "error") return `Last update failed: ${inv.message}`;
   return `${inv.items} items, updated ${new Date(inv.at).toLocaleString()}`;
+}
+
+function logExportResultLine(r: LogExportResult): string {
+  if (r.kind === "canceled") return "Log export canceled.";
+  if (r.kind === "error") return `Log export failed: ${r.message}`;
+  return `Log exported to ${r.path}`;
 }
 
 function exportResultLine(r: ExportResult): string {

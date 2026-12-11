@@ -6,7 +6,7 @@
 // cannot fill the disk, and every fs hiccup swallowed — logging must never
 // take the app down. Unit-testable through the injected LogIo.
 
-import { appendFile, mkdir, rename, stat } from "node:fs/promises";
+import { appendFile, mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 export interface LogIo {
@@ -97,6 +97,40 @@ export function initMainLog(userDataDir: string, io?: LogIo): string {
 
 export function getLogPath(): string {
   return activePath;
+}
+
+/** fs bits used by copyLogTo — injectable so the export path is unit-testable. */
+export interface LogCopyIo {
+  read(file: string): Promise<string>;
+  write(dest: string, data: string): Promise<void>;
+}
+
+const defaultCopyIo: LogCopyIo = {
+  read: (file) => readFile(file, "utf8"),
+  write: async (dest, data) => {
+    await writeFile(dest, data, "utf8");
+  },
+};
+
+/**
+ * Copy the active log file to `dest` (Settings -> "Export log…"): the whole
+ * point is a file the user can attach to a bug report. Reading a file that
+ * the write queue is still appending to is fine — the snapshot simply may
+ * miss the very last line. Throws when the log was never initialized or not
+ * a single entry landed yet; the IPC handler turns that into an error result.
+ */
+export async function copyLogTo(dest: string, io: LogCopyIo = defaultCopyIo): Promise<void> {
+  const file = getLogPath();
+  if (file === "") throw new Error("the log file has not been initialized yet");
+  let text: string;
+  try {
+    text = await io.read(file);
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException)?.code === "ENOENT")
+      throw new Error("no log entries have been written yet", { cause: err });
+    throw err;
+  }
+  await io.write(dest, text);
 }
 
 export const logInfo = (scope: string, message: string): void => active.info(scope, message);

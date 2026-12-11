@@ -2,6 +2,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   LOG_MAX_BYTES,
+  copyLogTo,
   createFileLogger,
   formatLine,
   getLogPath,
@@ -117,5 +118,50 @@ describe("module-level logger", () => {
     expect(appended.map((a) => a.file)).toEqual([file, file]);
     expect(appended[0]!.data).toContain("INFO [inventory] routed");
     expect(appended[1]!.data).toContain("ERROR [inventory] routed fail");
+  });
+});
+
+// Runs after the initMainLog test above: copyLogTo reads whatever the
+// module-level logger currently points at.
+describe("copyLogTo (Settings -> Export log…)", () => {
+  it("copies the active log file to the destination", async () => {
+    const reads: string[] = [];
+    const writes: Array<{ dest: string; data: string }> = [];
+    await copyLogTo("C:/out/menrva-log.txt", {
+      read: async (file) => {
+        reads.push(file);
+        return "2026-12-10T00:00:00.000Z INFO [app] started\n";
+      },
+      write: async (dest, data) => {
+        writes.push({ dest, data });
+      },
+    });
+    expect(reads).toEqual([getLogPath()]);
+    expect(writes).toEqual([
+      { dest: "C:/out/menrva-log.txt", data: "2026-12-10T00:00:00.000Z INFO [app] started\n" },
+    ]);
+  });
+
+  it("maps a missing log file to a human message", async () => {
+    const missing = Object.assign(new Error("ENOENT"), { code: "ENOENT" });
+    await expect(
+      copyLogTo("C:/out/log.txt", {
+        read: async () => {
+          throw missing;
+        },
+        write: async () => {},
+      }),
+    ).rejects.toThrow("no log entries have been written yet");
+  });
+
+  it("propagates other read failures untouched", async () => {
+    await expect(
+      copyLogTo("C:/out/log.txt", {
+        read: async () => {
+          throw new Error("EPERM");
+        },
+        write: async () => {},
+      }),
+    ).rejects.toThrow("EPERM");
   });
 });

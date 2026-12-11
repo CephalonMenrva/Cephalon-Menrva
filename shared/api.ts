@@ -43,6 +43,13 @@ export type ExportResult =
   | { kind: "exported"; path: string; items: number }
   | { kind: "error"; message: string };
 
+/** Result of the Settings "export log" action (troubleshooting, 2026-12-10):
+ *  saves a copy of the main-process log to a user-chosen file. */
+export type LogExportResult =
+  | { kind: "canceled" }
+  | { kind: "exported"; path: string }
+  | { kind: "error"; message: string };
+
 export interface AppSettings {
   scanConsent: boolean;
   refreshMinutes: RefreshMinutes;
@@ -107,6 +114,8 @@ export interface WfcApi {
   openExternal(url: string): Promise<void>;
   /** Reveal the main-process log file in the file manager (troubleshooting). */
   showLog(): Promise<void>;
+  /** Save a copy of the main-process log to a user-chosen file (bug reports). */
+  exportLog(): Promise<LogExportResult>;
   getInventoryStatus(): Promise<InventoryStatus>;
   importInventory(): Promise<InventoryStatus>;
   /** Save the current snapshot as JSON (re-importable). */

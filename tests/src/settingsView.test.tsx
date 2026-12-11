@@ -7,6 +7,7 @@ import type {
   DatabaseStatus,
   ExportResult,
   InventoryStatus,
+  LogExportResult,
   UpdateStatus,
   WfcApi,
 } from "../../shared/api";
@@ -16,6 +17,7 @@ afterEach(cleanup);
 let settings: AppSettings;
 let refreshQueue: InventoryStatus[];
 let exportQueue: ExportResult[];
+let logExportQueue: LogExportResult[];
 let inventoryStatus: InventoryStatus;
 let updateStatus: UpdateStatus;
 const updateListeners: ((s: UpdateStatus) => void)[] = [];
@@ -34,6 +36,7 @@ function installApi() {
   };
   refreshQueue = [];
   exportQueue = [];
+  logExportQueue = [];
   inventoryStatus = { kind: "none" };
   updateStatus = { kind: "idle" };
   updateListeners.length = 0;
@@ -62,6 +65,10 @@ function installApi() {
     refreshInventory: async () => refreshQueue.shift() ?? { kind: "none" },
     showLog: async () => {
       calls.push("show-log");
+    },
+    exportLog: async () => {
+      calls.push("export-log");
+      return logExportQueue.shift() ?? { kind: "canceled" };
     },
     onInventoryStatus: () => () => {},
     prefetchIcons: async () => {
@@ -146,6 +153,29 @@ describe("SettingsView inventory controls (M3.3)", () => {
     render(<SettingsView />);
     fireEvent.click(screen.getByTestId("inventory-show-log"));
     await waitFor(() => expect(calls).toContain("show-log"));
+  });
+
+  it("the export-log button saves a copy and reports where it landed", async () => {
+    logExportQueue.push({ kind: "exported", path: "C:/Users/me/Desktop/menrva-log.txt" });
+    render(<SettingsView />);
+    fireEvent.click(screen.getByTestId("inventory-export-log"));
+    await waitFor(() =>
+      expect(screen.getByTestId("log-export-result").textContent).toContain(
+        "C:/Users/me/Desktop/menrva-log.txt",
+      ),
+    );
+    expect(calls).toContain("export-log");
+  });
+
+  it("a failed or canceled log export is reported, not swallowed", async () => {
+    logExportQueue.push({ kind: "error", message: "disk full" });
+    render(<SettingsView />);
+    fireEvent.click(screen.getByTestId("inventory-export-log"));
+    await waitFor(() =>
+      expect(screen.getByTestId("log-export-result").textContent).toContain(
+        "Log export failed: disk full",
+      ),
+    );
   });
 
   it("clear cache wipes the snapshot; the status line follows", async () => {

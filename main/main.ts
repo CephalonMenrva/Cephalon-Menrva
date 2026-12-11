@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, shell } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, shell } from "electron";
 import { copyFileSync, cpSync, existsSync, mkdirSync } from "node:fs";
 import { readFile as fsRead, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -10,7 +10,8 @@ import { registerRelicIpc } from "./relics/service";
 import { makeOverlayWindow, registerOverlay } from "./overlay/service";
 import { registerIconScheme, registerIconService } from "./icons/service";
 import { registerUpdateIpc } from "./update/service";
-import { getLogPath, initMainLog, logInfo } from "./log";
+import { copyLogTo, getLogPath, initMainLog, logInfo } from "./log";
+import type { LogExportResult } from "../shared/api";
 import { IPC } from "../shared/ipcChannels";
 
 const DEV_SERVER_URL = process.env.VITE_DEV_SERVER_URL;
@@ -127,6 +128,26 @@ function registerIpcHandlers(): void {
     const file = getLogPath();
     if (file === "") return; // logger never initialized: nothing to reveal
     await shell.showItemInFolder(file);
+  });
+  // ...and export a copy to a folder of the user's choice (e.g. straight to
+  // the Desktop) — same purpose, no navigating required.
+  ipcMain.handle(IPC.LOG_EXPORT, async (): Promise<LogExportResult> => {
+    const { canceled, filePath } = await dialog.showSaveDialog({
+      title: "Export troubleshooting log",
+      defaultPath: "cephalon-menrva-log.txt",
+      filters: [{ name: "Text file", extensions: ["txt"] }],
+    });
+    if (canceled || filePath === undefined || filePath === "")
+      return { kind: "canceled" } satisfies LogExportResult;
+    try {
+      await copyLogTo(filePath);
+      return { kind: "exported", path: filePath } satisfies LogExportResult;
+    } catch (err) {
+      return {
+        kind: "error",
+        message: err instanceof Error ? err.message : String(err),
+      } satisfies LogExportResult;
+    }
   });
 }
 

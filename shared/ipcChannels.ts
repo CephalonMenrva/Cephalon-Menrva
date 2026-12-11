@@ -11,6 +11,8 @@ export const IPC = {
   OPEN_EXTERNAL: "app:open-external",
   /** Reveal <userData>/logs/main.log in the file manager (troubleshooting). */
   LOG_SHOW: "app:show-log",
+  /** Save a copy of <userData>/logs/main.log via a save dialog (bug reports). */
+  LOG_EXPORT: "app:export-log",
 
   // Inventory (implemented in M3)
   INVENTORY_GET: "inventory:get",

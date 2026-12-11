@@ -73,7 +73,9 @@ This project follows [Semantic Versioning](https://semver.org/).
   console, so failures left no trace at all before. The log rotates once at
   512 KB, never blocks the app on disk errors, and the auth nonce is never
   written (account id only). Settings → Inventory grows a **Show
-  troubleshooting log** link that reveals the file for bug reports.
+  troubleshooting log** link that reveals the file and an **Export log…**
+  action that saves a copy to a folder of your choice (e.g. straight to the
+  Desktop) so it can be attached to bug reports.
 
 ### Changed
 
