@@ -373,7 +373,9 @@ describe("inventory refresh via memory scan (M3.3)", () => {
       findProcess: () => ({ pid: 4242, name: "Warframe.x64.exe" }),
       *regions() {
         // near miss: the strict pattern misses, the ci probe still sees it
-        yield Buffer.from("?AccountID=" + "a".repeat(24) + "&nonce=111", "latin1");
+        // (10-digit nonce: below the 6-char run-mask threshold a short nonce
+        // would stay visible, and the real ones are 10 digits)
+        yield Buffer.from("?AccountID=" + "a".repeat(24) + "&nonce=9876543210", "latin1");
       },
     };
     register(makeScanDeps({ backend }).deps);
@@ -384,10 +386,12 @@ describe("inventory refresh via memory scan (M3.3)", () => {
     expect(diag).toBeDefined();
     expect(diag!.message).toContain("ci accountId ×1 [AccountID ×1]"); // casing disambiguated
     expect(diag!.message).toContain("\ncontext[ci accountId]:"); // per-probe masked context
+    expect(diag!.message).toContain("?AccountID="); // v3: field names stay readable
+    expect(diag!.message).toContain("h".repeat(24)); // v3: the value masks as one h-run
     expect(diag!.message).toContain("extractable ×0");
     // masked: the raw account/nonce never reach the log
     expect(diag!.message).not.toContain("a".repeat(24));
-    expect(diag!.message).not.toContain("nonce=111");
+    expect(diag!.message).not.toContain("nonce=9876543210");
   });
 
   it("unsupported platform -> error", async () => {

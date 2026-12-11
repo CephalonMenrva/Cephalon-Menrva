@@ -78,12 +78,13 @@ This project follows [Semantic Versioning](https://semver.org/).
   Desktop) so it can be attached to bug reports. And when a game update moves
   the auth string out of the scan profile's reach, the failed scan appends a
   one-shot **scan diagnostics** report — hit counts for the exact pattern
-  plus looser probes (JSON-style `"accountId":"`, bare `accountId=`,
-  case-insensitive `accountId` with a per-variant histogram, ASCII and
-  UTF-16LE `nonce=`) — and every probe that hits contributes its own masked
-  memory window (digits become `d`, hex letters `h`, encoding-aware), so the
-  layout stays readable while the account/nonce values never do. The next
-  layout change is diagnosable from the exported log alone.
+  plus loose probes aimed at reworked auth shapes (case-insensitive
+  `accountId`/`token`/`auth`/`session` with per-variant histograms, the JWT
+  prefix `eyJ`, UTF-16LE `accountId`) — and every probe that hits contributes
+  its own memory window, run-masked so field names stay readable
+  (`?accountId=`, `AccountId`) while values never do (all-hex runs become
+  `h`, long token-shaped runs `t`). The next layout change is diagnosable
+  from the exported log alone.
 
 ### Changed
 

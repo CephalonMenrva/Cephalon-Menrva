@@ -5,22 +5,32 @@
 // Scan-failure triage (2026-12-11): when the authz scan comes up empty the
 // game update almost certainly changed the memory layout, and guessing costs
 // release cycles. This pass re-walks the regions once and reports WHAT is
-// still there: hit counts per probe (exact pattern, looser case/encoding/
-// format variants), whether the extractor could still build a complete authz,
-// how many distinct candidates the dedup heuristic saw, a case-variant
-// histogram for the loose probes, and a masked context window around EVERY
-// probe's first hit — the log alone must say how to fix the profile.
-// Masking is the point: digits become 'd' and hex letters 'h', so structure
-// ("?accountId=dddd…hhhh…&nonce=dddd…") stays visible while the account/nonce
-// values themselves never reach the log file.
+// still there: hit counts per probe (the exact pattern plus loose variants
+// aimed at the shapes a reworked auth string could take), whether the
+// extractor could still build a complete authz, how many distinct candidates
+// the dedup heuristic saw, a case-variant histogram for the loose probes,
+// and a masked context window around EVERY probe's first hit — the log alone
+// must say how to fix the profile.
+// Masking is the point, but the first two rounds proved over-masking is its
+// own dead end: per-char masking erased field names ("accountId" became
+// "hhhountIh") and the 2026-12-11 context was unreadable. v3 masks by RUN:
+// maximal all-hex runs of 6+ become 'h' (the 24-char account, 10-digit
+// nonce) and remaining alphanumeric runs of 16+ become 't' (base64/JWT-
+// shaped tokens), while punctuation and short words stay readable. Residual
+// risk: a non-hex secret shorter than 16 chars would stay visible — fine for
+// a local, user-exported log, and both known value formats are always masked.
 
 import { indexOfBytes, parsePattern, scanRegion } from "./extract";
 import type { ScanProfile } from "./profile";
 
-/** Occurrence cap per probe so a heap full of "nonce=" can't spin the count. */
+/** Occurrence cap per probe so a heap full of "token=" can't spin the count. */
 const OCCURRENCE_CAP = 999;
-const CONTEXT_BEFORE = 48;
-const CONTEXT_AFTER = 96;
+const CONTEXT_BEFORE = 64;
+const CONTEXT_AFTER = 256;
+/** Maximal all-hex runs this long (or longer) are token-shaped: mask them. */
+const HEX_RUN_MIN = 6;
+/** Remaining alphanumeric runs this long (or longer) mask as opaque tokens. */
+const TOKEN_RUN_MIN = 16;
 /** Distinct case variants tracked per loose probe; overflow folds into "(…)". */
 const VARIANT_CAP = 32;
 
@@ -113,36 +123,45 @@ function findHits(
   return { at, count };
 }
 
-function maskChar(ch: string): string {
-  // Digits first: every decimal digit is also a hex digit, so a hex-first
-  // check would swallow the nonce ("dddd…") into the account mask ("hhhh…").
-  if (/[0-9]/.test(ch)) return "d";
-  if (/[a-fA-F]/.test(ch)) return "h";
-  return ch >= " " && ch <= "~" ? ch : ".";
+/**
+ * Run-length masking: every maximal all-hex run of HEX_RUN_MIN+ chars becomes
+ * 'h'×len (24-char account ids, digit nonces), every remaining alphanumeric
+ * run of TOKEN_RUN_MIN+ becomes 't'×len (base64/JWT-shaped tokens). Punctuation
+ * and short words survive untouched, so "?accountId=", "AccountId", "Bearer"
+ * and struct field names stay readable in the log while the values never do.
+ */
+export function maskWindow(text: string): string {
+  return text.replace(/[0-9A-Za-z]+/g, (run) => {
+    if (run.length >= HEX_RUN_MIN && /^[0-9a-fA-F]+$/.test(run)) return "h".repeat(run.length);
+    if (run.length >= TOKEN_RUN_MIN) return "t".repeat(run.length);
+    return run;
+  });
 }
 
 /**
- * A printable window around the hit with digits -> 'd' and hex letters -> 'h'.
- * The mode comes from the probe that hit, never from a window heuristic: an
- * ASCII match inside a mostly-NUL window must stay readable (the first triage
- * round logged an all-dots context because a wide decode mangled the match).
- * Wide windows are decoded UTF-16LE so both encodings read the same.
+ * A window around the hit, run-masked. The mode comes from the probe that
+ * hit, never from a window heuristic: an ASCII match inside a mostly-NUL
+ * window must stay readable (the first triage round logged an all-dots
+ * context because a wide decode mangled the match). Wide windows are decoded
+ * UTF-16LE so both encodings read the same.
  */
 export function maskContext(chunk: Uint8Array, at: number, mode: MaskMode = "ascii"): string {
   let start = Math.max(0, at - CONTEXT_BEFORE);
   const end = Math.min(chunk.length, at + CONTEXT_AFTER);
+  let text: string;
   if (mode === "utf16") {
     // keep the window on a character boundary
     if ((at - start) % 2 === 1) start -= 1;
-    const decoded = new TextDecoder("utf-16le").decode(chunk.subarray(Math.max(0, start), end));
-    return [...decoded].map(maskChar).join("");
+    text = new TextDecoder("utf-16le").decode(chunk.subarray(Math.max(0, start), end));
+  } else {
+    let out = "";
+    for (let i = start; i < end; i++) {
+      const b = chunk[i]!;
+      out += b >= 0x20 && b <= 0x7e ? String.fromCharCode(b) : ".";
+    }
+    text = out;
   }
-  let out = "";
-  for (let i = start; i < end; i++) {
-    const b = chunk[i]!;
-    out += b >= 0x20 && b <= 0x7e ? maskChar(String.fromCharCode(b)) : ".";
-  }
-  return out;
+  return maskWindow(text);
 }
 
 interface Probe {
@@ -169,6 +188,13 @@ function sortVariants(st: ProbeState): VariantCount[] {
 }
 
 export function diagnoseScan(regions: Iterable<Uint8Array>, profile: ScanProfile): ScanDiagnostics {
+  // Probe set = one question each, re-aimed after the 2026-12-11 report:
+  // the old "?accountId=…&nonce=…" format is gone (no '=', no 'nonce=', no
+  // JSON keys anywhere) while PascalCase "AccountId" survives inside binary
+  // records. So: keep the exact pattern (did the old layout survive any-
+  // where?), keep ci accountId + histogram (which casing, where), add the
+  // token-shaped world (ci token / ci auth / ci session / eyJ — a JWT would
+  // start with exactly that), keep utf16 accountId (same name, wide encoding).
   const probes: Probe[] = [
     {
       name: `pattern ${JSON.stringify(profile.pattern.trim())}`,
@@ -176,15 +202,12 @@ export function diagnoseScan(regions: Iterable<Uint8Array>, profile: ScanProfile
       ci: false,
       mode: "ascii",
     },
-    // Format variants of the account key: JSON-style (quoted key — the ci
-    // flag because serializers capitalize keys) and bare `accountId=` (no
-    // "?", the shape a rebuilt URL template would have).
-    { name: `ci accountId":"`, bytes: ascii('accountId":"'), ci: true, mode: "ascii" },
-    { name: "accountId=", bytes: ascii("accountId="), ci: false, mode: "ascii" },
     { name: "ci accountId", bytes: ascii("accountId"), ci: true, mode: "ascii" },
+    { name: "ci token", bytes: ascii("token"), ci: true, mode: "ascii" },
+    { name: "ci auth", bytes: ascii("auth"), ci: true, mode: "ascii" },
+    { name: "ci session", bytes: ascii("session"), ci: true, mode: "ascii" },
+    { name: "eyJ", bytes: ascii("eyJ"), ci: false, mode: "ascii" },
     { name: "utf16 accountId", bytes: utf16le("accountId"), ci: false, mode: "utf16" },
-    { name: "ascii nonce=", bytes: ascii("nonce="), ci: false, mode: "ascii" },
-    { name: "utf16 nonce=", bytes: utf16le("nonce="), ci: false, mode: "utf16" },
   ];
   const states: ProbeState[] = probes.map(() => ({
     count: 0,

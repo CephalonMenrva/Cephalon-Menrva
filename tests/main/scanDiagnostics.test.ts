@@ -14,15 +14,16 @@ import {
   formatDiagnostics,
   indexOfBytesCI,
   maskContext,
+  maskWindow,
 } from "../../main/scan/diagnostics";
 
+// Run masking: the 24-char account is one all-hex run -> h×24, the 10-digit
+// nonce likewise h×10. Short words and punctuation survive untouched.
 const ACCOUNT = "0123456789abcdef01234567";
 const NONCE = "9876543210";
+const MASKED_ACCOUNT = "h".repeat(24);
+const MASKED_NONCE = "h".repeat(10);
 const PATTERN_NAME = `pattern ${JSON.stringify(BUILTIN_PROFILE.pattern.trim())}`;
-// maskChar: digits -> 'd', hex letters -> 'h'. ACCOUNT = 10 digits + 6 hex
-// letters + 8 digits; NONCE = 10 digits.
-const MASKED_ACCOUNT = "d".repeat(10) + "h".repeat(6) + "d".repeat(8);
-const MASKED_NONCE = "d".repeat(10);
 
 /** Senpai-style region: pad + "?accountId=<hex>&nonce=<digits>" + junk. */
 function senpaiRegion(accountId = ACCOUNT, nonce = NONCE, pad = 32): Uint8Array {
@@ -46,13 +47,27 @@ describe("indexOfBytesCI", () => {
   });
 });
 
+describe("maskWindow", () => {
+  it("masks hex runs 6+ and long alnum runs 16+, keeps short words", () => {
+    expect(maskWindow("?accountId=0123456789abcdef01234567&nonce=9876543210")).toBe(
+      `?accountId=${MASKED_ACCOUNT}&nonce=${MASKED_NONCE}`,
+    );
+    // JWT-shaped: one long non-hex segment per dot-separated piece
+    const jwtSeg = "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9"; // 36 chars
+    expect(maskWindow(`SessionToken ${jwtSeg}`)).toBe(`SessionToken ${"t".repeat(36)}`);
+    // short hex words stay readable; 8+ all-hex runs mask
+    expect(maskWindow("bed cafe deadbeef")).toBe("bed cafe hhhhhhhh");
+  });
+});
+
 describe("maskContext", () => {
-  it("masks hex runs and digits but keeps the structure readable", () => {
+  it("keeps the structure readable while masking the values", () => {
     const r = senpaiRegion();
     const at = r.indexOf(Buffer.from("?accountId=", "latin1"));
     const ctx = maskContext(r, at);
-    expect(ctx).toContain("?");
+    expect(ctx).toContain("?accountId="); // the field name survives (v2 masked it away)
     expect(ctx).toContain(MASKED_ACCOUNT); // the account slot, fully masked
+    expect(ctx).toContain("&nonce=");
     expect(ctx).toContain(MASKED_NONCE); // the nonce, fully masked
     expect(ctx).not.toContain(ACCOUNT);
     expect(ctx).not.toContain(NONCE);
@@ -61,6 +76,7 @@ describe("maskContext", () => {
   it("decodes a UTF-16LE window before masking when asked for utf16 mode", () => {
     const wide = Buffer.from(`?accountId=${ACCOUNT}&nonce=${NONCE}`, "utf16le");
     const ctx = maskContext(wide, 0, "utf16");
+    expect(ctx).toContain("?accountId=");
     expect(ctx).toContain(MASKED_ACCOUNT);
     expect(ctx).toContain(MASKED_NONCE);
     expect(ctx).not.toContain(ACCOUNT);
@@ -93,12 +109,12 @@ describe("diagnoseScan", () => {
     expect(r.distinct).toBe(1); // same account+nonce in both regions
     const counts = countsByProbe(r);
     expect(counts[PATTERN_NAME]).toBe(2);
-    expect(counts[`ci accountId":"`]).toBe(0); // not a JSON-style layout
-    expect(counts["accountId="]).toBe(2); // the bare key is a substring of "?accountId="
     expect(counts["ci accountId"]).toBe(2); // the strict hit is also a ci hit
-    expect(counts["ascii nonce="]).toBe(2);
+    expect(counts["ci token"]).toBe(0);
+    expect(counts["ci auth"]).toBe(0);
+    expect(counts["ci session"]).toBe(0);
+    expect(counts["eyJ"]).toBe(0);
     expect(counts["utf16 accountId"]).toBe(0);
-    expect(counts["utf16 nonce="]).toBe(0);
     // every probe that hit carries its own masked context window
     const pat = r.probes.find((x) => x.name === PATTERN_NAME)!;
     expect(pat.context).toContain(MASKED_ACCOUNT);
@@ -116,25 +132,66 @@ describe("diagnoseScan", () => {
     expect(r.distinct).toBe(0);
     const counts = countsByProbe(r);
     expect(counts[PATTERN_NAME]).toBe(0);
-    expect(counts["accountId="]).toBe(0); // the exact-case bare key misses too
     expect(counts["ci accountId"]).toBe(1);
     const ci = r.probes.find((x) => x.name === "ci accountId")!;
     expect(ci.variants).toEqual([{ variant: "AccountID", count: 1 }]); // casing disambiguated
-    expect(ci.context).toContain(MASKED_ACCOUNT); // still diagnosable
+    // v3 keeps the field name readable, so the context shows the exact shape
+    expect(ci.context).toContain("?AccountID=");
+    expect(ci.context).toContain(MASKED_ACCOUNT);
   });
 
-  it("spots a JSON-serialized layout via the quoted-key probe", () => {
-    // Another conceivable post-update shape: the authz embedded in a JSON blob.
-    const region = Buffer.from(`{"accountId":"${ACCOUNT}","nonce":${NONCE}}`, "latin1");
+  it("spots a JSON-token layout via the loose auth probes", () => {
+    // The 2026-12-11 report left only PascalCase AccountId in binary records;
+    // a token-shaped credential is the next hypothesis to price out.
+    const jwt = "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.sig";
+    const region = Buffer.from(`{"SessionToken":"${jwt}"}`, "latin1");
     const r = diagnoseScan([region], BUILTIN_PROFILE);
     expect(r.extractable).toBe(0);
     const counts = countsByProbe(r);
     expect(counts[PATTERN_NAME]).toBe(0);
-    expect(counts[`ci accountId":"`]).toBe(1);
-    expect(counts["accountId="]).toBe(0);
-    const p = r.probes.find((x) => x.name === `ci accountId":"`);
-    expect(p?.variants).toEqual([{ variant: `accountId":"`, count: 1 }]);
-    expect(p?.context).toContain(MASKED_ACCOUNT);
+    expect(counts["ci token"]).toBe(1);
+    expect(counts["ci session"]).toBe(1);
+    expect(counts["eyJ"]).toBe(2); // both JWT segments start with eyJ
+    expect(counts["ci auth"]).toBe(0);
+    expect(counts["ci accountId"]).toBe(0);
+    const p = r.probes.find((x) => x.name === "eyJ")!;
+    expect(p.context).toContain("SessionToken"); // field name readable…
+    expect(p.context).not.toContain(jwt); // …while the token itself is masked
+  });
+
+  it("finds a UTF-16LE stored authz via the wide probe only", () => {
+    const wide = Buffer.from(`?accountId=${ACCOUNT}&nonce=${NONCE}`, "utf16le");
+    const r = diagnoseScan([wide], BUILTIN_PROFILE);
+    expect(r.extractable).toBe(0);
+    const counts = countsByProbe(r);
+    expect(counts[PATTERN_NAME]).toBe(0);
+    expect(counts["ci accountId"]).toBe(0);
+    expect(counts["utf16 accountId"]).toBe(1);
+    // the wide probe's context is decoded before masking, not byte-wise
+    const wp = r.probes.find((x) => x.name === "utf16 accountId")!;
+    expect(wp.context).toContain("?accountId=");
+    expect(wp.context).toContain(MASKED_ACCOUNT);
+  });
+
+  it("explains a dedup failure: candidates present but none repeats", () => {
+    // pickAuthz needs acceptCount (3) repeats of one candidate; two one-off
+    // matches leave the scan empty even though the layout still parses.
+    const a = senpaiRegion(ACCOUNT, "1111111111");
+    const b = senpaiRegion("fedcba9876543210fedcba98", "2222222222");
+    expect(pickAuthz([a, b], BUILTIN_PROFILE)).toBeNull();
+    const r = diagnoseScan([a, b], BUILTIN_PROFILE);
+    expect(r.extractable).toBe(2);
+    expect(r.distinct).toBe(2);
+  });
+
+  it("caps occurrence counts so a hit-heavy heap cannot spin", () => {
+    const chunk = Buffer.concat(
+      Array.from({ length: 1000 }, () => Buffer.from("accountId=", "latin1")),
+    );
+    const r = diagnoseScan([chunk], BUILTIN_PROFILE);
+    const p = r.probes.find((x) => x.name === "ci accountId")!;
+    expect(p.count).toBe(999);
+    expect(p.capped).toBe(true);
   });
 
   it("histograms the case variants a loose probe saw", () => {
@@ -149,42 +206,6 @@ describe("diagnoseScan", () => {
       { variant: "AccountId", count: 1 },
       { variant: "ACCOUNTID", count: 1 },
     ]);
-  });
-
-  it("finds a UTF-16LE stored authz via the wide probes only", () => {
-    const wide = Buffer.from(`?accountId=${ACCOUNT}&nonce=${NONCE}`, "utf16le");
-    const r = diagnoseScan([wide], BUILTIN_PROFILE);
-    expect(r.extractable).toBe(0);
-    const counts = countsByProbe(r);
-    expect(counts[PATTERN_NAME]).toBe(0);
-    expect(counts["ci accountId"]).toBe(0);
-    expect(counts["utf16 accountId"]).toBe(1);
-    expect(counts["ascii nonce="]).toBe(0);
-    expect(counts["utf16 nonce="]).toBe(1);
-    // the wide probe's context is decoded before masking, not byte-wise
-    const wp = r.probes.find((x) => x.name === "utf16 accountId")!;
-    expect(wp.context).toContain(MASKED_ACCOUNT);
-  });
-
-  it("explains a dedup failure: candidates present but none repeats", () => {
-    // pickAuthz needs acceptCount (3) repeats of one candidate; two one-off
-    // matches leave the scan empty even though the layout still parses.
-    const a = senpaiRegion(ACCOUNT, "111");
-    const b = senpaiRegion("fedcba9876543210fedcba98", "222");
-    expect(pickAuthz([a, b], BUILTIN_PROFILE)).toBeNull();
-    const r = diagnoseScan([a, b], BUILTIN_PROFILE);
-    expect(r.extractable).toBe(2);
-    expect(r.distinct).toBe(2);
-  });
-
-  it("caps occurrence counts so a nonce-heavy heap cannot spin", () => {
-    const chunk = Buffer.concat(
-      Array.from({ length: 1000 }, () => Buffer.from("nonce=", "latin1")),
-    );
-    const r = diagnoseScan([chunk], BUILTIN_PROFILE);
-    const p = r.probes.find((x) => x.name === "ascii nonce=")!;
-    expect(p.count).toBe(999);
-    expect(p.capped).toBe(true);
   });
 });
 
