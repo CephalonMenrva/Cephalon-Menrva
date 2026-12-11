@@ -75,7 +75,13 @@ This project follows [Semantic Versioning](https://semver.org/).
   written (account id only). Settings → Inventory grows a **Show
   troubleshooting log** link that reveals the file and an **Export log…**
   action that saves a copy to a folder of your choice (e.g. straight to the
-  Desktop) so it can be attached to bug reports.
+  Desktop) so it can be attached to bug reports. And when a game update moves
+  the auth string out of the scan profile's reach, the failed scan appends a
+  one-shot **scan diagnostics** report — probe hit counts (exact,
+  case-insensitive and UTF-16LE variants of `accountId` / `nonce=`) plus a
+  masked memory snapshot (digits become `d`, hex letters `h`, so the layout
+  stays readable while the values never do) — making the next layout change
+  diagnosable from the exported log alone.
 
 ### Changed
 

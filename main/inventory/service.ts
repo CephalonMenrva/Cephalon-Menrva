@@ -19,6 +19,7 @@ import {
   type ScanProfile,
 } from "../scan/profile";
 import { pickAuthz } from "../scan/extract";
+import { diagnoseScan, formatDiagnostics } from "../scan/diagnostics";
 import type { ScanBackend } from "../scan/platform/types";
 import { loadJson, saveJsonAtomic, type PersistenceFs } from "../persistence";
 import { logError, logInfo } from "../log";
@@ -287,7 +288,22 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
       if (authz === null) {
         logInfo("inventory", "scanning game memory for the auth string");
         authz = pickAuthz(backend.regions(proc.pid), profile);
-        if (authz === null) throw new Error("no auth string found in game memory");
+        if (authz === null) {
+          // Triage pass before giving up (2026-12-11: a game update moved the
+          // auth string out of the profile's layout). One extra walk reports
+          // WHAT the memory still holds — probe hits, extractability, masked
+          // context — so main.log alone says how to fix the profile. Purely
+          // best-effort: a diagnostics failure must never mask the real one.
+          try {
+            logInfo(
+              "inventory",
+              formatDiagnostics(diagnoseScan(backend.regions(proc.pid), profile)),
+            );
+          } catch (diagErr) {
+            logError("inventory", "scan diagnostics pass failed", diagErr);
+          }
+          throw new Error("no auth string found in game memory");
+        }
         authzCache.set(proc.pid, authz); // valid for this game process (senpai README)
         logInfo("inventory", `auth string found (account ${describeAuthz(authz)})`);
       } else {
