@@ -6,6 +6,14 @@ variant and weapon, ranks the best places to farm each part you're missing,
 and pops up what your relics can still yield the moment the in-game relic
 picker opens.
 
+> **Note:** This app does not yet include items from DE's new **Tau
+> update** — the bundled database still reflects the pre-Tau item list.
+> An update adding the new content is planned.
+
+![Dashboard: headline completion %, per-category progress and pinned items](docs/assets/screenshots/dashboard.png)
+
+![Warframes tile grid with completion status rings, search and stage filters](docs/assets/screenshots/Warframes.png)
+
 ## Features
 
 In the app:
