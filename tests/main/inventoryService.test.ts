@@ -258,6 +258,17 @@ const AUTHZ_REGIONS = Array.from({ length: 3 }, () =>
   Buffer.from("?accountId=" + "a".repeat(24) + "&nonce=111\u0000", "latin1"),
 );
 
+// login.php's response shape (2026.12.08.23.26): the query string is often
+// already gone from memory by scan time, but this response stays for the
+// session and carries everything needed to rebuild the auth string.
+const LOGIN_ID = "b".repeat(24);
+const LOGIN_NONCE = "4294967296123456789";
+const LOGIN_CHUNK = Buffer.from(
+  `{"Groups":[],"Nonce":${LOGIN_NONCE},"BuildLabel":"2026.12.08.23.26/abc",` +
+    `"pad":"${"x".repeat(700)}","id":"${LOGIN_ID}","TwitchAuthToken":"t"}`,
+  "latin1",
+);
+
 function makeScanDeps(opts?: {
   backend?: {
     findProcess: (n: string[]) => unknown;
@@ -368,6 +379,40 @@ describe("inventory refresh via memory scan (M3.3)", () => {
     expect(r).toMatchObject({ kind: "error", message: /HTTP 401/ });
     const r2 = await call(IPC.INVENTORY_REFRESH); // cache cleared -> rescans -> none
     expect(r2).toMatchObject({ kind: "error", message: "no auth string found in game memory" });
+  });
+
+  it("rebuilds the auth string from a login response when the query string is gone", async () => {
+    const sd = makeScanDeps({
+      backend: {
+        findProcess: () => ({ pid: 4242, name: "Warframe.x64.exe" }),
+        *regions() {
+          yield LOGIN_CHUNK;
+        },
+      },
+    });
+    register(sd.deps);
+    await call(IPC.SETTINGS_SET, { scanConsent: true });
+    const r = await call(IPC.INVENTORY_REFRESH);
+    expect(r).toMatchObject({ kind: "imported", items: 1, path: "memory-scan" });
+    expect(sd.fetchedUrls[0]).toContain(`inventory.php?accountId=${LOGIN_ID}&nonce=${LOGIN_NONCE}`);
+  });
+
+  it("prefers the query-string auth over a login-response rebuild", async () => {
+    const sd = makeScanDeps({
+      backend: {
+        findProcess: () => ({ pid: 4242, name: "Warframe.x64.exe" }),
+        *regions() {
+          yield LOGIN_CHUNK;
+          yield* AUTHZ_REGIONS;
+        },
+      },
+    });
+    register(sd.deps);
+    await call(IPC.SETTINGS_SET, { scanConsent: true });
+    const r = await call(IPC.INVENTORY_REFRESH);
+    expect(r).toMatchObject({ kind: "imported", path: "memory-scan" });
+    expect(sd.fetchedUrls[0]).toContain(`inventory.php?accountId=${"a".repeat(24)}&nonce=111`);
+    expect(sd.fetchedUrls[0]).not.toContain(LOGIN_NONCE);
   });
 
   it("unsupported platform -> error", async () => {

@@ -18,7 +18,7 @@ import {
   processNamesFor,
   type ScanProfile,
 } from "../scan/profile";
-import { pickAuthz } from "../scan/extract";
+import { createAuthzCollector } from "../scan/loginAuthz";
 import type { ScanBackend } from "../scan/platform/types";
 import { loadJson, saveJsonAtomic, type PersistenceFs } from "../persistence";
 import { logError, logInfo } from "../log";
@@ -290,12 +290,29 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
         // now (event loop keeps turning), but it still takes seconds on a
         // loaded game and the bar should say so (2026-12-10 freeze report).
         setStatus({ kind: "scanning" });
-        authz = await pickAuthz(backend.regions(proc.pid), profile);
+        // One walk feeds both signals: the query string (pickAuthz semantics,
+        // which may end the walk early) and login.php's response — the fallback
+        // for 2026.12.08+ builds where the query string is already gone.
+        const collector = createAuthzCollector(profile);
+        for await (const chunk of backend.regions(proc.pid)) {
+          collector.feed(chunk);
+          if (collector.primaryDone) break; // acceptCount winner: pickAuthz stops here too
+        }
+        const found = collector.resolve();
+        authz = found.authz;
         if (authz === null) {
           throw new Error("no auth string found in game memory");
         }
         authzCache.set(proc.pid, authz); // valid for this game process (senpai README)
-        logInfo("inventory", `auth string found (account ${describeAuthz(authz)})`);
+        if (found.source === "login") {
+          // account id only — describeAuthz masks the nonce (session-auth material)
+          logInfo(
+            "inventory",
+            `auth string rebuilt from login response (account ${describeAuthz(authz)})`,
+          );
+        } else {
+          logInfo("inventory", `auth string found (account ${describeAuthz(authz)})`);
+        }
       } else {
         logInfo("inventory", `auth string cache hit (pid ${proc.pid})`);
       }
