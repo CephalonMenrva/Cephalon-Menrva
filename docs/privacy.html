@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy — Cephalon Menrva</title>
+    <meta
+      name="description"
+      content="Cephalon Menrva privacy policy: what stays on your PC, the few network calls the app makes, and what this website does and does not collect."
+    />
+    <link rel="icon" href="assets/img/logo.png" type="image/png" />
+    <link rel="stylesheet" href="assets/css/site.css" />
+    <script src="assets/js/site.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <nav class="container nav" aria-label="Main">
+        <a class="brand" href="index.html">
+          <img src="assets/img/logo.png" alt="" width="30" height="30" />
+          Cephalon&nbsp;Menrva
+        </a>
+        <button
+          class="nav-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="nav-links"
+          aria-label="Menu"
+        >
+          ☰
+        </button>
+        <ul class="nav-links" id="nav-links">
+          <li><a href="index.html#features">Features</a></li>
+          <li><a href="docs/index.html">Docs</a></li>
+          <li><a href="faq.html">FAQ</a></li>
+          <li>
+            <a href="https://github.com/darkwisperer/Cephalon-Menrva">GitHub</a>
+          </li>
+          <li>
+            <a class="btn btn-primary btn-sm" href="https://github.com/darkwisperer/Cephalon-Menrva/releases/latest">Download</a>
+          </li>
+        </ul>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="section">
+        <div class="container doc-article">
+          <span class="kicker">Legal</span>
+          <h1>Privacy</h1>
+          <p class="legal-updated">Last updated: December 2026</p>
+
+          <h2>The short version</h2>
+          <p>
+            Cephalon Menrva has <strong>no account, no telemetry, no crash
+            reporting and no analytics</strong>. Your inventory snapshots,
+            completion state, pins and exclusions are stored as local JSON
+            files on your own PC and never leave it.
+          </p>
+
+          <h2>What stays on your PC</h2>
+          <ul>
+            <li>
+              Inventory snapshots, completion state, pins, exclusions and
+              settings — JSON files in the app's data folder
+              (<code>%APPDATA%\Cephalon Menrva</code> on Windows,
+              <code>~/.config/Cephalon Menrva</code> on Linux).
+            </li>
+            <li>
+              Item icon cache — DE game-art PNGs fetched from browse.wf, cached
+              on disk and reused offline.
+            </li>
+            <li>
+              Bundled game data shipped inside the app (item database, relic
+              tables, drop rankings, crafting-ingredient dataset).
+            </li>
+          </ul>
+
+          <h2>What the app sends over the network</h2>
+          <p>Exactly four things, all user-initiated or one-time:</p>
+          <ul>
+            <li>
+              <strong>Your inventory</strong> from Warframe's own endpoints —
+              only after you pass the consent gate, and only when you (or the
+              auto-refresh timer / login watcher) trigger a refresh. The request
+              uses a session string read locally from your game; it is never
+              stored by us because there is no "us" — no server exists.
+            </li>
+            <li>
+              <strong>Item icons</strong> from browse.wf — one PNG per icon,
+              cached on disk forever. Failed lookups fall back to letter tiles
+              and are not retried until restart.
+            </li>
+            <li>
+              <strong>The WARFRAME Wiki</strong> crafting-ingredients page —
+              one fetch on app open, with a bundled offline fallback.
+            </li>
+            <li>
+              <strong>GitHub Releases</strong> — update checks in installed
+              builds, ~8 seconds after startup. Downloads are never silent:
+              you press Download, and installing is your decision.
+            </li>
+          </ul>
+
+          <h2>This website</h2>
+          <p>
+            This site is served statically by GitHub Pages. GitHub Pages does
+            not give us analytics or cookies; the site sets no cookies, runs no
+            trackers and includes no third-party scripts. GitHub may log
+            standard request data (IP, user agent) for its own service — that
+            is GitHub's infrastructure, not ours.
+          </p>
+
+          <h2>Children's privacy</h2>
+          <p>
+            The app collects no personal data from anyone, of any age. It is a
+            local tool for playing a game rated T.
+          </p>
+
+          <h2>Contact</h2>
+          <p>
+            Questions about privacy? Open an issue on
+            <a href="https://github.com/darkwisperer/Cephalon-Menrva/issues"
+              >GitHub</a
+            >
+            — the whole codebase is public, so you can verify every claim above
+            yourself.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <a class="brand" href="index.html">
+              <img src="assets/img/logo.png" alt="" width="30" height="30" />
+              Cephalon&nbsp;Menrva
+            </a>
+            <p>
+              Unofficial, fan-made completion tracker for Warframe. UI and
+              inspiration from WFHelper.
+            </p>
+          </div>
+          <div>
+            <h3>Get it</h3>
+            <ul>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/releases/latest"
+                  >Latest release</a
+                >
+              </li>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/releases"
+                  >All releases</a
+                >
+              </li>
+              <li><a href="docs/install.html">Install guide</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Project</h3>
+            <ul>
+              <li><a href="https://github.com/darkwisperer/Cephalon-Menrva">GitHub</a></li>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/issues"
+                  >Report an issue</a
+                >
+              </li>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/blob/main/CHANGELOG.md"
+                  >Changelog</a
+                >
+              </li>
+              <li><a href="docs/index.html">Docs</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Legal</h3>
+            <ul>
+              <li><a href="privacy.html">Privacy</a></li>
+              <li><a href="terms.html">Terms</a></li>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/blob/main/LICENSE"
+                  >MIT license</a
+                >
+              </li>
+              <li><a href="faq.html">FAQ</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="disclaimer">
+          <p>
+            Warframe and all related content are trademarks of Digital Extremes
+            Ltd. Cephalon Menrva is not affiliated with, endorsed by, or
+            sponsored by Digital Extremes.
+          </p>
+          <p>
+            © <span id="year">2026</span> Cephalon Menrva contributors. Code
+            licensed MIT; Barlow &amp; Rajdhani fonts licensed SIL OFL 1.1.
+          </p>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

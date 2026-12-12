@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cephalon Menrva — the open source Warframe completion tracker</title>
+    <meta
+      name="description"
+      content="Track 100% completion of every Warframe and weapon, with best farm locations per item and relic popups while you play. No account, no telemetry, no Overwolf. Windows and Linux."
+    />
+    <meta property="og:title" content="Cephalon Menrva" />
+    <meta
+      property="og:description"
+      content="The open source Warframe completion tracker — every frame, every weapon, every part, and where to farm what you're missing."
+    />
+    <meta
+      property="og:image"
+      content="https://darkwisperer.github.io/Cephalon-Menrva/assets/img/logo.png"
+    />
+    <link rel="icon" href="assets/img/logo.png" type="image/png" />
+    <link rel="stylesheet" href="assets/css/site.css" />
+    <script src="assets/js/site.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <nav class="container nav" aria-label="Main">
+        <a class="brand" href="index.html">
+          <img src="assets/img/logo.png" alt="" width="30" height="30" />
+          Cephalon&nbsp;Menrva
+        </a>
+        <button
+          class="nav-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="nav-links"
+          aria-label="Menu"
+        >
+          ☰
+        </button>
+        <ul class="nav-links" id="nav-links">
+          <li><a href="#features">Features</a></li>
+          <li><a href="docs/index.html">Docs</a></li>
+          <li><a href="faq.html">FAQ</a></li>
+          <li>
+            <a href="https://github.com/darkwisperer/Cephalon-Menrva">GitHub</a>
+          </li>
+          <li>
+            <a class="btn btn-primary btn-sm" href="https://github.com/darkwisperer/Cephalon-Menrva/releases/latest">Download</a>
+          </li>
+        </ul>
+      </nav>
+    </header>
+
+    <main id="main">
+      <!-- ================= hero ================= -->
+      <section class="hero">
+        <div class="container">
+          <h1>The open source Warframe completion tracker</h1>
+          <p class="tagline">
+            Every Warframe, every weapon, every part — what you own, what's
+            missing, and the best place to farm it. Plus relic popups that tell
+            you what your relics can still roll the moment the in-game picker
+            opens.
+          </p>
+          <p class="trust-line">
+            <span>No account</span>
+            <span>No telemetry</span>
+            <span>No Overwolf</span>
+            <span>Memory scan is opt-in</span>
+          </p>
+          <div class="hero-actions">
+            <a
+              class="btn btn-primary"
+              href="https://github.com/darkwisperer/Cephalon-Menrva/releases/latest"
+              >Download for Windows &amp; Linux</a
+            >
+            <a class="btn btn-ghost" href="https://github.com/darkwisperer/Cephalon-Menrva"
+              >View the source on GitHub →</a
+            >
+          </div>
+          <p class="fine">
+            Windows may show a SmartScreen warning because the installers are
+            unsigned. <a href="faq.html#smartscreen">Why?</a>
+          </p>
+        </div>
+      </section>
+
+      <!-- ================= ban callout ================= -->
+      <section class="section">
+        <div class="container">
+          <div class="callout">
+            <h3>Will using this get me banned?</h3>
+            <p>
+              Warframe's ToS prohibits third-party tools that interact with the
+              game process, so we won't pretend otherwise. The one risky path —
+              reading your inventory the way Senpai, WFHelper and AlecaFrame do
+              — is <strong>opt-in behind a consent gate you can revoke at any
+              time</strong>, and everything else in the app (checklist, relic
+              tables, drop data, JSON import) touches nothing but local files.
+              Easy anti-cheat has tolerated these tools so far; that can
+              change. <a href="terms.html">Read the full terms</a> and decide
+              for yourself.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= hero screenshot ================= -->
+      <section class="section section-alt">
+        <div class="container">
+          <figure class="shot">
+            <img
+              src="assets/screenshots/dashboard.png"
+              alt="Cephalon Menrva dashboard showing overall completion percentage, per-category progress bars and next easiest farming targets"
+              width="1600"
+              height="1000"
+            />
+            <figcaption>
+              The dashboard: headline completion, per-category progress and
+              your next easiest targets.
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <!-- ================= features ================= -->
+      <section class="section" id="features">
+        <div class="container">
+          <span class="kicker">Features</span>
+          <h2>Everything you need to finish the game</h2>
+          <p class="section-intro">
+            Pick a feature to see it. All of it works offline once your data is
+            bundled — no runtime dependency on any service.
+          </p>
+
+          <div class="tabs" role="tablist" aria-label="Features">
+            <button class="tab" role="tab" id="tab-checklist" aria-controls="panel-checklist" aria-selected="true">Completion checklist</button>
+            <button class="tab" role="tab" id="tab-dashboard" aria-controls="panel-dashboard" aria-selected="false" tabindex="-1">Dashboard</button>
+            <button class="tab" role="tab" id="tab-farm" aria-controls="panel-farm" aria-selected="false" tabindex="-1">Farm locations</button>
+            <button class="tab" role="tab" id="tab-parts" aria-controls="panel-parts" aria-selected="false" tabindex="-1">Parts browser</button>
+            <button class="tab" role="tab" id="tab-relics" aria-controls="panel-relics" aria-selected="false" tabindex="-1">Relics &amp; overlay</button>
+            <button class="tab" role="tab" id="tab-themes" aria-controls="panel-themes" aria-selected="false" tabindex="-1">Themes</button>
+          </div>
+
+          <div class="tabpanel active" id="panel-checklist" role="tabpanel" aria-labelledby="tab-checklist">
+            <div>
+              <h3>Completion checklist</h3>
+              <p>
+                761 craftable items — every Warframe and weapon, Prime and Dex
+                variants included — each moving through
+                <strong>Missing → Parts → Unmastered → Mastered</strong>.
+                Search it, filter by stage, and pin the items you're farming
+                right now.
+              </p>
+            </div>
+            <figure class="shot">
+              <img src="assets/screenshots/checklist.png" alt="Tile grid of Warframes and weapons with completion status rings" width="1600" height="1000" />
+              <figcaption>Tile-grid browsing with a status ring per item.</figcaption>
+            </figure>
+          </div>
+
+          <div class="tabpanel" id="panel-dashboard" role="tabpanel" aria-labelledby="tab-dashboard">
+            <div>
+              <h3>Dashboard</h3>
+              <p>
+                Your headline completion percentage, per-category progress, a
+                Prime rollup and <strong>"next easiest targets"</strong> — so
+                you always know what is one step away from done. Pin anything
+                you're working on; exclude anything you'll never chase.
+              </p>
+            </div>
+            <figure class="shot">
+              <img src="assets/screenshots/dashboard.png" alt="Dashboard with completion percentage, category progress and pinned items" width="1600" height="1000" />
+              <figcaption>Headline progress plus your pinned items.</figcaption>
+            </figure>
+          </div>
+
+          <div class="tabpanel" id="panel-farm" role="tabpanel" aria-labelledby="tab-farm">
+            <div>
+              <h3>Farm locations</h3>
+              <p>
+                Open any item and every missing part gets a ranked
+                <strong>"Where to farm"</strong> list from bundled drop data —
+                mission, rotation and drop chance included. The data ships with
+                the app, so rankings work fully offline.
+              </p>
+            </div>
+            <figure class="shot">
+              <img src="assets/screenshots/item-detail.png" alt="Item detail view with ranked farm locations and a blueprint requirement grid" width="1600" height="1000" />
+              <figcaption>Ranked farm locations plus the blueprint-requirement grid.</figcaption>
+            </figure>
+          </div>
+
+          <div class="tabpanel" id="panel-parts" role="tabpanel" aria-labelledby="tab-parts">
+            <div>
+              <h3>Parts browser</h3>
+              <p>
+                Every blueprint part <em>and</em> crafting material in one grid,
+                with owned marks and the items that consume each one — the
+                "what needs this resource?" / "which weapons eat this blueprint?"
+                lookup, answered instantly.
+              </p>
+            </div>
+            <figure class="shot">
+              <img src="assets/screenshots/parts.png" alt="Parts and crafting materials browser grid with owned marks" width="1600" height="1000" />
+              <figcaption>One grid for every part and material, with consumers.</figcaption>
+            </figure>
+          </div>
+
+          <div class="tabpanel" id="panel-relics" role="tabpanel" aria-labelledby="tab-relics">
+            <div>
+              <h3>Relics &amp; overlay</h3>
+              <p>
+                ~800 relic tables with the in-game art of your best-owned copy,
+                the Prime parts each one still needs from your account, and the
+                missions it drops in. And while you play, an always-on-top
+                <strong>relic helper overlay</strong> lists what those relics can
+                still yield the moment the in-game picker opens.
+              </p>
+            </div>
+            <figure class="shot">
+              <img src="assets/screenshots/relics.png" alt="Relic tables showing best-owned copy art and remaining Prime part rewards" width="1600" height="1000" />
+              <figcaption>Relic tables with what they can still roll for you.</figcaption>
+            </figure>
+          </div>
+
+          <div class="tabpanel" id="panel-themes" role="tabpanel" aria-labelledby="tab-themes">
+            <div>
+              <h3>Themes</h3>
+              <p>
+                Five presets straight out of the Orokin arsenal — Orokin Gold,
+                Midnight Blue, Graphite, High Contrast Dark and Orokin Light —
+                plus a color-blind palette option. The website uses the default
+                Orokin Gold, obviously.
+              </p>
+            </div>
+            <figure class="shot">
+              <img src="assets/screenshots/themes.png" alt="The same view rendered in different theme presets" width="1600" height="1000" />
+              <figcaption>The same view in two of the five presets.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= themes ================= -->
+      <section class="section section-alt" id="themes">
+        <div class="container">
+          <span class="kicker">Themes</span>
+          <h2>Five presets, one look that matches the app</h2>
+          <p class="section-intro">
+            This site ships in Orokin Gold by default. In the app you can switch
+            presets or tune colors freely, and a color-blind palette is there
+            when you need it.
+          </p>
+          <div class="theme-grid">
+            <div class="theme-card">
+              <div class="swatches" aria-hidden="true">
+                <i style="background: #0a0e17"></i><i style="background: #111827"></i><i style="background: #d4a843"></i>
+              </div>
+              <h3>Orokin Gold</h3>
+              <p>Default. Gold on deep blue-black.</p>
+            </div>
+            <div class="theme-card">
+              <div class="swatches" aria-hidden="true">
+                <i style="background: #0b1220"></i><i style="background: #14203a"></i><i style="background: #5fa8f5"></i>
+              </div>
+              <h3>Midnight Blue</h3>
+              <p>Cool blue accent for night sessions.</p>
+            </div>
+            <div class="theme-card">
+              <div class="swatches" aria-hidden="true">
+                <i style="background: #141619"></i><i style="background: #1d2126"></i><i style="background: #b8bcc4"></i>
+              </div>
+              <h3>Graphite</h3>
+              <p>Neutral silver on charcoal.</p>
+            </div>
+            <div class="theme-card">
+              <div class="swatches" aria-hidden="true">
+                <i style="background: #000000"></i><i style="background: #0b0b0b"></i><i style="background: #ffd75e"></i>
+              </div>
+              <h3>High Contrast Dark</h3>
+              <p>Maximum contrast for low-vision use.</p>
+            </div>
+            <div class="theme-card">
+              <div class="swatches" aria-hidden="true">
+                <i style="background: #f5f1e8"></i><i style="background: #ffffff"></i><i style="background: #8a6d1f"></i>
+              </div>
+              <h3>Orokin Light</h3>
+              <p>The same gold, on parchment.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= faq teaser ================= -->
+      <section class="section" id="faq">
+        <div class="container">
+          <span class="kicker">Quick answers</span>
+          <h2>Questions we get asked</h2>
+          <div class="faq-list">
+            <details class="faq-item">
+              <summary>What data does Cephalon Menrva collect?</summary>
+              <div class="faq-body">
+                <p>
+                  None. Inventory snapshots, completion state, pins and
+                  exclusions stay on your PC as local JSON files. There is no
+                  telemetry, no crash reporting and no account.
+                  <a href="privacy.html">Full privacy policy →</a>
+                </p>
+              </div>
+            </details>
+            <details class="faq-item">
+              <summary>Which operating systems are supported?</summary>
+              <div class="faq-body">
+                <p>
+                  Windows 10/11 and Linux (Ubuntu 24.04 tested). Downloads are
+                  an NSIS installer plus a portable <code>.exe</code>, and an
+                  AppImage.
+                </p>
+              </div>
+            </details>
+            <details class="faq-item">
+              <summary>Do I need an account or a warframe.market sign-in?</summary>
+              <div class="faq-body">
+                <p>
+                  No. Menrva has no account system and never signs you in
+                  anywhere. The only network calls are your own inventory from
+                  Warframe's endpoints (after consent), cached item icons, and
+                  update checks.
+                </p>
+              </div>
+            </details>
+          </div>
+          <p style="margin-top: 1.2rem">
+            <a href="faq.html">Read the full FAQ →</a>
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <!-- ================= footer ================= -->
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <a class="brand" href="index.html">
+              <img src="assets/img/logo.png" alt="" width="30" height="30" />
+              Cephalon&nbsp;Menrva
+            </a>
+            <p>
+              Unofficial, fan-made completion tracker for Warframe. UI and
+              inspiration from WFHelper.
+            </p>
+          </div>
+          <div>
+            <h3>Get it</h3>
+            <ul>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/releases/latest"
+                  >Latest release</a
+                >
+              </li>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/releases"
+                  >All releases</a
+                >
+              </li>
+              <li><a href="docs/install.html">Install guide</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Project</h3>
+            <ul>
+              <li><a href="https://github.com/darkwisperer/Cephalon-Menrva">GitHub</a></li>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/issues"
+                  >Report an issue</a
+                >
+              </li>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/blob/main/CHANGELOG.md"
+                  >Changelog</a
+                >
+              </li>
+              <li><a href="docs/index.html">Docs</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Legal</h3>
+            <ul>
+              <li><a href="privacy.html">Privacy</a></li>
+              <li><a href="terms.html">Terms</a></li>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/blob/main/LICENSE"
+                  >MIT license</a
+                >
+              </li>
+              <li><a href="faq.html">FAQ</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="disclaimer">
+          <p>
+            Warframe and all related content are trademarks of Digital Extremes
+            Ltd. Cephalon Menrva is not affiliated with, endorsed by, or
+            sponsored by Digital Extremes.
+          </p>
+          <p>
+            © <span id="year">2026</span> Cephalon Menrva contributors. Code
+            licensed MIT; Barlow &amp; Rajdhani fonts licensed SIL OFL 1.1.
+          </p>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

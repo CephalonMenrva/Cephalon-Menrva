@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Install &amp; update — Cephalon Menrva docs</title>
+    <meta
+      name="description"
+      content="How to install Cephalon Menrva on Windows and Linux, deal with SmartScreen and ptrace permissions, and keep it up to date."
+    />
+    <link rel="icon" href="../assets/img/logo.png" type="image/png" />
+    <link rel="stylesheet" href="../assets/css/site.css" />
+    <script src="../assets/js/site.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <nav class="container nav" aria-label="Main">
+        <a class="brand" href="../index.html">
+          <img src="../assets/img/logo.png" alt="" width="30" height="30" />
+          Cephalon&nbsp;Menrva
+        </a>
+        <button
+          class="nav-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="nav-links"
+          aria-label="Menu"
+        >
+          ☰
+        </button>
+        <ul class="nav-links" id="nav-links">
+          <li><a href="../index.html#features">Features</a></li>
+          <li><a href="index.html">Docs</a></li>
+          <li><a href="../faq.html">FAQ</a></li>
+          <li>
+            <a href="https://github.com/darkwisperer/Cephalon-Menrva">GitHub</a>
+          </li>
+          <li>
+            <a class="btn btn-primary btn-sm" href="https://github.com/darkwisperer/Cephalon-Menrva/releases/latest">Download</a>
+          </li>
+        </ul>
+      </nav>
+    </header>
+
+    <main id="main">
+      <div class="container doc-layout">
+        <aside class="doc-toc" aria-label="Documentation sections">
+          <h2>Docs</h2>
+          <ul>
+            <li><a href="index.html">Overview</a></li>
+            <li><a href="install.html" aria-current="page">Install &amp; update</a></li>
+            <li><a href="inventory.html">Inventory sources</a></li>
+            <li><a href="completion.html">Completion &amp; checklist</a></li>
+            <li><a href="relics.html">Relics &amp; overlay</a></li>
+            <li><a href="troubleshooting.html">Troubleshooting</a></li>
+          </ul>
+        </aside>
+
+        <article class="doc-article">
+          <span class="kicker">Docs</span>
+          <h1>Install &amp; update</h1>
+
+          <h2>Windows</h2>
+          <p>
+            Download <code>Cephalon Menrva-&lt;version&gt;-Setup.exe</code> from
+            the <a href="https://github.com/darkwisperer/Cephalon-Menrva/releases">Releases page</a>
+            and run it. Prefer not to install? A portable
+            <code>Cephalon Menrva-&lt;version&gt;-Portable.exe</code> is on the
+            same page.
+          </p>
+          <p>
+            <strong>SmartScreen will warn you the first time</strong> because
+            the builds are not code-signed. Click
+            <strong>More info → Run anyway</strong>. The in-app updater
+            verifies file hashes from the release manifest instead of relying
+            on Authenticode.
+          </p>
+
+          <h2>Linux</h2>
+          <p>
+            Download <code>Cephalon Menrva-&lt;version&gt;.AppImage</code>, make
+            it executable and run it:
+          </p>
+          <pre><code>chmod +x "Cephalon Menrva-"*.AppImage
+./"Cephalon Menrva-"*.AppImage</code></pre>
+          <p>Good to know:</p>
+          <ul>
+            <li>
+              <strong>The memory scan needs ptrace permission.</strong> On
+              Ubuntu and friends, allow it until the next reboot with
+              <code>sudo sysctl kernel.yama.ptrace_scope=0</code>, or keep it
+              with <code>echo 'kernel.yama.ptrace_scope = 0' | sudo tee
+              /etc/sysctl.d/99-ptrace.conf</code> followed by
+              <code>sudo sysctl --system</code>. This lets any program you run read
+              the memory of your other programs — if you'd rather not allow
+              that, use JSON or AlecaFrame import instead.
+            </li>
+            <li>
+              <strong>Run the app under the same privileges as the game</strong>
+              (typically your Steam Proton user — do not run it as root if the
+              game is not root).
+            </li>
+            <li>
+              <strong>AppImage on Ubuntu 24.04 or newer:</strong> install
+              <code>libfuse2t64</code> (<code>sudo apt install libfuse2t64</code>)
+              or start the AppImage with
+              <code>--appimage-extract-and-run</code>.
+            </li>
+            <li>
+              <strong>Heroic, Lutris and Bottles installs:</strong> the EE.log
+              watcher looks in the standard Steam Proton prefix. Point the
+              <code>WFC_EE_LOG</code> environment variable at your prefix's
+              <code>EE.log</code> before launching the app if yours lives
+              elsewhere.
+            </li>
+          </ul>
+
+          <h2>Auto-update</h2>
+          <p>
+            Installed builds check GitHub Releases about 8 seconds after
+            startup and show the state under <strong>Settings → Updates</strong>.
+            You can check manually, download with a progress line, then
+            <em>Restart to update</em>. Downloads are never silent — you press
+            Download, and installing is your decision.
+          </p>
+          <p>
+            The portable <code>.exe</code> has no update metadata by design,
+            and development runs stay offline.
+          </p>
+
+          <h2>Uninstalling</h2>
+          <p>
+            Uninstalling removes the app but not your data. To wipe
+            everything, delete the app's data folder:
+            <code>%APPDATA%\Cephalon Menrva</code> on Windows or
+            <code>~/.config/Cephalon Menrva</code> on Linux.
+          </p>
+        </article>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <a class="brand" href="../index.html">
+              <img src="../assets/img/logo.png" alt="" width="30" height="30" />
+              Cephalon&nbsp;Menrva
+            </a>
+            <p>
+              Unofficial, fan-made completion tracker for Warframe. UI and
+              inspiration from WFHelper.
+            </p>
+          </div>
+          <div>
+            <h3>Get it</h3>
+            <ul>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/releases/latest"
+                  >Latest release</a
+                >
+              </li>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/releases"
+                  >All releases</a
+                >
+              </li>
+              <li><a href="install.html">Install guide</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Project</h3>
+            <ul>
+              <li><a href="https://github.com/darkwisperer/Cephalon-Menrva">GitHub</a></li>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/issues"
+                  >Report an issue</a
+                >
+              </li>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/blob/main/CHANGELOG.md"
+                  >Changelog</a
+                >
+              </li>
+              <li><a href="index.html">Docs</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Legal</h3>
+            <ul>
+              <li><a href="../privacy.html">Privacy</a></li>
+              <li><a href="../terms.html">Terms</a></li>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/blob/main/LICENSE"
+                  >MIT license</a
+                >
+              </li>
+              <li><a href="../faq.html">FAQ</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="disclaimer">
+          <p>
+            Warframe and all related content are trademarks of Digital Extremes
+            Ltd. Cephalon Menrva is not affiliated with, endorsed by, or
+            sponsored by Digital Extremes.
+          </p>
+          <p>
+            © <span id="year">2026</span> Cephalon Menrva contributors. Code
+            licensed MIT; Barlow &amp; Rajdhani fonts licensed SIL OFL 1.1.
+          </p>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

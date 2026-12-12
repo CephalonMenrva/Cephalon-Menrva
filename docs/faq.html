@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FAQ — Cephalon Menrva</title>
+    <meta
+      name="description"
+      content="Frequently asked questions about Cephalon Menrva: ban risk, privacy, supported operating systems, SmartScreen warnings, data storage and licensing."
+    />
+    <link rel="icon" href="assets/img/logo.png" type="image/png" />
+    <link rel="stylesheet" href="assets/css/site.css" />
+    <script src="assets/js/site.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <nav class="container nav" aria-label="Main">
+        <a class="brand" href="index.html">
+          <img src="assets/img/logo.png" alt="" width="30" height="30" />
+          Cephalon&nbsp;Menrva
+        </a>
+        <button
+          class="nav-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="nav-links"
+          aria-label="Menu"
+        >
+          ☰
+        </button>
+        <ul class="nav-links" id="nav-links">
+          <li><a href="index.html#features">Features</a></li>
+          <li><a href="docs/index.html">Docs</a></li>
+          <li><a href="faq.html">FAQ</a></li>
+          <li>
+            <a href="https://github.com/darkwisperer/Cephalon-Menrva">GitHub</a>
+          </li>
+          <li>
+            <a class="btn btn-primary btn-sm" href="https://github.com/darkwisperer/Cephalon-Menrva/releases/latest">Download</a>
+          </li>
+        </ul>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="section">
+        <div class="container">
+          <span class="kicker">FAQ</span>
+          <h2>Frequently asked questions</h2>
+          <p class="section-intro">
+            Short answers here; the install and inventory guides cover the rest.
+          </p>
+
+          <div class="faq-list">
+            <details class="faq-item" id="ban">
+              <summary>Will using this get me banned?</summary>
+              <div class="faq-body">
+                <p>
+                  Warframe's ToS prohibits third-party tools that interact with
+                  the game process, and Cephalon Menrva's "refresh from game"
+                  feature does read the game process — the same approach used by
+                  Senpai, WFHelper and AlecaFrame. That single path is the
+                  biggest risk in the project, so it is opt-in behind an
+                  explicit consent gate, revocable at any time, and the whole
+                  scanner lives in one deletable module.
+                </p>
+                <p>
+                  Easy anti-cheat has tolerated these tools so far; that can
+                  change. Everything else in the app (JSON import, checklist,
+                  relic tables, drop data) touches nothing but local files. Use
+                  the memory path at your own risk — see the
+                  <a href="terms.html">terms of service</a>.
+                </p>
+              </div>
+            </details>
+
+            <details class="faq-item" id="privacy">
+              <summary>What data does the app collect?</summary>
+              <div class="faq-body">
+                <p>
+                  None. There is no telemetry, no crash reporting and no
+                  account. Inventory snapshots, completion state, pins and
+                  exclusions are stored as local JSON files on your PC. The app
+                  talks to the network only for: your inventory from Warframe's
+                  own endpoints (after consent, only when you refresh), item
+                  icons from browse.wf (cached on disk), the WARFRAME Wiki
+                  crafting-ingredients page (one fetch on app open, with a
+                  bundled fallback), and GitHub Releases for update checks in
+                  installed builds. <a href="privacy.html">Full policy →</a>
+                </p>
+              </div>
+            </details>
+
+            <details class="faq-item" id="os">
+              <summary>Which operating systems are supported?</summary>
+              <div class="faq-body">
+                <p>
+                  Windows 10/11 and Linux — Ubuntu 24.04 is the tested target.
+                  Windows gets an NSIS installer and a portable
+                  <code>.exe</code>; Linux gets an AppImage.
+                </p>
+              </div>
+            </details>
+
+            <details class="faq-item" id="smartscreen">
+              <summary>Why does Windows SmartScreen warn me?</summary>
+              <div class="faq-body">
+                <p>
+                  Because the installers are not code-signed. Signing costs
+                  money we don't have for a free fan project. Click
+                  <strong>More info → Run anyway</strong> if SmartScreen
+                  blocks the first launch. The in-app updater verifies file
+                  hashes from the release manifest rather than relying on
+                  Authenticode.
+                </p>
+              </div>
+            </details>
+
+            <details class="faq-item" id="account">
+              <summary>Do I need an account or a warframe.market sign-in?</summary>
+              <div class="faq-body">
+                <p>
+                  No. Menrva has no account system, no cloud sync and no
+                  warframe.market integration. Your inventory comes from
+                  Warframe's own endpoints using a session string read locally
+                  — you never hand credentials to this app or anyone else.
+                </p>
+              </div>
+            </details>
+
+            <details class="faq-item" id="no-inventory">
+              <summary>Can I use it without connecting my inventory?</summary>
+              <div class="faq-body">
+                <p>
+                  Yes. The checklist, relic tables and farm rankings all work
+                  without an inventory source — you just get no ownership
+                  counts. Connect a source later in Settings and everything
+                  updates in place.
+                </p>
+              </div>
+            </details>
+
+            <details class="faq-item" id="data">
+              <summary>Where is my data stored, and how do I delete it?</summary>
+              <div class="faq-body">
+                <p>
+                  In the app's data folder:
+                  <code>%APPDATA%\Cephalon Menrva</code> on Windows and
+                  <code>~/.config/Cephalon Menrva</code> on Linux — inventory
+                  snapshots, item cache and settings. Delete that folder and
+                  the app forgets everything; uninstalling does not remove it
+                  for you.
+                </p>
+              </div>
+            </details>
+
+            <details class="faq-item" id="license">
+              <summary>Is it free? What's the license?</summary>
+              <div class="faq-body">
+                <p>
+                  Free, and it stays that way. The code is
+                  <a href="https://github.com/darkwisperer/Cephalon-Menrva/blob/main/LICENSE"
+                    >MIT licensed</a
+                  >. The bundled Barlow and Rajdhani fonts are SIL Open Font
+                  License 1.1. No ads, no paid tier, no Patreon-only features.
+                </p>
+              </div>
+            </details>
+
+            <details class="faq-item" id="contribute">
+              <summary>How do I contribute or report a bug?</summary>
+              <div class="faq-body">
+                <p>
+                  Open an issue or a pull request on
+                  <a href="https://github.com/darkwisperer/Cephalon-Menrva/issues"
+                    >GitHub</a
+                  >. The repo ships with a manual test plan and 100%-coverage
+                  requirements for core logic, so contributions are easy to
+                  verify.
+                </p>
+              </div>
+            </details>
+
+            <details class="faq-item" id="launchers">
+              <summary>Does it work with Heroic, Lutris or Bottles on Linux?</summary>
+              <div class="faq-body">
+                <p>
+                  The EE.log watcher looks in the standard Steam Proton prefix
+                  by default. If your game lives elsewhere (Heroic, Lutris,
+                  Bottles), point the <code>WFC_EE_LOG</code> environment
+                  variable at your prefix's <code>EE.log</code> before launching
+                  the app. Details in the
+                  <a href="docs/install.html">install guide</a>.
+                </p>
+              </div>
+            </details>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <a class="brand" href="index.html">
+              <img src="assets/img/logo.png" alt="" width="30" height="30" />
+              Cephalon&nbsp;Menrva
+            </a>
+            <p>
+              Unofficial, fan-made completion tracker for Warframe. UI and
+              inspiration from WFHelper.
+            </p>
+          </div>
+          <div>
+            <h3>Get it</h3>
+            <ul>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/releases/latest"
+                  >Latest release</a
+                >
+              </li>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/releases"
+                  >All releases</a
+                >
+              </li>
+              <li><a href="docs/install.html">Install guide</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Project</h3>
+            <ul>
+              <li><a href="https://github.com/darkwisperer/Cephalon-Menrva">GitHub</a></li>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/issues"
+                  >Report an issue</a
+                >
+              </li>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/blob/main/CHANGELOG.md"
+                  >Changelog</a
+                >
+              </li>
+              <li><a href="docs/index.html">Docs</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Legal</h3>
+            <ul>
+              <li><a href="privacy.html">Privacy</a></li>
+              <li><a href="terms.html">Terms</a></li>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/blob/main/LICENSE"
+                  >MIT license</a
+                >
+              </li>
+              <li><a href="faq.html">FAQ</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="disclaimer">
+          <p>
+            Warframe and all related content are trademarks of Digital Extremes
+            Ltd. Cephalon Menrva is not affiliated with, endorsed by, or
+            sponsored by Digital Extremes.
+          </p>
+          <p>
+            © <span id="year">2026</span> Cephalon Menrva contributors. Code
+            licensed MIT; Barlow &amp; Rajdhani fonts licensed SIL OFL 1.1.
+          </p>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

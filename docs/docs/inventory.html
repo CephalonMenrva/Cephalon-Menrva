@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Inventory sources — Cephalon Menrva docs</title>
+    <meta
+      name="description"
+      content="How Cephalon Menrva gets your Warframe inventory: opt-in refresh from the game, JSON import, AlecaFrame import, or running without an inventory."
+    />
+    <link rel="icon" href="../assets/img/logo.png" type="image/png" />
+    <link rel="stylesheet" href="../assets/css/site.css" />
+    <script src="../assets/js/site.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <nav class="container nav" aria-label="Main">
+        <a class="brand" href="../index.html">
+          <img src="../assets/img/logo.png" alt="" width="30" height="30" />
+          Cephalon&nbsp;Menrva
+        </a>
+        <button
+          class="nav-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="nav-links"
+          aria-label="Menu"
+        >
+          ☰
+        </button>
+        <ul class="nav-links" id="nav-links">
+          <li><a href="../index.html#features">Features</a></li>
+          <li><a href="index.html">Docs</a></li>
+          <li><a href="../faq.html">FAQ</a></li>
+          <li>
+            <a href="https://github.com/darkwisperer/Cephalon-Menrva">GitHub</a>
+          </li>
+          <li>
+            <a class="btn btn-primary btn-sm" href="https://github.com/darkwisperer/Cephalon-Menrva/releases/latest">Download</a>
+          </li>
+        </ul>
+      </nav>
+    </header>
+
+    <main id="main">
+      <div class="container doc-layout">
+        <aside class="doc-toc" aria-label="Documentation sections">
+          <h2>Docs</h2>
+          <ul>
+            <li><a href="index.html">Overview</a></li>
+            <li><a href="install.html">Install &amp; update</a></li>
+            <li><a href="inventory.html" aria-current="page">Inventory sources</a></li>
+            <li><a href="completion.html">Completion &amp; checklist</a></li>
+            <li><a href="relics.html">Relics &amp; overlay</a></li>
+            <li><a href="troubleshooting.html">Troubleshooting</a></li>
+          </ul>
+        </aside>
+
+        <article class="doc-article">
+          <span class="kicker">Docs</span>
+          <h1>Inventory sources</h1>
+          <p>
+            Warframe has no local inventory API, so the app offers three ways to
+            get your inventory — plus the option to start without one. All
+            sources are configured under <strong>Settings → Inventory</strong>.
+          </p>
+
+          <h2>Refresh from game (opt-in)</h2>
+          <p>
+            The app finds <code>Warframe.x64.exe</code>, reads the session auth
+            string from memory, and fetches your inventory from Warframe's own
+            endpoints. The first click shows a
+            <strong>terms-of-service consent gate</strong> — nothing touches
+            the game process until you accept. Consent is revocable at any
+            time.
+          </p>
+          <ul>
+            <li>
+              <strong>Auto-refresh:</strong> off, 5, 10, 30 or 60 minutes —
+              the same consented path.
+            </li>
+            <li>
+              <strong>Login watcher:</strong> the moment the game logs in, your
+              snapshot updates — no waiting for the auto-refresh timer.
+            </li>
+          </ul>
+
+          <h2>JSON import</h2>
+          <p>
+            Open an <code>inventory.json</code> you already have (the Senpai
+            format), or a snapshot exported by this app. Nothing touches the
+            game process on this path.
+          </p>
+
+          <h2>AlecaFrame import</h2>
+          <p>
+            The app can decrypt AlecaFrame's local <code>lastData.dat</code>
+            cache and use it as the inventory source.
+          </p>
+
+          <h2>Or no inventory at all</h2>
+          <p>
+            You can continue without connecting a source. The completion
+            checklist, relic tables and drop rankings all work — you just get
+            no ownership counts. Connect a source later and everything updates
+            in place.
+          </p>
+
+          <h2>Item icons</h2>
+          <p>
+            Icons are DE game art served by browse.wf and cached on this PC
+            under <code>&lt;userData&gt;/icon-cache/</code>.
+            <strong>Settings → Item icons → Download all icons</strong> fetches
+            the whole set (~90 MB, one batched pass) so browsing works fully
+            offline. Failed lookups fall back to letter tiles — relics fall
+            back to their tier-colored table id — and are not retried until
+            restart.
+          </p>
+        </article>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <a class="brand" href="../index.html">
+              <img src="../assets/img/logo.png" alt="" width="30" height="30" />
+              Cephalon&nbsp;Menrva
+            </a>
+            <p>
+              Unofficial, fan-made completion tracker for Warframe. UI and
+              inspiration from WFHelper.
+            </p>
+          </div>
+          <div>
+            <h3>Get it</h3>
+            <ul>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/releases/latest"
+                  >Latest release</a
+                >
+              </li>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/releases"
+                  >All releases</a
+                >
+              </li>
+              <li><a href="install.html">Install guide</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Project</h3>
+            <ul>
+              <li><a href="https://github.com/darkwisperer/Cephalon-Menrva">GitHub</a></li>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/issues"
+                  >Report an issue</a
+                >
+              </li>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/blob/main/CHANGELOG.md"
+                  >Changelog</a
+                >
+              </li>
+              <li><a href="index.html">Docs</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Legal</h3>
+            <ul>
+              <li><a href="../privacy.html">Privacy</a></li>
+              <li><a href="../terms.html">Terms</a></li>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/blob/main/LICENSE"
+                  >MIT license</a
+                >
+              </li>
+              <li><a href="../faq.html">FAQ</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="disclaimer">
+          <p>
+            Warframe and all related content are trademarks of Digital Extremes
+            Ltd. Cephalon Menrva is not affiliated with, endorsed by, or
+            sponsored by Digital Extremes.
+          </p>
+          <p>
+            © <span id="year">2026</span> Cephalon Menrva contributors. Code
+            licensed MIT; Barlow &amp; Rajdhani fonts licensed SIL OFL 1.1.
+          </p>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

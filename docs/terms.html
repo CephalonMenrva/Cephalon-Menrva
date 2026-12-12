@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Terms of service — Cephalon Menrva</title>
+    <meta
+      name="description"
+      content="Terms of service for Cephalon Menrva: the opt-in memory-scan consent, what that means for your Warframe account, licensing, and disclaimers."
+    />
+    <link rel="icon" href="assets/img/logo.png" type="image/png" />
+    <link rel="stylesheet" href="assets/css/site.css" />
+    <script src="assets/js/site.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <nav class="container nav" aria-label="Main">
+        <a class="brand" href="index.html">
+          <img src="assets/img/logo.png" alt="" width="30" height="30" />
+          Cephalon&nbsp;Menrva
+        </a>
+        <button
+          class="nav-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="nav-links"
+          aria-label="Menu"
+        >
+          ☰
+        </button>
+        <ul class="nav-links" id="nav-links">
+          <li><a href="index.html#features">Features</a></li>
+          <li><a href="docs/index.html">Docs</a></li>
+          <li><a href="faq.html">FAQ</a></li>
+          <li>
+            <a href="https://github.com/darkwisperer/Cephalon-Menrva">GitHub</a>
+          </li>
+          <li>
+            <a class="btn btn-primary btn-sm" href="https://github.com/darkwisperer/Cephalon-Menrva/releases/latest">Download</a>
+          </li>
+        </ul>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="section">
+        <div class="container doc-article">
+          <span class="kicker">Legal</span>
+          <h1>Terms of service</h1>
+          <p class="legal-updated">Last updated: December 2026</p>
+
+          <h2>An unofficial fan project</h2>
+          <p>
+            Cephalon Menrva is an unofficial, fan-made completion tracker for
+            Warframe. It is not affiliated with, endorsed by, or sponsored by
+            Digital Extremes Ltd. "Warframe" and all related assets are the
+            property of Digital Extremes Ltd. By using the app or this website
+            you accept these terms and Warframe's own terms of service.
+          </p>
+
+          <h2>The memory scan, and what consenting means</h2>
+          <p>
+            Warframe's ToS prohibits third-party tools that interact with the
+            game process. The "refresh from game" inventory path — the same
+            approach used by Senpai, WFHelper and AlecaFrame — is the single
+            biggest risk in this project. Therefore:
+          </p>
+          <ul>
+            <li>
+              It is <strong>opt-in</strong>. A consent gate is shown before
+              anything touches the game process, and consent is
+              <strong>revocable at any time</strong> in Settings.
+            </li>
+            <li>
+              The entire scanner lives in one module
+              (<code>main/scan/</code>) so a fork can delete it wholesale and
+              keep a fully working import-only app.
+            </li>
+            <li>
+              Use it <strong>at your own risk</strong>. The authors are not
+              responsible for account consequences. Easy anti-cheat has so far
+              tolerated these tools; that can change.
+            </li>
+          </ul>
+          <p>
+            Everything else — JSON and AlecaFrame imports, the checklist, relic
+            tables, drop rankings — touches nothing but local files and bundled
+            data.
+          </p>
+
+          <h2>No warranty</h2>
+          <p>
+            The app is provided "as is", without warranty of any kind. It is
+            free software under the MIT license; the MIT license terms prevail
+            over anything stated here about warranties or liability.
+          </p>
+
+          <h2>Licenses</h2>
+          <ul>
+            <li>
+              <strong>Code:</strong> MIT — see the
+              <a href="https://github.com/darkwisperer/Cephalon-Menrva/blob/main/LICENSE"
+                >LICENSE file</a
+              >.
+            </li>
+            <li>
+              <strong>Fonts:</strong> Barlow and Rajdhani are licensed under the
+              SIL Open Font License 1.1; both license texts ship inside the app
+              and on this website's font assets.
+            </li>
+            <li>
+              <strong>Game data:</strong> built at dev time from Digital
+              Extremes' Public Export and the WFCD community datasets; icons are
+              served by browse.wf. No game data is redistributed inside the app
+              beyond these pinned open datasets.
+            </li>
+          </ul>
+
+          <h2>Changes to these terms</h2>
+          <p>
+            These terms may be updated as the app evolves; the date at the top
+            of this page always reflects the current version. The authoritative
+            copy lives in the
+            <a href="https://github.com/darkwisperer/Cephalon-Menrva"
+              >public repository</a
+            >.
+          </p>
+
+          <h2>Contact</h2>
+          <p>
+            Questions? Open an issue on
+            <a href="https://github.com/darkwisperer/Cephalon-Menrva/issues"
+              >GitHub</a
+            >.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <a class="brand" href="index.html">
+              <img src="assets/img/logo.png" alt="" width="30" height="30" />
+              Cephalon&nbsp;Menrva
+            </a>
+            <p>
+              Unofficial, fan-made completion tracker for Warframe. UI and
+              inspiration from WFHelper.
+            </p>
+          </div>
+          <div>
+            <h3>Get it</h3>
+            <ul>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/releases/latest"
+                  >Latest release</a
+                >
+              </li>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/releases"
+                  >All releases</a
+                >
+              </li>
+              <li><a href="docs/install.html">Install guide</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Project</h3>
+            <ul>
+              <li><a href="https://github.com/darkwisperer/Cephalon-Menrva">GitHub</a></li>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/issues"
+                  >Report an issue</a
+                >
+              </li>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/blob/main/CHANGELOG.md"
+                  >Changelog</a
+                >
+              </li>
+              <li><a href="docs/index.html">Docs</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Legal</h3>
+            <ul>
+              <li><a href="privacy.html">Privacy</a></li>
+              <li><a href="terms.html">Terms</a></li>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/blob/main/LICENSE"
+                  >MIT license</a
+                >
+              </li>
+              <li><a href="faq.html">FAQ</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="disclaimer">
+          <p>
+            Warframe and all related content are trademarks of Digital Extremes
+            Ltd. Cephalon Menrva is not affiliated with, endorsed by, or
+            sponsored by Digital Extremes.
+          </p>
+          <p>
+            © <span id="year">2026</span> Cephalon Menrva contributors. Code
+            licensed MIT; Barlow &amp; Rajdhani fonts licensed SIL OFL 1.1.
+          </p>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

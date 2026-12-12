@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Completion &amp; checklist — Cephalon Menrva docs</title>
+    <meta
+      name="description"
+      content="How Cephalon Menrva counts completion: mastery rank 30 as mastered, the four progress stages, what's in the checklist, farm rankings and warnings."
+    />
+    <link rel="icon" href="../assets/img/logo.png" type="image/png" />
+    <link rel="stylesheet" href="../assets/css/site.css" />
+    <script src="../assets/js/site.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <nav class="container nav" aria-label="Main">
+        <a class="brand" href="../index.html">
+          <img src="../assets/img/logo.png" alt="" width="30" height="30" />
+          Cephalon&nbsp;Menrva
+        </a>
+        <button
+          class="nav-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="nav-links"
+          aria-label="Menu"
+        >
+          ☰
+        </button>
+        <ul class="nav-links" id="nav-links">
+          <li><a href="../index.html#features">Features</a></li>
+          <li><a href="index.html">Docs</a></li>
+          <li><a href="../faq.html">FAQ</a></li>
+          <li>
+            <a href="https://github.com/darkwisperer/Cephalon-Menrva">GitHub</a>
+          </li>
+          <li>
+            <a class="btn btn-primary btn-sm" href="https://github.com/darkwisperer/Cephalon-Menrva/releases/latest">Download</a>
+          </li>
+        </ul>
+      </nav>
+    </header>
+
+    <main id="main">
+      <div class="container doc-layout">
+        <aside class="doc-toc" aria-label="Documentation sections">
+          <h2>Docs</h2>
+          <ul>
+            <li><a href="index.html">Overview</a></li>
+            <li><a href="install.html">Install &amp; update</a></li>
+            <li><a href="inventory.html">Inventory sources</a></li>
+            <li><a href="completion.html" aria-current="page">Completion &amp; checklist</a></li>
+            <li><a href="relics.html">Relics &amp; overlay</a></li>
+            <li><a href="troubleshooting.html">Troubleshooting</a></li>
+          </ul>
+        </aside>
+
+        <article class="doc-article">
+          <span class="kicker">Docs</span>
+          <h1>Completion &amp; checklist</h1>
+
+          <h2>What counts as "complete"</h2>
+          <p>
+            An item counts as complete when its <strong>mastery rank is
+            attained</strong> — item level 30 / rank 3, read from the
+            inventory's <code>ItemLevels</code>. Every tracked item moves
+            through four progress stages:
+          </p>
+          <ol>
+            <li><strong>Missing</strong> — nothing owned</li>
+            <li><strong>Parts</strong> — blueprint or partial parts owned</li>
+            <li><strong>Unmastered</strong> — built, but not level 30</li>
+            <li><strong>Mastered</strong> — level 30 ✔</li>
+          </ol>
+
+          <h2>What's in the checklist</h2>
+          <p>
+            761 craftable entries, each a separate row:
+          </p>
+          <ul>
+            <li>All Warframes — base, Prime and Deluxe/alt variants where DE
+              treats them as separate items</li>
+            <li>All weapons — base, Prime, Dex, Corrupted and Incarnon-adapted
+              where separate, split into Primary, Secondary, Melee, Archwing,
+              Companion, Modular and RailJack</li>
+            <li>Weapon component blueprints (chassis / neurodisk / system,
+              barrel / receiver / stock) as sub-entries of the parent item</li>
+          </ul>
+          <p>
+            <strong>Excluded on purpose:</strong> mods, arcana, skins,
+            sentinels, pets, gear and resources. Their data stays available,
+            but they don't count toward completion.
+          </p>
+
+          <h2>Dashboard</h2>
+          <p>
+            Headline completion percentage, per-category progress, a Prime
+            rollup, and <strong>"next easiest targets"</strong> — the items
+            closest to done. Pin what you're working on to keep it on the
+            dashboard; exclude items you'll never chase.
+          </p>
+
+          <h2>Farm locations &amp; blueprint requires</h2>
+          <p>
+            Open any item and every missing part gets a ranked
+            <strong>"Where to farm"</strong> list — mission, rotation and drop
+            chance included — from drop tables bundled at build time, so
+            rankings work offline. The item's own blueprint plus every
+            component and resource shows as an icon grid with
+            needed-vs-owned counts.
+          </p>
+
+          <h2>Parts browser</h2>
+          <p>
+            Every blueprint part <em>and</em> crafting material in one grid,
+            with ✔/✘ owned marks and the items that consume each one — the
+            "which weapons need this blueprint?" / "what needs this resource?"
+            lookup.
+          </p>
+
+          <h2>Crafting-ingredient warnings</h2>
+          <p>
+            A handful of weapons are consumed as building materials by other
+            weapons (Cernos feeds Mutalist Cernos, and about 50 more pairs).
+            Those get a <strong>!</strong> badge until the consuming weapons
+            are mastered — and the badge clears itself as they are. If the
+            wiki fetch fails, the app falls back to a bundled WFCD-derived
+            dataset; worst case the warnings stay hidden.
+          </p>
+
+          <h2>Browsing</h2>
+          <p>
+            Tile grids over Warframes and Weapons with search, stage filters
+            and Prime/non-Prime chips. Each tile carries a status ring telling
+            you at a glance what is one step from done.
+          </p>
+        </article>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <a class="brand" href="../index.html">
+              <img src="../assets/img/logo.png" alt="" width="30" height="30" />
+              Cephalon&nbsp;Menrva
+            </a>
+            <p>
+              Unofficial, fan-made completion tracker for Warframe. UI and
+              inspiration from WFHelper.
+            </p>
+          </div>
+          <div>
+            <h3>Get it</h3>
+            <ul>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/releases/latest"
+                  >Latest release</a
+                >
+              </li>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/releases"
+                  >All releases</a
+                >
+              </li>
+              <li><a href="install.html">Install guide</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Project</h3>
+            <ul>
+              <li><a href="https://github.com/darkwisperer/Cephalon-Menrva">GitHub</a></li>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/issues"
+                  >Report an issue</a
+                >
+              </li>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/blob/main/CHANGELOG.md"
+                  >Changelog</a
+                >
+              </li>
+              <li><a href="index.html">Docs</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Legal</h3>
+            <ul>
+              <li><a href="../privacy.html">Privacy</a></li>
+              <li><a href="../terms.html">Terms</a></li>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/blob/main/LICENSE"
+                  >MIT license</a
+                >
+              </li>
+              <li><a href="../faq.html">FAQ</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="disclaimer">
+          <p>
+            Warframe and all related content are trademarks of Digital Extremes
+            Ltd. Cephalon Menrva is not affiliated with, endorsed by, or
+            sponsored by Digital Extremes.
+          </p>
+          <p>
+            © <span id="year">2026</span> Cephalon Menrva contributors. Code
+            licensed MIT; Barlow &amp; Rajdhani fonts licensed SIL OFL 1.1.
+          </p>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

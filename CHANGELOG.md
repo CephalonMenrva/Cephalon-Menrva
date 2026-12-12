@@ -77,6 +77,13 @@ This project follows [Semantic Versioning](https://semver.org/).
   action that saves a copy to a folder of your choice (e.g. straight to the
   Desktop) so it can be attached to bug reports.
 
+- **Project website**: a static GitHub Pages site under `docs/` — landing
+  page with feature tabs and theme gallery, full FAQ, privacy and terms,
+  and install / inventory / completion / relics / troubleshooting docs. No
+  framework and no build step: plain HTML/CSS/JS styled from the app's own
+  Orokin-gold tokens, bundled OFL fonts, and real app screenshots. Enable
+  via repo Settings → Pages (branch `main`, folder `/docs`).
+
 ### Changed
 
 - **The status bar tells "game closed" apart from breakage**: a refresh that

@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Troubleshooting — Cephalon Menrva docs</title>
+    <meta
+      name="description"
+      content="Common Cephalon Menrva problems and fixes: SmartScreen warnings, Linux permissions, missing EE.log, memory-scan misses, offline icons and updates."
+    />
+    <link rel="icon" href="../assets/img/logo.png" type="image/png" />
+    <link rel="stylesheet" href="../assets/css/site.css" />
+    <script src="../assets/js/site.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <nav class="container nav" aria-label="Main">
+        <a class="brand" href="../index.html">
+          <img src="../assets/img/logo.png" alt="" width="30" height="30" />
+          Cephalon&nbsp;Menrva
+        </a>
+        <button
+          class="nav-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="nav-links"
+          aria-label="Menu"
+        >
+          ☰
+        </button>
+        <ul class="nav-links" id="nav-links">
+          <li><a href="../index.html#features">Features</a></li>
+          <li><a href="index.html">Docs</a></li>
+          <li><a href="../faq.html">FAQ</a></li>
+          <li>
+            <a href="https://github.com/darkwisperer/Cephalon-Menrva">GitHub</a>
+          </li>
+          <li>
+            <a class="btn btn-primary btn-sm" href="https://github.com/darkwisperer/Cephalon-Menrva/releases/latest">Download</a>
+          </li>
+        </ul>
+      </nav>
+    </header>
+
+    <main id="main">
+      <div class="container doc-layout">
+        <aside class="doc-toc" aria-label="Documentation sections">
+          <h2>Docs</h2>
+          <ul>
+            <li><a href="index.html">Overview</a></li>
+            <li><a href="install.html">Install &amp; update</a></li>
+            <li><a href="inventory.html">Inventory sources</a></li>
+            <li><a href="completion.html">Completion &amp; checklist</a></li>
+            <li><a href="relics.html">Relics &amp; overlay</a></li>
+            <li><a href="troubleshooting.html" aria-current="page">Troubleshooting</a></li>
+          </ul>
+        </aside>
+
+        <article class="doc-article">
+          <span class="kicker">Docs</span>
+          <h1>Troubleshooting</h1>
+
+          <h2>Windows SmartScreen blocks the installer</h2>
+          <p>
+            Expected: the builds are not code-signed. Click
+            <strong>More info → Run anyway</strong>. The in-app updater
+            verifies file hashes from the release manifest rather than relying
+            on Authenticode signatures.
+          </p>
+
+          <h2>Linux: the memory scan can't read the game</h2>
+          <p>
+            The scan needs ptrace permission. Allow it until the next reboot
+            with <code>sudo sysctl kernel.yama.ptrace_scope=0</code>, or make
+            it permanent with
+            <code>echo 'kernel.yama.ptrace_scope = 0' | sudo tee
+            /etc/sysctl.d/99-ptrace.conf</code> then
+            <code>sudo sysctl --system</code>. Also run the app under the same
+            privileges as the game — typically your Steam Proton user, not
+            root.
+          </p>
+
+          <h2>Linux: AppImage won't start on Ubuntu 24.04+</h2>
+          <p>
+            Install <code>libfuse2t64</code> (<code>sudo apt install
+            libfuse2t64</code>) or start it with
+            <code>--appimage-extract-and-run</code>.
+          </p>
+
+          <h2>The app can't find EE.log (non-Steam Linux installs)</h2>
+          <p>
+            The EE.log watcher looks in the standard Steam Proton prefix. For
+            Heroic, Lutris or Bottles, point the <code>WFC_EE_LOG</code>
+            environment variable at your prefix's <code>EE.log</code> before
+            launching the app.
+          </p>
+
+          <h2>"Refresh from game" finds nothing</h2>
+          <p>
+            The scanner looks for the session auth string in the game's
+            memory. Make sure the game is running and you are logged in, then
+            refresh again. If Digital Extremes changed the memory layout in a
+            game update, the byte pattern and offsets in
+            <code>resources/scan-profiles.json</code> need updating — that's a
+            data file edit, not a rebuild. Report it on
+            <a href="https://github.com/darkwisperer/Cephalon-Menrva/issues">GitHub</a>
+            and meanwhile use JSON or AlecaFrame import.
+          </p>
+
+          <h2>Item icons show as letter tiles</h2>
+          <p>
+            Icons are fetched from browse.wf and cached. If you're offline or
+            a lookup failed, tiles stand in until restart.
+            <strong>Settings → Item icons → Download all icons</strong> (~90 MB)
+            makes browsing fully offline.
+          </p>
+
+          <h2>Crafting-ingredient warnings missing</h2>
+          <p>
+            The warning dataset comes from the WARFRAME Wiki with a bundled
+            fallback. If both are unavailable the warnings simply stay hidden —
+            nothing else is affected.
+          </p>
+
+          <h2>Update checks</h2>
+          <p>
+            Installed builds check GitHub Releases ~8 seconds after startup.
+            <strong>Settings → Updates</strong> shows the state and lets you
+            check manually; downloads are never silent. The portable
+            <code>.exe</code> has no updater by design.
+          </p>
+
+          <h2>Where is my data?</h2>
+          <p>
+            <code>%APPDATA%\Cephalon Menrva</code> on Windows,
+            <code>~/.config/Cephalon Menrva</code> on Linux — inventory
+            snapshots, icon cache and settings. Delete the folder to start
+            fresh.
+          </p>
+        </article>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <a class="brand" href="../index.html">
+              <img src="../assets/img/logo.png" alt="" width="30" height="30" />
+              Cephalon&nbsp;Menrva
+            </a>
+            <p>
+              Unofficial, fan-made completion tracker for Warframe. UI and
+              inspiration from WFHelper.
+            </p>
+          </div>
+          <div>
+            <h3>Get it</h3>
+            <ul>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/releases/latest"
+                  >Latest release</a
+                >
+              </li>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/releases"
+                  >All releases</a
+                >
+              </li>
+              <li><a href="install.html">Install guide</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Project</h3>
+            <ul>
+              <li><a href="https://github.com/darkwisperer/Cephalon-Menrva">GitHub</a></li>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/issues"
+                  >Report an issue</a
+                >
+              </li>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/blob/main/CHANGELOG.md"
+                  >Changelog</a
+                >
+              </li>
+              <li><a href="index.html">Docs</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Legal</h3>
+            <ul>
+              <li><a href="../privacy.html">Privacy</a></li>
+              <li><a href="../terms.html">Terms</a></li>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/blob/main/LICENSE"
+                  >MIT license</a
+                >
+              </li>
+              <li><a href="../faq.html">FAQ</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="disclaimer">
+          <p>
+            Warframe and all related content are trademarks of Digital Extremes
+            Ltd. Cephalon Menrva is not affiliated with, endorsed by, or
+            sponsored by Digital Extremes.
+          </p>
+          <p>
+            © <span id="year">2026</span> Cephalon Menrva contributors. Code
+            licensed MIT; Barlow &amp; Rajdhani fonts licensed SIL OFL 1.1.
+          </p>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

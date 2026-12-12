@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Relics &amp; overlay — Cephalon Menrva docs</title>
+    <meta
+      name="description"
+      content="Cephalon Menrva relic tables and the in-game relic helper overlay: what each relic can still roll for your account, and how the overlay behaves."
+    />
+    <link rel="icon" href="../assets/img/logo.png" type="image/png" />
+    <link rel="stylesheet" href="../assets/css/site.css" />
+    <script src="../assets/js/site.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <nav class="container nav" aria-label="Main">
+        <a class="brand" href="../index.html">
+          <img src="../assets/img/logo.png" alt="" width="30" height="30" />
+          Cephalon&nbsp;Menrva
+        </a>
+        <button
+          class="nav-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="nav-links"
+          aria-label="Menu"
+        >
+          ☰
+        </button>
+        <ul class="nav-links" id="nav-links">
+          <li><a href="../index.html#features">Features</a></li>
+          <li><a href="index.html">Docs</a></li>
+          <li><a href="../faq.html">FAQ</a></li>
+          <li>
+            <a href="https://github.com/darkwisperer/Cephalon-Menrva">GitHub</a>
+          </li>
+          <li>
+            <a class="btn btn-primary btn-sm" href="https://github.com/darkwisperer/Cephalon-Menrva/releases/latest">Download</a>
+          </li>
+        </ul>
+      </nav>
+    </header>
+
+    <main id="main">
+      <div class="container doc-layout">
+        <aside class="doc-toc" aria-label="Documentation sections">
+          <h2>Docs</h2>
+          <ul>
+            <li><a href="index.html">Overview</a></li>
+            <li><a href="install.html">Install &amp; update</a></li>
+            <li><a href="inventory.html">Inventory sources</a></li>
+            <li><a href="completion.html">Completion &amp; checklist</a></li>
+            <li><a href="relics.html" aria-current="page">Relics &amp; overlay</a></li>
+            <li><a href="troubleshooting.html">Troubleshooting</a></li>
+          </ul>
+        </aside>
+
+        <article class="doc-article">
+          <span class="kicker">Docs</span>
+          <h1>Relics &amp; overlay</h1>
+
+          <h2>Relic tables</h2>
+          <p>
+            Around 800 relic tables, each shown with the in-game art of your
+            <strong>best-owned copy</strong>, the Prime parts each one
+            <em>still needs from your account</em>, and the missions it drops
+            in — rotation and drop chance included. Vaulted tables show a
+            "not currently dropping" note instead of missions.
+          </p>
+          <p>
+            Without an inventory source the tables still list every reward;
+            you just don't get the "still needs from you" filtering.
+          </p>
+
+          <h2>The relic helper overlay</h2>
+          <p>
+            While you play, the overlay watches the same EE.log tail as the
+            login watcher. The moment the in-game relic picker opens, a small
+            always-on-top window lists <strong>what those relics can still
+            yield for your account</strong> — every remaining reward with
+            rarity and odds.
+          </p>
+          <ul>
+            <li>
+              It <strong>never steals focus</strong> and never appears in the
+              taskbar.
+            </li>
+            <li>
+              It hides when the picker closes, when you turn it off, or after
+              2 minutes as a safety net.
+            </li>
+            <li>
+              It reads the game's log tail, so it needs
+              <strong>memory-scan consent</strong>; the toggle lives under
+              <strong>Settings → Relic helper overlay</strong>.
+            </li>
+          </ul>
+
+          <figure class="shot" style="margin-top: 1.5rem">
+            <img
+              src="../assets/screenshots/overlay.png"
+              alt="The relic helper overlay listing remaining rewards for the relics opened in the in-game picker"
+              width="1600"
+              height="1000"
+            />
+            <figcaption>
+              The overlay in action: remaining rewards, odds and drop missions
+              while the picker is open.
+            </figcaption>
+          </figure>
+        </article>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <a class="brand" href="../index.html">
+              <img src="../assets/img/logo.png" alt="" width="30" height="30" />
+              Cephalon&nbsp;Menrva
+            </a>
+            <p>
+              Unofficial, fan-made completion tracker for Warframe. UI and
+              inspiration from WFHelper.
+            </p>
+          </div>
+          <div>
+            <h3>Get it</h3>
+            <ul>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/releases/latest"
+                  >Latest release</a
+                >
+              </li>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/releases"
+                  >All releases</a
+                >
+              </li>
+              <li><a href="install.html">Install guide</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Project</h3>
+            <ul>
+              <li><a href="https://github.com/darkwisperer/Cephalon-Menrva">GitHub</a></li>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/issues"
+                  >Report an issue</a
+                >
+              </li>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/blob/main/CHANGELOG.md"
+                  >Changelog</a
+                >
+              </li>
+              <li><a href="index.html">Docs</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Legal</h3>
+            <ul>
+              <li><a href="../privacy.html">Privacy</a></li>
+              <li><a href="../terms.html">Terms</a></li>
+              <li>
+                <a href="https://github.com/darkwisperer/Cephalon-Menrva/blob/main/LICENSE"
+                  >MIT license</a
+                >
+              </li>
+              <li><a href="../faq.html">FAQ</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="disclaimer">
+          <p>
+            Warframe and all related content are trademarks of Digital Extremes
+            Ltd. Cephalon Menrva is not affiliated with, endorsed by, or
+            sponsored by Digital Extremes.
+          </p>
+          <p>
+            © <span id="year">2026</span> Cephalon Menrva contributors. Code
+            licensed MIT; Barlow &amp; Rajdhani fonts licensed SIL OFL 1.1.
+          </p>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
