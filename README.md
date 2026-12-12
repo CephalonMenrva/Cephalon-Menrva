@@ -247,7 +247,13 @@ builds and smoke-tests them on `v*` tags.
   scanner follows
 - AlecaFrame: the `lastData.dat` format the import reads
 - [WFHelper](https://github.com/WFHelper/wfhelper): the interface and
-  behaviors this app is modeled on
+  behaviors this app is modeled on. Development moved to the actively
+  maintained fork [SunlessDantes/WFHelper](https://github.com/SunlessDantes/WFHelper),
+  which is also the reference for the login-response fallback: after game
+  build 2026.12.08 the `?accountId=` query only lives in the request buffer
+  in flight, so the fork rebuilds the auth string from login.php's response
+  (`"Nonce":` + nearby `"id":"…"`), which stays in memory for the whole
+  session
 
 ## Disclaimer
 
