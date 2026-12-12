@@ -3,37 +3,7 @@
 All notable changes to Cephalon Menrva are documented here.
 This project follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
-
-### Fixed
-
-- **Inventory sync works again** (2026-12-12): DE's latest patch restored
-  the auth string's layout in game memory, ending the 2026-12-11 breakage
-  without any app-side change — first successful in-app sync ever logged
-  end-to-end (1,288 entries normalized, `inventory.json` written, timer
-  refreshes firing).
-- **App "not responding" while syncing**: the memory scan ran as one giant
-  blocking walk on Electron's main thread — every Sync click froze the whole
-  window for minutes on a logged-in game, and a failed scan froze it for even
-  longer (the diagnostics triage pass did a second full walk). The region
-  stream is now async: the backends hand over committed-memory chunks one at a
-  time and let the event loop breathe between reads, so IPC, window messages
-  and rendering keep flowing for the whole walk. Pattern search also got
-  faster — a native first-byte scan (`?` is rare in binary memory) plus a
-  byte-wise tail check replaces the all-JS nested loop, turning the dominant
-  cost of a multi-GiB pass from minutes into seconds. And the status bar /
-  Settings now show **"scanning memory…"** before the walk starts, so a slow
-  scan looks like progress instead of a dead window.
-
-### Removed
-
-- **Temporary scan-failure diagnostics** (the 2026-12-11 dev aid): the
-  masked triage report that ran one extra memory walk after a failed scan
-  (`scan diagnostics: …` lines in `main.log`) is gone, with its module and
-  tests. It served its purpose — DE's patch restored the layout — and the
-  failure path is a plain `ERROR [inventory] refresh failed` line again.
-
-## [0.4.0] - 2026-12-10
+## [0.4.0] - 2026-12-12
 
 ### Added
 
@@ -105,16 +75,7 @@ This project follows [Semantic Versioning](https://semver.org/).
   written (account id only). Settings → Inventory grows a **Show
   troubleshooting log** link that reveals the file and an **Export log…**
   action that saves a copy to a folder of your choice (e.g. straight to the
-  Desktop) so it can be attached to bug reports. And when a game update moves
-  the auth string out of the scan profile's reach, the failed scan appends a
-  one-shot **scan diagnostics** report — hit counts for the exact pattern
-  plus loose probes aimed at reworked auth shapes (case-insensitive
-  `accountId`/`token`/`auth`/`session` with per-variant histograms, the JWT
-  prefix `eyJ`, UTF-16LE `accountId`) — and every probe that hits contributes
-  its own memory window, run-masked so field names stay readable
-  (`?accountId=`, `AccountId`) while values never do (all-hex runs become
-  `h`, long token-shaped runs `t`). The next layout change is diagnosable
-  from the exported log alone.
+  Desktop) so it can be attached to bug reports.
 
 ### Changed
 
@@ -190,6 +151,23 @@ This project follows [Semantic Versioning](https://semver.org/).
   (Cernos Prime report): when a recipe resolves, the built item itself joins
   the grid as a tile with `have/needed` counts from the inventory (0/1 →
   1/1 once crafted) and its PEP icon.
+- **Inventory sync works again** (2026-12-12): DE's patch that same day
+  restored the auth string's layout in game memory, ending the 2026-12-11
+  breakage without any app-side change — the first end-to-end sync logged
+  in full (1,288 entries normalized, `inventory.json` written, timer
+  refreshes firing).
+- **App "not responding" while syncing**: the memory scan ran as one giant
+  blocking walk on Electron's main thread — every Sync click froze the whole
+  window for minutes on a logged-in game, and a failed scan could freeze it
+  even longer (it walked memory twice before reporting). The region stream
+  is now async: the backends hand over committed-memory chunks one at a time
+  and let the event loop breathe between reads, so IPC, window messages and
+  rendering keep flowing for the whole walk. Pattern search also got faster —
+  a native first-byte scan (`?` is rare in binary memory) plus a byte-wise
+  tail check replaces the all-JS nested loop, turning the dominant cost of a
+  multi-GiB pass from minutes into seconds. And the status bar / Settings now
+  show **"scanning memory…"** before the walk starts, so a slow scan looks
+  like progress instead of a dead window.
 
 ## [0.3.0] - 2026-12-04
 
