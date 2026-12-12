@@ -7,10 +7,15 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Inventory sync works again** (2026-12-12): DE's latest patch restored
+  the auth string's layout in game memory, ending the 2026-12-11 breakage
+  without any app-side change — first successful in-app sync ever logged
+  end-to-end (1,288 entries normalized, `inventory.json` written, timer
+  refreshes firing).
 - **App "not responding" while syncing**: the memory scan ran as one giant
   blocking walk on Electron's main thread — every Sync click froze the whole
   window for minutes on a logged-in game, and a failed scan froze it for even
-  longer (the diagnostics triage pass does a second full walk). The region
+  longer (the diagnostics triage pass did a second full walk). The region
   stream is now async: the backends hand over committed-memory chunks one at a
   time and let the event loop breathe between reads, so IPC, window messages
   and rendering keep flowing for the whole walk. Pattern search also got
@@ -19,6 +24,14 @@ This project follows [Semantic Versioning](https://semver.org/).
   cost of a multi-GiB pass from minutes into seconds. And the status bar /
   Settings now show **"scanning memory…"** before the walk starts, so a slow
   scan looks like progress instead of a dead window.
+
+### Removed
+
+- **Temporary scan-failure diagnostics** (the 2026-12-11 dev aid): the
+  masked triage report that ran one extra memory walk after a failed scan
+  (`scan diagnostics: …` lines in `main.log`) is gone, with its module and
+  tests. It served its purpose — DE's patch restored the layout — and the
+  failure path is a plain `ERROR [inventory] refresh failed` line again.
 
 ## [0.4.0] - 2026-12-10
 

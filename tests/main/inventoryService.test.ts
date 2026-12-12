@@ -75,17 +75,11 @@ vi.mock("node:fs/promises", async (importOriginal) => {
   };
 });
 
-// Capture log calls so the scan-failure triage report (2026-12-11) can be
-// asserted; the real logger is a disk no-op until initMainLog() runs anyway.
-const logs = vi.hoisted(() => [] as Array<{ level: string; message: string }>);
-
+// Keep logging hermetic in tests: the real logger writes to disk once
+// initMainLog() has run.
 vi.mock("../../main/log", () => ({
-  logInfo: (_scope: string, message: string) => {
-    logs.push({ level: "info", message });
-  },
-  logError: (_scope: string, message: string) => {
-    logs.push({ level: "error", message });
-  },
+  logInfo: () => undefined,
+  logError: () => undefined,
 }));
 
 import { IPC } from "../../shared/ipcChannels";
@@ -374,37 +368,6 @@ describe("inventory refresh via memory scan (M3.3)", () => {
     expect(r).toMatchObject({ kind: "error", message: /HTTP 401/ });
     const r2 = await call(IPC.INVENTORY_REFRESH); // cache cleared -> rescans -> none
     expect(r2).toMatchObject({ kind: "error", message: "no auth string found in game memory" });
-  });
-
-  // 2026-12-11: the auth string moved in memory after a game update. The
-  // failure now carries a triage report (probe hits + masked context) into
-  // the log, so the profile can be fixed from main.log alone.
-  // TEMP-DEV-ONLY: remove with the diagnostics module once sync works.
-  it("scan failure logs a masked diagnostics report before erroring", async () => {
-    logs.length = 0;
-    const backend = {
-      findProcess: () => ({ pid: 4242, name: "Warframe.x64.exe" }),
-      *regions() {
-        // near miss: the strict pattern misses, the ci probe still sees it
-        // (10-digit nonce: below the 6-char run-mask threshold a short nonce
-        // would stay visible, and the real ones are 10 digits)
-        yield Buffer.from("?AccountID=" + "a".repeat(24) + "&nonce=9876543210", "latin1");
-      },
-    };
-    register(makeScanDeps({ backend }).deps);
-    await call(IPC.SETTINGS_SET, { scanConsent: true });
-    const r = await call(IPC.INVENTORY_REFRESH);
-    expect(r).toMatchObject({ kind: "error", message: "no auth string found in game memory" });
-    const diag = logs.find((l) => l.message.startsWith("scan diagnostics:"));
-    expect(diag).toBeDefined();
-    expect(diag!.message).toContain("ci accountId ×1 [AccountID ×1]"); // casing disambiguated
-    expect(diag!.message).toContain("\ncontext[ci accountId]:"); // per-probe masked context
-    expect(diag!.message).toContain("?AccountID="); // v3: field names stay readable
-    expect(diag!.message).toContain("h".repeat(24)); // v3: the value masks as one h-run
-    expect(diag!.message).toContain("extractable ×0");
-    // masked: the raw account/nonce never reach the log
-    expect(diag!.message).not.toContain("a".repeat(24));
-    expect(diag!.message).not.toContain("nonce=9876543210");
   });
 
   it("unsupported platform -> error", async () => {

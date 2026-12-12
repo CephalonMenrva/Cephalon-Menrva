@@ -19,7 +19,6 @@ import {
   type ScanProfile,
 } from "../scan/profile";
 import { pickAuthz } from "../scan/extract";
-import { diagnoseScan, formatDiagnostics } from "../scan/diagnostics";
 import type { ScanBackend } from "../scan/platform/types";
 import { loadJson, saveJsonAtomic, type PersistenceFs } from "../persistence";
 import { logError, logInfo } from "../log";
@@ -293,20 +292,6 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
         setStatus({ kind: "scanning" });
         authz = await pickAuthz(backend.regions(proc.pid), profile);
         if (authz === null) {
-          // TEMP-DEV-ONLY triage pass (2026-12-11: a game update moved the
-          // auth string out of the profile's layout). One extra walk reports
-          // WHAT the memory still holds — probe hits, extractability, masked
-          // context — so main.log alone says how to fix the profile. Purely
-          // best-effort: a diagnostics failure must never mask the real one.
-          // Remove this block with main/scan/diagnostics.ts once sync works.
-          try {
-            logInfo(
-              "inventory",
-              formatDiagnostics(await diagnoseScan(backend.regions(proc.pid), profile)),
-            );
-          } catch (diagErr) {
-            logError("inventory", "scan diagnostics pass failed", diagErr);
-          }
           throw new Error("no auth string found in game memory");
         }
         authzCache.set(proc.pid, authz); // valid for this game process (senpai README)
