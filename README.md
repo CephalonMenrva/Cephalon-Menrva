@@ -216,10 +216,9 @@ E2E suite seeds a userData dir with a fixture inventory, drives the real
 dashboard, grids, relic overlay and detail popups, and needs no browser
 download — it drives the app's own Electron binary.
 
-Automated tests can't touch the live game or the desktop shell. For that,
-work through [`manualTestPlan.md`](./manualTestPlan.md) — a step-by-step
-human checklist covering window chrome, themes, real memory scans, the EE.log
-watcher, file dialogs, wiki cross-checks and installers.
+Automated tests can't touch the live game or the desktop shell — window
+chrome, themes, real memory scans, the EE.log watcher, file dialogs, wiki
+cross-checks and installers are verified manually.
 
 ### Packaging
 

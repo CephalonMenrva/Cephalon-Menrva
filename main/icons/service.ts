@@ -20,7 +20,7 @@ import { prefetchIcons } from "./prefetch";
 
 /* v8 ignore start */ // Electron/fs boundary: paths, scheme registration, IPC wiring.
 // Behavioural coverage: pure iconCache.ts + prefetch.ts, protocol handler
-// below via iconProtocol.test.ts, end-to-end via manualTestPlan §8.
+// below via iconProtocol.test.ts.
 
 const PREFETCH_CONCURRENCY = 6;
 
