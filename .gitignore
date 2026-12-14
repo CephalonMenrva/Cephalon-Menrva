@@ -9,3 +9,6 @@ coverage/
 .cache/
 
 test-results/
+
+# real captured account data — local-only test fixture (tests self-skip without it)
+tests/fixtures/inventory/inventory-live-response.json

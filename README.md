@@ -153,7 +153,7 @@ line, then _Restart to update_. Downloads are never silent — you press
 Download, installing is your decision. The portable `.exe` has no update
 metadata by design, and dev runs stay offline. Builds are unsigned for now;
 the updater verifies file hashes from `latest.yml` rather than Authenticode
-(see `signingPlan.md`).
+(see [`docs/signingPlan.md`](./docs/signingPlan.md)).
 
 ## Terms of service
 

@@ -57,7 +57,7 @@ pass that turned the checklist into a browsable collection tracker.
 
 - Builds are still **unsigned**: Windows SmartScreen will show
   "unknown publisher" on first run (More info → Run anyway). Signing is
-  planned — see `signingPlan.md`.
+  planned — see `docs/signingPlan.md`.
 - The auto-update feed still points at the old GitHub repo names; update
   `build.publish` in `package.json` before relying on in-app updates.
 

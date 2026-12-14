@@ -1,5 +1,5 @@
 // Checklist grid card (UI plan M6.5b): icon tile + stage line + rank bar,
-// WFHelper-style (uiGridPlan §3.1). Same test IDs as ChecklistRow so the
+// WFHelper-style (docs/uiGridPlan.md §3.1). Same test IDs as ChecklistRow so the
 // view tests survive the list -> grid switch.
 
 import { useState } from "react";

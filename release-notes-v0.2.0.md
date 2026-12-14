@@ -51,7 +51,7 @@ does, track every relic, and get an in-game picker helper.
 
 - Builds are **unsigned** for now: Windows SmartScreen will show
   "unknown publisher" on first run (More info → Run anyway). Linux/macOS
-  equivalents apply. Signing is planned — see `signingPlan.md`.
+  equivalents apply. Signing is planned — see `docs/signingPlan.md`.
 - Reading your inventory from the running game is behind an explicit
   consent screen and can be revoked at any time; manual JSON import and
   AlecaFrame import work without it.
