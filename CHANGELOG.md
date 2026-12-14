@@ -87,8 +87,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - **The status bar tells "game closed" apart from breakage**: a refresh that
-  cannot find the Warframe process now reports a benign *Warframe not running*
-  instead of the generic *import failed* — the game simply isn't open (the
+  cannot find the Warframe process now reports a benign _Warframe not running_
+  instead of the generic _import failed_ — the game simply isn't open (the
   normal state when gaming and other heavy apps don't mix), the stored
   snapshot stays valid and nothing is broken. Settings spells out the next
   step ("start the game and press Refresh now, or import a snapshot").

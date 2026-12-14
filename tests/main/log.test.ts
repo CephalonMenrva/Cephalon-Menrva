@@ -51,8 +51,10 @@ describe("formatLine", () => {
 describe("createFileLogger", () => {
   it("appends info and error lines (errors carry the stack)", async () => {
     const { io, appended } = makeIo();
-    const log = createFileLogger("/wfc/logs/main.log", io, () =>
-      new Date("2026-12-10T00:00:00.000Z"),
+    const log = createFileLogger(
+      "/wfc/logs/main.log",
+      io,
+      () => new Date("2026-12-10T00:00:00.000Z"),
     );
     log.info("inventory", "refresh started");
     log.error("inventory", "refresh failed", new Error("HTTP 401"));
@@ -109,7 +111,10 @@ describe("module-level logger", () => {
 
   it("initMainLog targets <userData>/logs/main.log and routes through it", async () => {
     const { io, appended } = makeIo();
-    const file = initMainLog(path.join("C:", "Users", "me", "AppData", "Roaming", "Cephalon Menrva"), io);
+    const file = initMainLog(
+      path.join("C:", "Users", "me", "AppData", "Roaming", "Cephalon Menrva"),
+      io,
+    );
     expect(file.endsWith(path.join("logs", "main.log"))).toBe(true);
     expect(getLogPath()).toBe(file);
     logInfo("inventory", "routed");

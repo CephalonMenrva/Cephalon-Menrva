@@ -42,10 +42,14 @@ export default function WelcomeDialog({
         <h2 className="font-display text-sm tracking-wide text-accent">
           Welcome to Cephalon Menrva
         </h2>
-        <p className="mt-2 text-sm text-muted">Two quick questions — both stay changeable in Settings.</p>
+        <p className="mt-2 text-sm text-muted">
+          Two quick questions — both stay changeable in Settings.
+        </p>
 
         <div className="mt-3 rounded-lg border border-bg-raised bg-bg-base p-3">
-          <h3 className="font-display text-sm text-primary">May Menrva read Warframe&apos;s memory?</h3>
+          <h3 className="font-display text-sm text-primary">
+            May Menrva read Warframe&apos;s memory?
+          </h3>
           <p className="mt-1 text-xs text-muted" data-testid="welcome-scan-note">
             Reading game memory may conflict with DE&apos;s End User License Agreement. Menrva only
             reads the session auth string already present in memory, never writes to the game. Use

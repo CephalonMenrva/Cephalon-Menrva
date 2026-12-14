@@ -50,9 +50,7 @@ export type ExportResult =
 /** Result of the Settings "export log" action (troubleshooting, 2026-12-10):
  *  saves a copy of the main-process log to a user-chosen file. */
 export type LogExportResult =
-  | { kind: "canceled" }
-  | { kind: "exported"; path: string }
-  | { kind: "error"; message: string };
+  { kind: "canceled" } | { kind: "exported"; path: string } | { kind: "error"; message: string };
 
 export interface AppSettings {
   scanConsent: boolean;

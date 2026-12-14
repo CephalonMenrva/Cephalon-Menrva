@@ -2,14 +2,7 @@
 // pre-seeded inventory snapshot, and renders the real completion checklist.
 
 import { _electron as electron, expect, test } from "@playwright/test";
-import {
-  appendFileSync,
-  cpSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { appendFileSync, cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import electronPath from "electron";
@@ -325,7 +318,12 @@ test("relic picker overlay opens/closes from EE.log lines (M6.3)", async () => {
   // welcome gate answered so the popup does not cover the app.
   writeFileSync(
     path.join(userData, "settings.json"),
-    JSON.stringify({ scanConsent: true, refreshMinutes: "off", relicOverlay: true, welcomeAsked: true }),
+    JSON.stringify({
+      scanConsent: true,
+      refreshMinutes: "off",
+      relicOverlay: true,
+      welcomeAsked: true,
+    }),
   );
   const eeLog = path.join(userData, "EE.log");
   writeFileSync(eeLog, "Sys [Info]: boot (before watcher start)\n");

@@ -75,8 +75,7 @@ export function createFileLogger(
   return {
     info: (scope, message) => enqueue(formatLine("INFO", now(), scope, message)),
     error: (scope, message, err) => {
-      const detail =
-        err instanceof Error && err.stack ? `${message}\n${err.stack}` : `${message}`;
+      const detail = err instanceof Error && err.stack ? `${message}\n${err.stack}` : `${message}`;
       enqueue(formatLine("ERROR", now(), scope, detail));
     },
   };
