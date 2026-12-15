@@ -51,13 +51,13 @@ Everything is relative, so this works three ways:
 
 1. **Enable Pages:** repo → Settings → Pages → Source: *Deploy from a branch*
    → Branch: `main`, folder: `/docs` → Save. The site appears at
-   `https://darkwisperer.github.io/Cephalon-Menrva/` within a minute or two.
+   `https://CephalonMenrva.github.io/Cephalon-Menrva/` within a minute or two.
 2. **Custom domain (once you own one):**
    1. Copy `CNAME.example` to `CNAME` and put your real domain in it.
    2. At your DNS provider: four A records for the apex
       (`185.199.108.108`, `185.199.108.109`, `185.199.108.110`,
       `185.199.108.111`) and a CNAME for `www` →
-      `darkwisperer.github.io`.
+      `CephalonMenrva.github.io`.
    3. Wait for DNS to propagate (minutes to hours), then repo → Settings →
       Pages → tick **Enforce HTTPS**.
 3. **Do not commit a `CNAME` file before you own the domain.** GitHub Pages

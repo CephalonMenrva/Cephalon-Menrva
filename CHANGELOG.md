@@ -3,6 +3,36 @@
 All notable changes to Cephalon Menrva are documented here.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [0.4.1] - 2026-12-14
+
+### Fixed
+
+- **Inventory auth on 2026.12.08+ game builds**: that build often leaves the
+  `?accountId=` query string only in the buffer of a request in flight, gone
+  by the time a scan runs. The inventory refresh walk now collects both auth
+  signals at once: the query string with its original semantics, plus a
+  fallback that rebuilds the auth string from the `login.php` response still
+  resident in game memory (the "Nonce" digits and the account id beside
+  them). The fallback only wins when no query-string candidate reached the
+  accept threshold, and logs stay masked to the account id - never the nonce.
+- **Docs wording**: the memory-scan warning explains itself in human terms
+  and says Kuva instead of Dax; the docs footer trademark line was tidied.
+
+### Changed
+
+- **The project moved to the `CephalonMenrva` GitHub organization**: every
+  download, release and docs link now points at `CephalonMenrva/Cephalon-Menrva`,
+  and the app's update feed (`build.publish`) follows - builds made from this
+  version check the org repo for updates.
+- **Tagged CI runs publish a real GitHub Release**: the release job builds
+  with `--publish always`, so the tag's Release carries the installer,
+  portable .exe, AppImage and `latest.yml` - the feed electron-updater reads -
+  instead of leaving artifacts trapped in the workflow run. Releases publish
+  immediately (no draft); the workflow artifacts are kept as a debug copy.
+- **CI stability**: the lockfile is synced with the auto-installed peer deps
+  (`npm ci` works on a clean checkout again) and the coverage gate is a 92%
+  hard floor with soft warnings below the 100% target.
+
 ## [0.4.0] - 2026-12-12
 
 ### Added
@@ -93,7 +123,7 @@ This project follows [Semantic Versioning](https://semver.org/).
   snapshot stays valid and nothing is broken. Settings spells out the next
   step ("start the game and press Refresh now, or import a snapshot").
 - **Update feed now points at the real repo**: the GitHub `publish` config
-  moves from the old placeholder repo names to `darkwisperer/Cephalon-Menrva`
+  moves from the old placeholder repo names to `CephalonMenrva/Cephalon-Menrva`
   (the rebranded project name under the actual GitHub account), so releases
   published from CI land where the built app checks for updates. The
   v0.3.0 note about still pointing at old repo names is resolved.
