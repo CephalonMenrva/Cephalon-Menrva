@@ -24,6 +24,7 @@ const api: WfcApi = {
   getDatabaseStatus: () => ipcRenderer.invoke(IPC.DB_STATUS),
   getCompletionSummary: () => ipcRenderer.invoke(IPC.COMPLETION_GET_SUMMARY),
   getCompletionChecklist: () => ipcRenderer.invoke(IPC.COMPLETION_GET_CHECKLIST),
+  getCompletionExcluded: () => ipcRenderer.invoke(IPC.COMPLETION_GET_EXCLUDED),
   setCompletionPin: (uniqueName) => ipcRenderer.invoke(IPC.COMPLETION_SET_PIN, uniqueName),
   setCompletionExclude: (uniqueName) => ipcRenderer.invoke(IPC.COMPLETION_SET_EXCLUDE, uniqueName),
   getCraftingUsage: () => ipcRenderer.invoke(IPC.CRAFTING_GET_USAGE),

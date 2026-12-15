@@ -143,6 +143,8 @@ export interface WfcApi {
   getDatabaseStatus(): Promise<DatabaseStatus>;
   getCompletionSummary(): Promise<CompletionSummary>;
   getCompletionChecklist(): Promise<ChecklistEntry[]>;
+  /** Excluded-view rows (newest first); Restore = setCompletionExclude again. */
+  getCompletionExcluded(): Promise<ChecklistEntry[]>;
   /** Toggle user pin/exclusion; returns the updated override lists. */
   setCompletionPin(uniqueName: string): Promise<CompletionOverrides>;
   setCompletionExclude(uniqueName: string): Promise<CompletionOverrides>;

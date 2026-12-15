@@ -39,6 +39,31 @@ function toParts(dbEntry: ItemDbEntry, inv: NormalizedInventory | null): Checkli
   }));
 }
 
+/** One checklist row from an item DB entry — shared by buildChecklist and
+ *  buildExcluded so the two lists can never drift apart. */
+function toEntry(e: ItemDbEntry, inv: NormalizedInventory | null, pinned: boolean): ChecklistEntry {
+  return {
+    uniqueName: e.uniqueName,
+    name: e.name,
+    category: e.category,
+    type: e.type,
+    isPrime: e.isPrime,
+    stage: stageFor(e, inv),
+    level: inv?.entries.get(e.uniqueName)?.level ?? 0,
+    buildPrice: e.buildPrice,
+    pinned,
+    parts: toParts(e, inv),
+    craftRequires: e.craftRequires.map((r) => ({
+      uniqueName: r.uniqueName,
+      name: r.name,
+      icon: r.icon,
+      needed: r.count,
+      have: inv?.entries.get(r.uniqueName)?.count ?? 0,
+    })),
+    icon: e.icon,
+  };
+}
+
 /** One checklist row per in-scope item DB entry, minus user exclusions. */
 export function buildChecklist(
   db: ItemDb,
@@ -50,26 +75,30 @@ export function buildChecklist(
   const out: ChecklistEntry[] = [];
   for (const e of db.entries) {
     if (CHECKLIST_EXCLUDED_TYPES.has(e.type) || excluded.has(e.uniqueName)) continue;
-    out.push({
-      uniqueName: e.uniqueName,
-      name: e.name,
-      category: e.category,
-      type: e.type,
-      isPrime: e.isPrime,
-      stage: stageFor(e, inv),
-      level: inv?.entries.get(e.uniqueName)?.level ?? 0,
-      buildPrice: e.buildPrice,
-      pinned: pinned.has(e.uniqueName),
-      parts: toParts(e, inv),
-      craftRequires: e.craftRequires.map((r) => ({
-        uniqueName: r.uniqueName,
-        name: r.name,
-        icon: r.icon,
-        needed: r.count,
-        have: inv?.entries.get(r.uniqueName)?.count ?? 0,
-      })),
-      icon: e.icon,
-    });
+    out.push(toEntry(e, inv, pinned.has(e.uniqueName)));
+  }
+  return out;
+}
+
+/**
+ * The Excluded view's rows: user-excluded items as full checklist entries,
+ * **newest first** (overrides.excluded is append-ordered, so walk it
+ * backwards — a mis-click is easiest to undo from the top). Names that no
+ * longer match a DB entry are skipped silently: there is nothing meaningful
+ * to render and nothing to restore. The Zaw type filter does not apply —
+ * exclusion is a user choice about rows they could see.
+ */
+export function buildExcluded(
+  db: ItemDb,
+  inv: NormalizedInventory | null,
+  overrides: CompletionOverrides,
+): ChecklistEntry[] {
+  const byName = new Map(db.entries.map((e) => [e.uniqueName, e]));
+  const pinned = new Set(overrides.pinned);
+  const out: ChecklistEntry[] = [];
+  for (let i = overrides.excluded.length - 1; i >= 0; i--) {
+    const e = byName.get(overrides.excluded[i]);
+    if (e) out.push(toEntry(e, inv, pinned.has(e.uniqueName)));
   }
   return out;
 }

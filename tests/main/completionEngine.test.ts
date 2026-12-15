@@ -4,6 +4,7 @@ import { normalizeInventory } from "../../main/inventory/normalize";
 import {
   CHECKLIST_EXCLUDED_TYPES,
   buildChecklist,
+  buildExcluded,
   percentMastered,
   rankEasiest,
   stageFor,
@@ -136,6 +137,39 @@ describe("buildChecklist", () => {
       { uniqueName: "/res/ferrite", name: "Ferrite", icon: null, needed: 1500, have: 1 },
       { uniqueName: "/res/gallium", name: "Gallium", icon: "Gallium.png", needed: 15, have: 0 },
     ]);
+  });
+});
+
+describe("buildExcluded — the Excluded view's rows", () => {
+  it("lists only excluded items, newest first (the overrides list is append-order)", () => {
+    const o: CompletionOverrides = { pinned: [], excluded: ["/wf/ashprime", "/wf/ash"] };
+    const rows = buildExcluded(DB, null, o);
+    expect(rows.map((r) => r.uniqueName)).toEqual(["/wf/ash", "/wf/ashprime"]);
+  });
+
+  it("skips stale names that no longer match the database", () => {
+    const o: CompletionOverrides = { pinned: [], excluded: ["/wf/removed", "/w/skana"] };
+    expect(buildExcluded(DB, null, o).map((r) => r.uniqueName)).toEqual(["/w/skana"]);
+  });
+
+  it("empty overrides -> empty list", () => {
+    expect(buildExcluded(DB, null, EMPTY_OVERRIDES)).toEqual([]);
+  });
+
+  it("rows stay inventory-fresh and carry pins; excluded items leave buildChecklist", () => {
+    const o: CompletionOverrides = { pinned: ["/wf/ash"], excluded: ["/wf/ash", "/w/skana"] };
+    const i = inv({ "/wf/ash": 12 }, ["/part/ash chassis"]);
+    const rows = buildExcluded(DB, i, o);
+    expect(rows.map((r) => r.uniqueName)).toEqual(["/w/skana", "/wf/ash"]); // newest first
+    const ash = rows[1];
+    expect(ash).toMatchObject({ stage: "built", level: 12, pinned: true });
+    expect(ash.parts.map((p) => p.owned)).toEqual([true, false, false]);
+    expect(buildChecklist(DB, i, o).map((r) => r.uniqueName)).toEqual(["/wf/ashprime"]);
+  });
+
+  it("the Zaw type filter does not apply — exclusion is a user choice", () => {
+    const o: CompletionOverrides = { pinned: [], excluded: ["/w/zhailu"] };
+    expect(buildExcluded(DB, null, o).map((r) => r.uniqueName)).toEqual(["/w/zhailu"]);
   });
 });
 

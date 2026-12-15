@@ -9,7 +9,7 @@ import type { ChecklistEntry, CompletionOverrides } from "./types";
 import type { ItemDb } from "../data/itemDb/types";
 import type { NormalizedInventory } from "../inventory/types";
 import { loadJson, saveJsonAtomic, type PersistenceDeps } from "../persistence";
-import { buildChecklist, summarize } from "./engine";
+import { buildChecklist, buildExcluded, summarize } from "./engine";
 import { EMPTY_OVERRIDES, sanitizeOverrides, toggleExclude, togglePin } from "./overrides";
 
 export interface CompletionServiceDeps {
@@ -59,6 +59,11 @@ export function registerCompletionIpc(deps: CompletionServiceDeps): CompletionSe
   });
 
   ipcMain.handle(IPC.COMPLETION_GET_CHECKLIST, async () => getChecklist());
+
+  ipcMain.handle(IPC.COMPLETION_GET_EXCLUDED, async () => {
+    const { db, overrides } = await compute();
+    return buildExcluded(db, deps.getInventory(), overrides);
+  });
 
   ipcMain.handle(IPC.COMPLETION_SET_PIN, async (_e, uniqueName: unknown) => {
     const current = await getOverrides();

@@ -33,6 +33,8 @@ export const IPC = {
   // Completion engine (implemented in M4)
   COMPLETION_GET_SUMMARY: "completion:get-summary",
   COMPLETION_GET_CHECKLIST: "completion:get-checklist",
+  /** Excluded-view rows: user-excluded items, newest first. */
+  COMPLETION_GET_EXCLUDED: "completion:get-excluded",
   COMPLETION_SET_PIN: "completion:set-pin",
   COMPLETION_SET_EXCLUDE: "completion:set-exclude",
 
