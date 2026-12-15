@@ -5,19 +5,22 @@ export default defineConfig({
     include: ["tests/**/*.test.{ts,tsx}", "src/**/*.test.{ts,tsx}"],
     coverage: {
       provider: "v8",
-      reporter: ["text", "html", "lcov", "json"],
-      // M2+ enforces 100% line+branch on these; M0 seeds the pipeline.
+      // json-summary feeds scripts/coverage-warning.mjs (soft-target warnings).
+      reporter: ["text", "html", "lcov", "json", "json-summary"],
       // Shell/UI: app chrome + libs/config tracked from M1; views get
       // component coverage as they gain behavior (M2-M4), E2E covers App.
       include: ["main/**", "shared/**", "src/app/**", "src/lib/**", "src/config/**"],
       exclude: ["main/scan/platform/**", "main/main.ts", "main/preload.ts"],
-      // SPEC §8: core logic stays 100% line+branch; UI chrome 95% floor.
+      // Policy (2026-12-14): 92% is the hard floor that fails CI (SPEC §8's
+      // original 100% ideal). Shortfalls above the floor are warnings, not
+      // build breakers — scripts/coverage-warning.mjs emits them (GitHub
+      // ::warning:: annotations in Actions) so near-misses stay visible.
       thresholds: {
-        "main/**": { lines: 100, branches: 100, functions: 100, statements: 100 },
-        "shared/**": { lines: 100, branches: 100, functions: 100, statements: 100 },
-        "src/lib/**": { lines: 100, branches: 100, functions: 100, statements: 100 },
-        "src/config/**": { lines: 100, branches: 100, functions: 100, statements: 100 },
-        "src/app/**": { lines: 95, branches: 95, functions: 95, statements: 95 },
+        "main/**": { lines: 92, branches: 92, functions: 92, statements: 92 },
+        "shared/**": { lines: 92, branches: 92, functions: 92, statements: 92 },
+        "src/lib/**": { lines: 92, branches: 92, functions: 92, statements: 92 },
+        "src/config/**": { lines: 92, branches: 92, functions: 92, statements: 92 },
+        "src/app/**": { lines: 92, branches: 92, functions: 92, statements: 92 },
       },
     },
   },

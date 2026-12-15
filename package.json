@@ -89,7 +89,7 @@
     "inventory:capture": "tsx scripts/capture-inventory.ts",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage",
+    "test:coverage": "vitest run --coverage && node scripts/coverage-warning.mjs",
     "test:e2e": "npm run build && playwright test",
     "test:packaged": "node scripts/smoke-packaged.mjs",
     "lint": "eslint .",
