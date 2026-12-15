@@ -1,5 +1,7 @@
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   LOG_MAX_BYTES,
   copyLogTo,
@@ -106,7 +108,12 @@ describe("module-level logger", () => {
     // fresh import state assumption: earlier describes never called initMainLog,
     // so logInfo/logError before init simply do nothing and never touch fs.
     expect(() => logInfo("app", "silent")).not.toThrow();
+    expect(() => logError("app", "silent")).not.toThrow();
     expect(getLogPath()).toBe("");
+    // exporting before init is an explicit error, not a silent no-op
+    await expect(copyLogTo("C:/out/menrva-log.txt")).rejects.toThrow(
+      "the log file has not been initialized yet",
+    );
   });
 
   it("initMainLog targets <userData>/logs/main.log and routes through it", async () => {
@@ -168,5 +175,33 @@ describe("copyLogTo (Settings -> Export log…)", () => {
         write: async () => {},
       }),
     ).rejects.toThrow("EPERM");
+  });
+});
+
+// The fakes above prove the queue/rotation logic; this runs the real default
+// implementations (defaultIo, defaultCopyIo) against a temp directory — the
+// code path packaged builds actually take.
+describe("default fs-backed io (real temp dir)", () => {
+  it("initMainLog writes through the real fs and copyLogTo copies for real", async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), "wfc-mainlog-"));
+    try {
+      const file = initMainLog(dir); // no io injected -> defaultIo (real mkdir/stat/append)
+      logInfo("app", "first line"); // file does not exist yet -> size() takes its catch -> -1
+      logError("app", "boom", new Error("x")); // second write stats the now-existing file
+      logInfo("app", "ends with newline\n"); // already-terminated line: appended verbatim
+      // real fs I/O settles over several event-loop turns, not one tick
+      await vi.waitFor(async () => {
+        expect(await readFile(file, "utf8")).toContain("ends with newline\n");
+      });
+      const written = await readFile(file, "utf8");
+      expect(written).toContain("INFO [app] first line\n");
+      expect(written).toContain("ERROR [app] boom\nError: x"); // stack follows the message
+      expect(written.endsWith("ends with newline\n")).toBe(true); // no second \n bolted on
+      const dest = path.join(dir, "copy.txt");
+      await copyLogTo(dest); // no io injected -> defaultCopyIo (real read + write)
+      expect(await readFile(dest, "utf8")).toBe(written);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });

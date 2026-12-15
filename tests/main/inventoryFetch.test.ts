@@ -3,11 +3,22 @@ import {
   AuthzCache,
   INVENTORY_URLS,
   InventoryFetchError,
+  describeAuthz,
   fetchInventoryJson,
   type FetchLike,
 } from "../../main/inventory/fetchService";
 
 const AUTHZ = "?accountId=0123456789abcdef01234567&nonce=42";
+
+describe("describeAuthz", () => {
+  it("extracts just the account id, never the nonce", () => {
+    expect(describeAuthz(AUTHZ)).toBe("0123456789abcdef01234567");
+  });
+
+  it("falls back to 'unknown' when no account id is present", () => {
+    expect(describeAuthz("nonsense")).toBe("unknown");
+  });
+});
 
 describe("fetchInventoryJson", () => {
   it("uses the primary host when it succeeds", async () => {
