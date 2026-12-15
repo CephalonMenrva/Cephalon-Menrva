@@ -31,13 +31,17 @@ jobs:
         if: runner.os == 'Windows'
 
   release:
-    name: Build release artifacts
+    name: Build + publish release
     needs: quality
     if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write # lets GITHUB_TOKEN create the Release and upload assets
     strategy:
       matrix:
         os: [windows-latest, ubuntu-24.04]
     runs-on: ${{ matrix.os }}
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -45,11 +49,12 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run dist
+      - run: npm run dist -- --publish always
       - run: xvfb-run -a npm run test:packaged
         if: runner.os == 'Linux'
       - run: npm run test:packaged
         if: runner.os == 'Windows'
+      # kept as a debuggable copy; the Release itself is the update feed
       - uses: actions/upload-artifact@v4
         with:
           name: cephalon-menrva-${{ matrix.os }}
