@@ -177,9 +177,17 @@ You need Node 22 or newer and npm (the repo uses `package-lock.json`).
 
 ```
 npm ci
-npm run dev        # renderer on :5173 + Electron window, auto-reloads
-npm run smoke      # headless boot check: prints "shell mounted: true"
+npm run hooks:install   # one-time per clone: enables the pre-commit lockfile guard
+npm run dev             # renderer on :5173 + Electron window, auto-reloads
+npm run smoke           # headless boot check: prints "shell mounted: true"
 ```
+
+`hooks:install` points git at `.githooks/`, whose `pre-commit` hook runs
+`scripts/check-lockfile.mjs` (also runnable by hand as `npm run
+check:lockfile`): a commit may not change `package.json` without also
+updating `package-lock.json`, because CI installs with `npm ci` and fails
+the moment the two drift apart. Bypass with `git commit --no-verify` if ever
+needed.
 
 Windows 10/11 or Linux (Ubuntu 24.04 tested).
 

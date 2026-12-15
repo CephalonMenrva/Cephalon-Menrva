@@ -95,6 +95,8 @@
     "test:packaged": "node scripts/smoke-packaged.mjs",
     "lint": "eslint .",
     "check:colors": "node scripts/check-color-tokens.mjs",
+    "check:lockfile": "node scripts/check-lockfile.mjs",
+    "hooks:install": "git config core.hooksPath .githooks",
     "format": "prettier --write \"src/**/*.{ts,tsx,css,json}\" \"main/**/*.ts\" \"shared/**/*.ts\" \"tests/**/*.ts\" \"scripts/**/*.{mjs,js}\" \"*.{ts,json,md}\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css,json}\" \"main/**/*.ts\" \"shared/**/*.ts\" \"tests/**/*.ts\" \"scripts/**/*.{mjs,js}\" \"*.{ts,json,md}\"",
     "typecheck": "npm run typecheck:renderer && npm run typecheck:electron",

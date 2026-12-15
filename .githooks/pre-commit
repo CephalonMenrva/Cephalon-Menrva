@@ -1,0 +1,5 @@
+#!/bin/sh
+# Block commits that change package.json without an updated
+# package-lock.json — CI installs with `npm ci` and fails the moment the two
+# drift apart. Enabled per clone with `npm run hooks:install`.
+node scripts/check-lockfile.mjs
