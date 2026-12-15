@@ -6,7 +6,7 @@
     <title>Relics &amp; overlay — Cephalon Menrva docs</title>
     <meta
       name="description"
-      content="Cephalon Menrva relic tables and the in-game relic helper overlay: what each relic can still roll for your account, and how the overlay behaves."
+      content="Cephalon Menrva relic tables and the in-game relic helper overlay: what each relic can still roll for your account, how many runs it statistically takes, and how the overlay behaves."
     />
     <link rel="icon" href="../assets/img/logo.png" type="image/png" />
     <link rel="stylesheet" href="../assets/css/site.css" />
@@ -73,6 +73,40 @@
           <p>
             Without an inventory source the tables still list every reward;
             you just don't get the "still needs from you" filtering.
+          </p>
+
+          <h2>Run odds per reward</h2>
+          <p>
+            Each reward a relic <em>still needs from you</em> carries a
+            one-line estimate — e.g.
+            <strong>≈50 runs · 90% ≤114 (Intact)</strong>: about 50 cracks on
+            average, and 114 Intact cracks to be 90% confident you've seen it
+            at least once. The <strong>?</strong> button on the row opens the
+            full panel.
+          </p>
+          <p>
+            Refining a relic changes its odds, so the panel has a state
+            selector — Intact, Exceptional, Flawless, Radiant — that defaults
+            to the best state you own. A typical rare part rolls at 2% / 4% /
+            6% / 10% across those states. The panel shows:
+          </p>
+          <ul>
+            <li>
+              a <strong>forward line</strong> for the copies you already own:
+              "You own 3 Radiant → 27.1% chance at least one has it."
+            </li>
+            <li>
+              a <strong>confidence ladder</strong>: the average, the median,
+              and the run counts for 90 / 95 / 99% confidence.
+            </li>
+          </ul>
+          <p>
+            One honest caveat: every crack is an independent roll and Warframe
+            has no pity timer, so no run count <em>guarantees</em> a drop —
+            the ladder is confidence, not certitude. Tables whose upstream
+            chances don't add up to 100% (a rare data gap, e.g. Meso D1) are
+            normalized automatically, and a reward only offers the refinement
+            states it actually has.
           </p>
 
           <h2>The relic helper overlay</h2>

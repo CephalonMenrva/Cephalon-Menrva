@@ -1,6 +1,9 @@
 # Relic Odds Plan — M6.1d: "Pigeon-hole" relic math
 
-**Status: PLANNED (2026-12-14)** — decisions (product owner): **solo-only** math
+**Status: SHIPPED (2026-12-14)** — R-1 data (schema 2, per-state chances),
+R-2 math (`shared/relicMath.ts`), R-3 UI (RelicDetail odds panel) and R-4
+polish (db-report sanity flags, docs, manual-test items) all landed the same
+day. Decisions (product owner): **solo-only** math
 (relics the player owns/cracks), lives in the **RelicDetail popup**, **full
 per-state** refinement modeling (we already ship all four state tables).
 
@@ -32,9 +35,11 @@ Sources: official DE drop tables via wiki.warframe.com (`Void Relic`,
   table follows the pattern exactly. `relicData.ts` currently **discards** the
   refined rows (Intact-only canonical) — that's the data change in §3.
 - Data quirks found:
-  - **Meso D1** has 5 rewards summing to 74.66% (one 25.33% common missing
-    upstream). DE always rolls *something* (wiki: rounding never leaves a gap),
-    so: **normalize by the table sum** for math; keep raw values for display.
+  - **Meso D1** has 5 rewards — one common row is missing in *every* state
+    (db:report sums: Intact 74.66, Exceptional 76.66, Flawless 80.00, Radiant
+    83.34 — each gap is exactly that state's common multiplier). DE always
+    rolls *something* (wiki: rounding never leaves a gap), so: **normalize by
+    the table sum** for math; keep raw values for display.
   - **Requiem ETERNA** is Intact-only, 8×9.5% "Rare" requiem relays (sums to
     76%). Per-state modeling makes it fall out naturally: the state selector
     only offers states present in the data.

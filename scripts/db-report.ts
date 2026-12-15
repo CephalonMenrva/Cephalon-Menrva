@@ -14,6 +14,7 @@ import {
   type DropRow,
 } from "../main/data/dropData";
 import { loadDropData } from "../main/data/dropFetch";
+import { buildRelicTables } from "../main/data/relicData";
 import { buildItemDb } from "./item-db-source";
 
 function fmt(r: DropRow): string {
@@ -43,7 +44,8 @@ async function main(): Promise<void> {
     },
   });
 
-  const index = indexDropRows(flattenDropData(data));
+  const dropRows = flattenDropData(data);
+  const index = indexDropRows(dropRows);
 
   // Join statistics across the whole DB (items + their parts).
   let total = 0;
@@ -79,6 +81,31 @@ async function main(): Promise<void> {
       `  ${name.padEnd(24)} → ${rows.length ? rows.map(fmt).join("  |  ") : "(no drop data)"}`,
     );
   }
+
+  // Relic sanity (M6.1d, docs/relicOddsPlan.md): every per-state chance sum
+  // should sit at ~100 for the states a table carries — deviations point at
+  // upstream data gaps (Meso D1's Intact sums to 74.66: one common row is
+  // missing upstream). Tables missing a state are listed too; Requiem ETERNA
+  // is legitimately Intact-only. The odds math normalizes sums itself, so
+  // these lines are upstream-report material, not app breakage.
+  const relicTables = buildRelicTables({}, dropRows);
+  const sumGaps: string[] = [];
+  const missingStates: string[] = [];
+  for (const t of relicTables) {
+    for (const s of ["Exceptional", "Intact", "Flawless", "Radiant"] as const) {
+      if (!t.rewards.some((r) => r.chances[s] !== undefined)) {
+        missingStates.push(`${t.id}: no ${s} rows`);
+        continue;
+      }
+      const sum = t.rewards.reduce((acc, r) => acc + (r.chances[s] ?? 0), 0);
+      if (Math.abs(sum - 100) > 1) sumGaps.push(`${t.id} ${s}: sums to ${sum.toFixed(2)}%`);
+    }
+  }
+  console.log(`\nrelic sanity (${relicTables.length} tables):`);
+  if (sumGaps.length === 0) console.log("  every per-state chance sum within 1% of 100");
+  else for (const g of sumGaps) console.log(`  sum off 100%: ${g}`);
+  if (missingStates.length === 0) console.log("  every table carries all four states");
+  else for (const m of missingStates) console.log(`  missing state: ${m}`);
 }
 
 main().catch((err) => {
