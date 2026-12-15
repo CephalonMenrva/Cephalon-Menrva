@@ -3,6 +3,41 @@
 All notable changes to Cephalon Menrva are documented here.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] - 2026-12-14
+
+### Added
+
+- **Relic run odds**: every relic reward you still need now carries a
+  one-line estimate — e.g. `≈50 runs · 90% ≤114 (Intact)` — and a new **?**
+  button opens a per-reward odds panel: a refinement-state selector
+  (Intact / Exceptional / Flawless / Radiant, defaulting to the best state
+  you own), a forward line for the copies already cracked ("You own 2 Radiant
+  → 19.0% chance at least one has it"), and a confidence ladder — average,
+  median, and the run counts for 90 / 95 / 99% confidence. The math is
+  solo-only (cracks you open yourself) and geometric-distribution
+  **confidence, not certitude**: Warframe has no pity timer, so no run count
+  guarantees a drop. Backed by a pure math module anchored to the wiki squad
+  table and relics.json schema 2, which now carries per-state chances for
+  every reward across all 840 tables — known upstream gaps (Meso D1 is
+  missing one common row in every state) are normalized automatically, and
+  Intact-only tables like Requiem ETERNA offer only the states they have.
+  Plan + write-up: `docs/relicOddsPlan.md`.
+- **`db:report` relic sanity flags**: the report now checks every relic
+  table's per-state chance sums against 100% (deviations point at upstream
+  data gaps — Meso D1 sums to 74.66–83.34% depending on state) and lists
+  tables missing refinement states, so data drift is visible before it
+  reaches the odds UI.
+
+### Changed
+
+- **Dependency modernization**: React 18 → 19, vite 7 → 8 (+
+  @vitejs/plugin-react 6), TypeScript → 7 native `tsc` (the TS 6 API stays
+  aliased in for typescript-eslint until it supports TS ≥ 7.1 — upstream
+  issue #10940), Electron 42 → 45, lockfile v2 → v3, plus PEP 0.6.13 →
+  0.6.14 with @wfcd/items 1.1276.58 (item DB rebuilt) and in-range bumps
+  across the tree (koffi 3.5, jsdom 31, eslint 10, …). The v0.4.1
+  packaged-build checks (ELC-1…4, Manual Test 06) still cover Electron 45.
+
 ## [0.4.1] - 2026-12-14
 
 ### Fixed
