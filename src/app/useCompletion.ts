@@ -10,6 +10,9 @@ export interface CompletionState {
   loading: boolean;
   summary: CompletionSummary | null;
   entries: ChecklistEntry[];
+  /** User-excluded items (newest first) for the Excluded view; Restore is
+   *  toggleExclude() again — setCompletionExclude flips membership. */
+  excluded: ChecklistEntry[];
   /** Weapon -> crafting-ingredient edges; null until loaded (or on failure). */
   usage: CraftingUsage | null;
   reload(): void;
@@ -21,6 +24,7 @@ export function useCompletion(): CompletionState {
   const [loading, setLoading] = useState(true);
   const [summary, setSummary] = useState<CompletionSummary | null>(null);
   const [entries, setEntries] = useState<ChecklistEntry[]>([]);
+  const [excluded, setExcluded] = useState<ChecklistEntry[]>([]);
   const [usage, setUsage] = useState<CraftingUsage | null>(null);
   const [tick, setTick] = useState(0);
 
@@ -32,14 +36,17 @@ export function useCompletion(): CompletionState {
     }
     let live = true;
     setLoading(true);
-    void Promise.all([api.getCompletionSummary(), api.getCompletionChecklist()]).then(
-      ([s, rows]) => {
-        if (!live) return;
-        setSummary(s);
-        setEntries(rows);
-        setLoading(false);
-      },
-    );
+    void Promise.all([
+      api.getCompletionSummary(),
+      api.getCompletionChecklist(),
+      api.getCompletionExcluded(),
+    ]).then(([s, rows, hidden]) => {
+      if (!live) return;
+      setSummary(s);
+      setEntries(rows);
+      setExcluded(hidden);
+      setLoading(false);
+    });
     const off = api.onInventoryStatus(() => setTick((t) => t + 1));
     return () => {
       live = false;
@@ -78,5 +85,5 @@ export function useCompletion(): CompletionState {
     setTick((t) => t + 1);
   }, []);
 
-  return { loading, summary, entries, usage, reload, togglePin, toggleExclude };
+  return { loading, summary, entries, excluded, usage, reload, togglePin, toggleExclude };
 }

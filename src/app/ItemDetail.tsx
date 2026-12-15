@@ -58,6 +58,9 @@ interface ItemDetailProps {
   onClose(): void;
   onPin(): void;
   onExclude(): void;
+  /** "excluded" (Excluded view): the Exclude button becomes Restore — the
+   *  same toggle IPC, so onExclude() is the restore action here too. */
+  variant?: "checklist" | "excluded";
 }
 
 export default function ItemDetail({
@@ -66,6 +69,7 @@ export default function ItemDetail({
   onClose,
   onPin,
   onExclude,
+  variant = "checklist",
 }: ItemDetailProps): React.ReactElement {
   // Farm targets: the whole item when it can drop/buy as one piece (or is a
   // single blueprint), plus each missing craft part. Mastered -> no queries.
@@ -145,17 +149,31 @@ export default function ItemDetail({
           >
             {entry.pinned ? "Unpin" : "Pin"}
           </button>
-          <button
-            type="button"
-            data-testid={`detail-exclude-${entry.uniqueName}`}
-            onClick={() => {
-              onExclude();
-              onClose();
-            }}
-            className="rounded border border-bg-raised px-2 py-1 text-xs text-muted hover:text-primary"
-          >
-            Exclude
-          </button>
+          {variant === "excluded" ? (
+            <button
+              type="button"
+              data-testid={`detail-restore-${entry.uniqueName}`}
+              onClick={() => {
+                onExclude();
+                onClose();
+              }}
+              className="rounded border border-accent px-2 py-1 text-xs text-accent hover:bg-accent/10"
+            >
+              Restore
+            </button>
+          ) : (
+            <button
+              type="button"
+              data-testid={`detail-exclude-${entry.uniqueName}`}
+              onClick={() => {
+                onExclude();
+                onClose();
+              }}
+              className="rounded border border-bg-raised px-2 py-1 text-xs text-muted hover:text-primary"
+            >
+              Exclude
+            </button>
+          )}
           <button
             type="button"
             data-testid={`detail-close-${entry.uniqueName}`}

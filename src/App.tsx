@@ -12,6 +12,7 @@ import WarframesView from "./views/WarframesView";
 import WeaponsView from "./views/WeaponsView";
 import PartsView from "./views/PartsView";
 import RelicsView from "./views/RelicsView";
+import ExcludedView from "./views/ExcludedView";
 import SettingsView from "./views/SettingsView";
 import { initTheme } from "./lib/theme";
 
@@ -21,6 +22,7 @@ const VIEWS: Record<ViewName, React.ComponentType> = {
   weapons: WeaponsView,
   parts: PartsView,
   relics: RelicsView,
+  excluded: ExcludedView,
   settings: SettingsView,
 };
 

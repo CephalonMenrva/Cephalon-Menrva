@@ -17,6 +17,7 @@ describe("useCompletion hook (M4.2)", () => {
     act(() => result.current.reload());
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.entries).toHaveLength(5);
+    expect(result.current.excluded).toEqual([]);
   });
 
   it("no bridge -> empty state, toggles are no-ops", async () => {
@@ -27,6 +28,7 @@ describe("useCompletion hook (M4.2)", () => {
     await result.current.togglePin("/wf/ash");
     await result.current.toggleExclude("/wf/ash");
     expect(result.current.entries).toEqual([]);
+    expect(result.current.excluded).toEqual([]);
   });
 
   it("pin/exclude go through the bridge and refetch the checklist", async () => {
@@ -46,6 +48,19 @@ describe("useCompletion hook (M4.2)", () => {
     await waitFor(() =>
       expect(result.current.entries.some((e) => e.uniqueName === "/wf/mag")).toBe(false),
     );
+    // The Excluded view's data: the row lands in `excluded` (newest first).
+    await waitFor(() =>
+      expect(result.current.excluded.map((e) => e.uniqueName)).toEqual(["/wf/mag"]),
+    );
+    // Restore = the same toggle again; the row returns to the checklist.
+    await act(async () => {
+      await result.current.toggleExclude("/wf/mag");
+    });
+    await waitFor(() =>
+      expect(result.current.entries.some((e) => e.uniqueName === "/wf/mag")).toBe(true),
+    );
+    await waitFor(() => expect(result.current.excluded).toEqual([]));
+    expect(bridge.calls).toEqual(["pin:/wf/ash", "exclude:/wf/mag", "exclude:/wf/mag"]);
   });
 
   it("results arriving after unmount are discarded", async () => {

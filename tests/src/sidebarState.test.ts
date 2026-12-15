@@ -32,6 +32,7 @@ describe("mergeSidebarOrder", () => {
       "warframes",
       "parts",
       "relics",
+      "excluded",
     ]);
     // stored orders from before the cog move may still carry "settings"
     expect(mergeSidebarOrder(["settings", "weapons"])).toEqual([
@@ -40,6 +41,7 @@ describe("mergeSidebarOrder", () => {
       "warframes",
       "parts",
       "relics",
+      "excluded",
     ]);
   });
 
@@ -70,9 +72,10 @@ describe("load/save round trip", () => {
     expect(loadSidebarState()).toEqual({
       width: 250,
       collapsed: true,
-      // "parts" + "relics" were added after this order was stored -> appended
-      // on load; stored "settings" is dropped (cog lives outside the list now)
-      order: ["dashboard", "warframes", "weapons", "parts", "relics"],
+      // "parts", "relics" + "excluded" were added after this order was stored
+      // -> appended on load; stored "settings" is dropped (cog lives outside
+      // the list now)
+      order: ["dashboard", "warframes", "weapons", "parts", "relics", "excluded"],
       weaponsOpen: false,
     });
   });

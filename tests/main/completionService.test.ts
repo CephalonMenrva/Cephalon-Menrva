@@ -134,6 +134,16 @@ describe("completion IPC (M4.1)", () => {
     expect(rows.map((r) => r.uniqueName)).toEqual(["/wf/ash"]);
   });
 
+  it("the excluded channel serves exactly those rows, newest first; toggling back removes them", async () => {
+    await call(IPC.COMPLETION_SET_EXCLUDE, "/wf/ash");
+    await call(IPC.COMPLETION_SET_EXCLUDE, "/w/skana");
+    const hidden = (await call(IPC.COMPLETION_GET_EXCLUDED)) as Array<{ uniqueName: string }>;
+    expect(hidden.map((r) => r.uniqueName)).toEqual(["/w/skana", "/wf/ash"]);
+    await call(IPC.COMPLETION_SET_EXCLUDE, "/wf/ash"); // restore
+    const after = (await call(IPC.COMPLETION_GET_EXCLUDED)) as Array<{ uniqueName: string }>;
+    expect(after.map((r) => r.uniqueName)).toEqual(["/w/skana"]);
+  });
+
   it("junk overrides on disk are sanitized, not fatal", async () => {
     state.data = '{"pinned": [7, "/wf/ash", "/wf/ash"], "excluded": "nope"}';
     register();

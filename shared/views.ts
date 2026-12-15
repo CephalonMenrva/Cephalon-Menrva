@@ -3,7 +3,14 @@
 // Settings is a view but NOT a sidebar entry: it lives behind the cog icon
 // at the bottom of the sidebar (VIEW_NAMES drives the reorderable list).
 
-export const VIEW_NAMES = ["dashboard", "warframes", "weapons", "parts", "relics"] as const;
+export const VIEW_NAMES = [
+  "dashboard",
+  "warframes",
+  "weapons",
+  "parts",
+  "relics",
+  "excluded",
+] as const;
 
 export type ViewName = (typeof VIEW_NAMES)[number] | "settings";
 
@@ -15,6 +22,7 @@ export const VIEW_LABELS: Record<ViewName, string> = {
   weapons: "Weapons",
   parts: "Parts",
   relics: "Relics",
+  excluded: "Excluded",
   settings: "Settings",
 };
 

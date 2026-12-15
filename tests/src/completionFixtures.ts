@@ -245,8 +245,17 @@ export interface FakeBridge {
   summary: CompletionSummary;
 }
 
-export function installBridge(entries: ChecklistEntry[] = ENTRIES): FakeBridge {
-  let current = entries.map((e) => ({ ...e, parts: e.parts.map((p) => ({ ...p })) }));
+export function installBridge(
+  entries: ChecklistEntry[] = ENTRIES,
+  excluded: ChecklistEntry[] = [],
+): FakeBridge {
+  // Excluded-view rows live in their own list (newest first), mirroring the
+  // main process: buildChecklist and buildExcluded partition the DB entries.
+  const excludedNames = new Set(excluded.map((e) => e.uniqueName));
+  const copy = (list: ChecklistEntry[]): ChecklistEntry[] =>
+    list.map((e) => ({ ...e, parts: e.parts.map((p) => ({ ...p })) }));
+  let current = copy(entries.filter((e) => !excludedNames.has(e.uniqueName)));
+  let hidden = copy(excluded);
   const calls: string[] = [];
   const listeners: ((s: never) => void)[] = [];
   const iconListeners: ((p: IconPrefetchProgress) => void)[] = [];
@@ -277,6 +286,7 @@ export function installBridge(entries: ChecklistEntry[] = ENTRIES): FakeBridge {
   const api: Partial<WfcApi> = {
     getCompletionSummary: async () => makeSummary(current),
     getCompletionChecklist: async () => current,
+    getCompletionExcluded: async () => hidden,
     getDropSources: async (name) => DROPS[name] ?? [],
     setCompletionPin: async (uniqueName) => {
       calls.push(`pin:${uniqueName}`);
@@ -288,8 +298,24 @@ export function installBridge(entries: ChecklistEntry[] = ENTRIES): FakeBridge {
     },
     setCompletionExclude: async (uniqueName) => {
       calls.push(`exclude:${uniqueName}`);
-      current = current.filter((e) => e.uniqueName !== uniqueName);
-      return { pinned: [], excluded: [uniqueName] };
+      // Real toggle semantics (the main-process handler flips membership):
+      // exclude moves the row into the hidden list (newest first), exclude
+      // again restores it to the checklist.
+      const row = current.find((e) => e.uniqueName === uniqueName);
+      if (row) {
+        current = current.filter((e) => e.uniqueName !== uniqueName);
+        hidden = [row, ...hidden];
+      } else {
+        const back = hidden.find((e) => e.uniqueName === uniqueName);
+        if (back) {
+          hidden = hidden.filter((e) => e.uniqueName !== uniqueName);
+          current = [...current, back];
+        }
+      }
+      return {
+        pinned: current.filter((e) => e.pinned).map((e) => e.uniqueName),
+        excluded: hidden.map((e) => e.uniqueName),
+      };
     },
     getSettings: async () => bridge.settings,
     getCraftingUsage: async () => bridge.usage,
