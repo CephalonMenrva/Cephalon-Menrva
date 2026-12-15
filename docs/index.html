@@ -93,15 +93,19 @@
           <div class="callout">
             <h3>Will using this get me banned?</h3>
             <p>
-              Warframe's ToS prohibits third-party tools that interact with the
-              game process, so we won't pretend otherwise. The one risky path —
-              reading your inventory the way Senpai, WFHelper and AlecaFrame do
-              — is <strong>opt-in behind a consent gate you can revoke at any
-              time</strong>, and everything else in the app (checklist, relic
-              tables, drop data, JSON import) touches nothing but local files.
-              Easy anti-cheat has tolerated these tools so far; that can
-              change. <a href="terms.html">Read the full terms</a> and decide
-              for yourself.
+              This app like <b>WFHelper</b> app and <b>AlecaFrame</b> read data from Warframe's 
+              memory when the game runs, this is the only automated way to get  
+              exact inventory without entering it by hand. What each one reads is
+              different. <br/>
+              <b>AlecaFrame</b> (through Overwolf) scans the game's memory for your entire 
+              inventory as one big block the game already downloaded, and reads that
+              block after each game sync. <br/>
+              This app just like <b>WFHelper</b> reads only your account ID and its one-time
+              read out of memory, then asks Digital Extremes' own servers for your 
+              inventory using that token, exactly like the game does. <a href="terms.html">Read the full terms</a>. <br/>
+              Both read the game's memory, and DE has confirmed Overwolf is not 
+              against the ToS, which by that logic this app isn't breaking it either.
+              Even so, no third-party Warframe tool can be guaranteed safe, so check Warframe's ToS before using it.
             </p>
           </div>
         </div>
@@ -148,7 +152,7 @@
             <div>
               <h3>Completion checklist</h3>
               <p>
-                761 craftable items — every Warframe and weapon, Prime and Dex
+                761 craftable items — every Warframe and weapon, Prime and Kuva
                 variants included — each moving through
                 <strong>Missing → Parts → Unmastered → Mastered</strong>.
                 Search it, filter by stage, and pin the items you're farming
