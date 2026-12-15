@@ -108,8 +108,8 @@
     "@wfcd/items": "^1.1276.52",
     "electron-updater": "^6.8.11",
     "koffi": "^3.4.0",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "warframe-public-export-plus": "^0.6.13"
   },
   "devDependencies": {
@@ -119,8 +119,8 @@
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.11",
-    "@types/react": "^18.3.32",
-    "@types/react-dom": "^18.3.7",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^4.7.0",
     "@vitest/coverage-v8": "^5.1.2",
     "concurrently": "^10.1.0",
