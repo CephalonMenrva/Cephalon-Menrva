@@ -17,10 +17,10 @@ const entry = (over: Partial<RelicEntry>): RelicEntry => ({
   },
   icon: "/art/E.png",
   helps: [
-    { itemName: "Ash Prime Neuroptics", key: "a", rarity: null, chance: null },
-    { itemName: "Ash Prime Chassis", key: "b", rarity: null, chance: null },
-    { itemName: "Ash Prime Systems", key: "c", rarity: null, chance: null },
-    { itemName: "Braton Prime Stock", key: "d", rarity: null, chance: null },
+    { itemName: "Ash Prime Neuroptics", key: "a", rarity: null, chance: null, chances: {} },
+    { itemName: "Ash Prime Chassis", key: "b", rarity: null, chance: null, chances: {} },
+    { itemName: "Ash Prime Systems", key: "c", rarity: null, chance: null, chances: {} },
+    { itemName: "Braton Prime Stock", key: "d", rarity: null, chance: null, chances: {} },
   ],
   ...over,
 });

@@ -18,6 +18,7 @@ function entry(id: string, tier: string, helps: string[]): RelicEntry {
       key: itemName.toLowerCase(),
       rarity: null,
       chance: null,
+      chances: {},
     })),
   };
 }

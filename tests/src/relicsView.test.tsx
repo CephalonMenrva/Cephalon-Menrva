@@ -11,6 +11,7 @@ const reward = (itemName: string, rarity: string | null = null, chance: number |
   key: itemName.toLowerCase(),
   rarity,
   chance,
+  chances: {},
 });
 
 const VIEW: RelicView = {
@@ -205,9 +206,7 @@ describe("Relics view (M6.1c)", () => {
     const detail = await screen.findByTestId("relic-detail-Axi A1");
     expect(screen.getByTestId("relic-detail-own-Axi A1").textContent).toBe("E 1 · I 3");
     // Relic art rides through the wfc-icon cache scheme.
-    expect(detail.querySelector("img")?.getAttribute("src")).toBe(
-      "wfc-icon://static/art/E.png",
-    );
+    expect(detail.querySelector("img")?.getAttribute("src")).toBe("wfc-icon://static/art/E.png");
     // Full needed list (the row truncates, the popup does not) with odds.
     expect(detail.textContent).toContain("Braton Prime Stock");
     expect(detail.textContent).toContain("Rare");

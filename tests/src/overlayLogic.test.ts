@@ -15,6 +15,7 @@ function entry(id: string, tier: string, helps: string[], owned = false): RelicE
       key: itemName.toLowerCase(),
       rarity: null,
       chance: null,
+      chances: {},
     })),
   };
 }

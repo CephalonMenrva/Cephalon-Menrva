@@ -38,10 +38,18 @@ const pep: Record<string, PepRelicEntry> = {
 
 const rows: DropRow[] = [
   row({ itemName: "Trinity Prime Systems", rarity: "Rare", chance: 12.33 }),
+  // same reward, refined state -> merged into chances, first row wins
+  row({
+    itemName: "Trinity Prime Systems",
+    rarity: "Rare",
+    chance: 10,
+    place: "Axi A1 (Radiant)",
+  }),
   row({ itemName: "Akstiletto Prime Barrel", rarity: "Uncommon", chance: 25.33 }),
-  row({ itemName: "dup once", key: "dup", chance: 25 }), // same key twice -> deduped
+  row({ itemName: "dup once", key: "dup", chance: 25 }), // same key twice -> first wins
   row({ itemName: "dup twice", key: "dup", chance: 10 }),
-  row({ itemName: "radiant only", place: "Axi A1 (Radiant)" }), // non-Intact filtered
+  row({ itemName: "radiant only", chance: 10, place: "Axi A1 (Radiant)" }), // no Intact row
+  row({ itemName: "stateless", chance: 5, place: "Axi A1" }), // no state suffix at all
   row({ itemName: "not a relic", source: "mission", place: "M" }),
   row({ itemName: "no tier", relicTier: null }),
   row({ itemName: "no name", relicName: null }),
@@ -53,7 +61,7 @@ const rows: DropRow[] = [
     relicTier: "Eterna",
     relicName: "Immortal C",
     place: "Eterna Immortal C (Intact)",
-  }),
+  }), // chance stays null upstream
 ];
 
 describe("buildRelicTables (M6.1a)", () => {
@@ -79,7 +87,7 @@ describe("buildRelicTables (M6.1a)", () => {
     ]);
   });
 
-  it("rewards come from Intact rows, deduped by key, alphabetical", () => {
+  it("rewards merge all refinement states, deduped by key (first row wins), alphabetical", () => {
     const a1 = tables.find((t) => t.id === "Axi A1")!;
     expect(a1.rewards).toEqual([
       {
@@ -87,13 +95,42 @@ describe("buildRelicTables (M6.1a)", () => {
         key: "akstiletto prime barrel",
         rarity: "Uncommon",
         chance: 25.33,
+        chances: { Intact: 25.33 },
       },
-      { itemName: "dup once", key: "dup", rarity: null, chance: 25 },
+      { itemName: "dup once", key: "dup", rarity: null, chance: 25, chances: { Intact: 25 } },
+      {
+        itemName: "radiant only",
+        key: "radiant only",
+        rarity: null,
+        chance: null, // no Intact row -> canonical chance stays null
+        chances: { Radiant: 10 },
+      },
+      {
+        itemName: "stateless",
+        key: "stateless",
+        rarity: null,
+        chance: null, // no state suffix -> nothing recorded
+        chances: {},
+      },
       {
         itemName: "Trinity Prime Systems",
         key: "trinity prime systems",
         rarity: "Rare",
         chance: 12.33,
+        chances: { Intact: 12.33, Radiant: 10 },
+      },
+    ]);
+  });
+
+  it("rewards without a chance upstream keep null/empty (ETERNA-style rows)", () => {
+    const eterna = tables.find((t) => t.id === "Eterna Immortal C")!;
+    expect(eterna.rewards).toEqual([
+      {
+        itemName: "Immortal thing",
+        key: "immortal thing",
+        rarity: null,
+        chance: null,
+        chances: {},
       },
     ]);
   });

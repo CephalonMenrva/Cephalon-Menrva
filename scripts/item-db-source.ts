@@ -83,7 +83,7 @@ export function buildItemDb(): ItemDb {
 export function buildRelicDb(dropRows: DropRow[]): RelicDb {
   const pepRelics: Record<string, PepRelicEntry> = readJson(`${PEP_DIR}/ExportRelics.json`);
   return {
-    schema: 1,
+    schema: 2, // 2: per-refinement-state chances on each reward (relic odds math)
     builtAt: new Date().toISOString(),
     sources: {
       pep: readJson(`${PEP_DIR}/package.json`).version,

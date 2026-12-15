@@ -23,8 +23,20 @@ const tables: RelicTable[] = [
       { state: "Radiant", uniqueName: "/n/AxiA1p", icon: "/art/R.png" },
     ],
     rewards: [
-      { itemName: "Ash Prime Neuroptics", key: "ash prime neuroptics", rarity: "Rare", chance: 12 },
-      { itemName: "Braton Prime Stock", key: "braton prime stock", rarity: "Uncommon", chance: 25 },
+      {
+        itemName: "Ash Prime Neuroptics",
+        key: "ash prime neuroptics",
+        rarity: "Rare",
+        chance: 12,
+        chances: {},
+      },
+      {
+        itemName: "Braton Prime Stock",
+        key: "braton prime stock",
+        rarity: "Uncommon",
+        chance: 25,
+        chances: {},
+      },
     ],
   },
   {
@@ -33,7 +45,13 @@ const tables: RelicTable[] = [
     table: "M1",
     variants: [], // no PEP variants -> ownership all zero
     rewards: [
-      { itemName: "Valkyr Prime Systems", key: "valkyr prime systems", rarity: "Rare", chance: 12 },
+      {
+        itemName: "Valkyr Prime Systems",
+        key: "valkyr prime systems",
+        rarity: "Rare",
+        chance: 12,
+        chances: {},
+      },
     ],
   },
   {
@@ -42,7 +60,13 @@ const tables: RelicTable[] = [
     table: "B2",
     variants: [{ state: "Intact", uniqueName: "/n/LithB2s", icon: "/art/B2.png" }],
     rewards: [
-      { itemName: "Braton Prime Stock", key: "braton prime stock", rarity: "Uncommon", chance: 25 },
+      {
+        itemName: "Braton Prime Stock",
+        key: "braton prime stock",
+        rarity: "Uncommon",
+        chance: 25,
+        chances: {},
+      },
     ], // already owned -> helps 0
   },
 ];

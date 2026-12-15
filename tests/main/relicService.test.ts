@@ -27,7 +27,13 @@ const TABLES: RelicTable[] = [
     table: "A1",
     variants: [{ state: "Intact", uniqueName: "/n/AxiA1s", icon: "/art/I.png" }],
     rewards: [
-      { itemName: "Ash Prime Neuroptics", key: "ash prime neuroptics", rarity: "Rare", chance: 12 },
+      {
+        itemName: "Ash Prime Neuroptics",
+        key: "ash prime neuroptics",
+        rarity: "Rare",
+        chance: 12,
+        chances: {},
+      },
     ],
   },
 ];

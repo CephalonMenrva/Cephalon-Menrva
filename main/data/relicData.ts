@@ -27,7 +27,14 @@ export interface RelicReward {
   /** join key (normalizeItemKey) — links rewards to checklist items. */
   key: string;
   rarity: string | null;
+  /** Intact-state chance (canonical display value); null without an Intact row. */
   chance: number | null;
+  /**
+   * Raw chance per refinement state — only states the drop data actually
+   * carries for this reward (Requiem ETERNA is Intact-only; a table with a
+   * single state simply omits the others). Feeds the relic odds math.
+   */
+  chances: Partial<Record<RelicState, number>>;
 }
 
 export interface RelicTable {
@@ -37,7 +44,7 @@ export interface RelicTable {
   table: string;
   /** the four quality variants from PEP; [] when PEP has no entry. */
   variants: RelicVariant[];
-  /** deduped rewards from the Intact-state rows (canonical chances). */
+  /** deduped rewards across all refinement-state rows (per-state chances). */
   rewards: RelicReward[];
 }
 
@@ -75,7 +82,8 @@ export function compareTables(a: string, b: string): number {
   return pa[0] < pb[0] ? -1 : pa[0] > pb[0] ? 1 : pa[1] - pb[1];
 }
 
-const INTACT_SUFFIX = "(Intact)";
+/** Refinement state suffix the drop flattener writes into `place`. */
+const STATE_SUFFIX = /\((Exceptional|Intact|Flawless|Radiant)\)$/;
 
 /**
  * One record per relic table that has drop-reward data. PEP adds the four
@@ -102,7 +110,8 @@ export function buildRelicTables(
   const tables = new Map<string, RelicTable>();
   for (const r of dropRows) {
     if (r.source !== "relic" || !r.relicTier || !r.relicName) continue;
-    if (!r.place.endsWith(INTACT_SUFFIX)) continue; // Intact rows are canonical
+    const m = STATE_SUFFIX.exec(r.place);
+    const state = m ? (m[1] as RelicState) : undefined;
     const pair = `${r.relicTier}|${r.relicName}`;
     const id = `${r.relicTier} ${r.relicName}`;
     let table = tables.get(id);
@@ -110,9 +119,22 @@ export function buildRelicTables(
       table = { id, tier: r.relicTier, table: r.relicName, variants: [], rewards: [] };
       tables.set(id, table);
     }
-    if (!table.rewards.some((w) => w.key === r.key)) {
-      table.rewards.push({ itemName: r.itemName, key: r.key, rarity: r.rarity, chance: r.chance });
+    let reward = table.rewards.find((w) => w.key === r.key);
+    if (!reward) {
+      reward = {
+        itemName: r.itemName,
+        key: r.key,
+        rarity: r.rarity,
+        chance: state === "Intact" ? r.chance : null,
+        chances: {},
+      };
+      table.rewards.push(reward);
     }
+    // First row per (key, state) wins — mirrors the old Intact-only dedupe.
+    if (state !== undefined && r.chance !== null && reward.chances[state] === undefined) {
+      reward.chances[state] = r.chance;
+    }
+    if (state === "Intact" && reward.chance === null) reward.chance = r.chance;
     if (table.variants.length === 0) table.variants = variantsByPair.get(pair) ?? [];
   }
 
