@@ -11,12 +11,20 @@ import type {
 import type { CraftingUsage, CraftingUsageEdge } from "../main/crafting/types";
 import type { DropRow } from "../main/data/dropData";
 import type { ItemDb } from "../main/data/itemDb/types";
-import type { RelicEntry, RelicFilter, RelicTierStat, RelicView } from "../main/relics/engine";
+import type { RelicReward, RelicState } from "../main/data/relicData";
+import type {
+  RelicEntry,
+  RelicFilter,
+  RelicOwnership,
+  RelicTierStat,
+  RelicView,
+} from "../main/relics/engine";
 
 export type { ChecklistEntry, ChecklistPart, CompletionOverrides, CompletionSummary, Stage };
 export type { CraftHaveNeed };
 export type { CraftingUsage, CraftingUsageEdge };
-export type { DropRow, ItemDb, RelicEntry, RelicFilter, RelicTierStat, RelicView };
+export type { DropRow, ItemDb, RelicEntry, RelicFilter, RelicOwnership, RelicTierStat, RelicView };
+export type { RelicReward, RelicState };
 
 export interface AppInfo {
   name: string;

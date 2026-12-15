@@ -20,6 +20,7 @@ function entry(id: string, tier: string, helps: string[]): RelicEntry {
       chance: null,
       chances: {},
     })),
+    chanceSums: {},
   };
 }
 

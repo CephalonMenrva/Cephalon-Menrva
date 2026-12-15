@@ -41,6 +41,7 @@ const VIEW: RelicView = {
         reward("Ash Prime Systems"),
         reward("Braton Prime Stock"),
       ], // 4 -> "+1 more"
+      chanceSums: {},
     },
     {
       id: "Lith M1",
@@ -49,6 +50,7 @@ const VIEW: RelicView = {
       own: { states: {}, total: 0, anyOwned: false },
       icon: null, // variant-less table: no art anywhere
       helps: [reward("Valkyr Prime Systems")],
+      chanceSums: {},
     },
     {
       id: "Lith B2",
@@ -57,6 +59,7 @@ const VIEW: RelicView = {
       own: { states: { Intact: 2 }, total: 2, anyOwned: true },
       icon: "/art/B2.png",
       helps: [],
+      chanceSums: {},
     },
     {
       id: "Vetra Z9",
@@ -65,6 +68,7 @@ const VIEW: RelicView = {
       own: { states: { Golden: 5 }, total: 5, anyOwned: true }, // unknown state -> "?" letter
       icon: null,
       helps: [],
+      chanceSums: {},
     },
   ],
 };

@@ -107,7 +107,11 @@ export default function RelicsView(): React.ReactElement {
       </div>
       {selectedEntry && (
         <Modal testId="relics-modal" onClose={() => setSelected(null)}>
-          <RelicDetail entry={selectedEntry} onClose={() => setSelected(null)} />
+          <RelicDetail
+            key={selectedEntry.id}
+            entry={selectedEntry}
+            onClose={() => setSelected(null)}
+          />
         </Modal>
       )}
     </section>

@@ -22,6 +22,7 @@ const entry = (over: Partial<RelicEntry>): RelicEntry => ({
     { itemName: "Ash Prime Systems", key: "c", rarity: null, chance: null, chances: {} },
     { itemName: "Braton Prime Stock", key: "d", rarity: null, chance: null, chances: {} },
   ],
+  chanceSums: {},
   ...over,
 });
 

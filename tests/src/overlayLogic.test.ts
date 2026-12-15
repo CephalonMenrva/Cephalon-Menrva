@@ -17,6 +17,7 @@ function entry(id: string, tier: string, helps: string[], owned = false): RelicE
       chance: null,
       chances: {},
     })),
+    chanceSums: {},
   };
 }
 

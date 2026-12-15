@@ -26,6 +26,26 @@ export interface RelicEntry {
   icon: string | null;
   /** rewards this relic can drop that the account still needs. */
   helps: RelicReward[];
+  /**
+   * Raw per-state chance totals over ALL table rewards (not just `helps`) —
+   * the odds-math normalizer for tables whose upstream rows don't sum to
+   * 100 (Meso D1's missing common). ≈100 for healthy tables; a state key is
+   * absent when no reward carries that state.
+   */
+  chanceSums: Partial<Record<RelicState, number>>;
+}
+
+const SUM_STATE_ORDER: RelicState[] = ["Exceptional", "Intact", "Flawless", "Radiant"];
+
+/** Sum the raw per-state chances across a table's rewards. */
+export function tableChanceSums(table: RelicTable): Partial<Record<RelicState, number>> {
+  const sums: Partial<Record<RelicState, number>> = {};
+  for (const r of table.rewards)
+    for (const s of SUM_STATE_ORDER) {
+      const c = r.chances[s];
+      if (c !== undefined) sums[s] = (sums[s] ?? 0) + c;
+    }
+  return sums;
 }
 
 /** Best-first quality order used to pick the owned relic's art. */
@@ -104,7 +124,15 @@ export function buildRelicView(
   const entries: RelicEntry[] = tables.map((t) => {
     const own = relicOwnership(t, inv);
     const helps = t.rewards.filter((r) => need.has(resolveKey(r.itemName)));
-    return { id: t.id, tier: t.tier, table: t.table, own, icon: relicArtIcon(t, own), helps };
+    return {
+      id: t.id,
+      tier: t.tier,
+      table: t.table,
+      own,
+      icon: relicArtIcon(t, own),
+      helps,
+      chanceSums: tableChanceSums(t),
+    };
   });
 
   const byTierMap = new Map<string, RelicTierStat>();
