@@ -9,6 +9,16 @@ import electronPath from "electron";
 
 const ROOT = path.join(__dirname, "..", "..");
 
+// Item-count assertions derive from the bundled DB instead of a hardcoded
+// pin: a WF data-package bump + `npm run db:build` changes the entry count,
+// and a stale pin used to break CI (see docs/wfDataBump.md). This reads the
+// same file the app loads in a dev checkout (main/data/service.ts), so the
+// spec and the app can never disagree; what the assertion still guards is
+// the wiring — the "data:" segment once rendered hardcoded "not loaded"
+// while the DB was loaded.
+const itemDb = JSON.parse(readFileSync(path.join(ROOT, "resources", "item-db.json"), "utf8"));
+const DB_ITEM_COUNT_TEXT = `${itemDb.entries.length} items`;
+
 test("boot -> seeded inventory -> dashboard, warframes, settings", async () => {
   const userData = mkdtempSync(path.join(os.tmpdir(), "wfc-e2e-"));
   cpSync(
@@ -42,7 +52,7 @@ test("boot -> seeded inventory -> dashboard, warframes, settings", async () => {
 
     // Status bar reports the real bundled-DB state (regression: the "data:"
     // segment used to be hardcoded "not loaded" while the DB was loaded).
-    await expect(page.getByTestId("status-data")).toContainText("768 items");
+    await expect(page.getByTestId("status-data")).toContainText(DB_ITEM_COUNT_TEXT);
 
     // Seeded snapshot -> dashboard headline.
     await expect(page.getByTestId("dashboard-percent")).toBeVisible();
@@ -227,7 +237,7 @@ test("boot -> seeded inventory -> dashboard, warframes, settings", async () => {
 
     // Settings shows bundled data stamp + app version.
     await page.getByTestId("nav-settings").click();
-    await expect(page.getByTestId("data-status")).toContainText("768 items");
+    await expect(page.getByTestId("data-status")).toContainText(DB_ITEM_COUNT_TEXT);
     await expect(page.getByTestId("data-status")).toContainText("Relic tables:");
     await expect(page.getByTestId("data-status")).toContainText("App v");
 
@@ -282,7 +292,7 @@ test("fresh session (no inventory) -> pinned card shows on the dashboard", async
     // (the bundled DB is up even without an inventory).
     await expect(page.getByTestId("dashboard-empty")).toBeVisible();
     await expect(page.getByTestId("dashboard-percent")).toHaveCount(0);
-    await expect(page.getByTestId("status-data")).toContainText("768 items");
+    await expect(page.getByTestId("status-data")).toContainText(DB_ITEM_COUNT_TEXT);
     await expect(page.getByTestId("status-inventory")).toContainText("not connected");
 
     // The grids work without an inventory (all stages "missing"): pin a

@@ -18,7 +18,7 @@ picker opens.
 
 In the app:
 
-- Completion checklist: every craftable item (761 of them) moves through
+- Completion checklist: every craftable item (768 of them) moves through
   `Missing → Parts → Unmastered → Mastered` — level 30 counts as mastered.
   Prime and Dex variants are their own rows.
 - Dashboard: headline percentage, per-category progress, prime rollup and
@@ -201,6 +201,11 @@ redistribution):
 | `npm run db:build`    | Merge `warframe-public-export-plus` + `@wfcd/items` → `resources/item-db.json`   |
 | `npm run db:report`   | Fetch drops.warframestat.us (cached in `.cache/`), print best-farm rows per item |
 | `npm run db:fixtures` | Regenerate the golden test fixtures from the installed data packages             |
+
+Bumping `@wfcd/items` or `warframe-public-export-plus`? Follow the checklist
+in [docs/wfDataBump.md](docs/wfDataBump.md): db rebuild, fixture
+regeneration, and where item counts live (the e2e count assertions are
+derived from `resources/item-db.json`, so they never need a manual pin).
 
 If DE changes the memory layout, edit `resources/scan-profiles.json`
 (pattern + offsets) — no rebuild needed.
