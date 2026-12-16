@@ -3,6 +3,18 @@
 All notable changes to Cephalon Menrva are documented here.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- **Crafted-but-unranked items no longer stage as "Parts"**: owning an item
+  (frame, weapon, archwing) at 0 XP — built in the foundry but never ranked —
+  now stages as **built** and lands under the _Unmastered_ filter instead of
+  showing up as a parts-missing partial. DE lists blueprints under their own
+  `…Blueprint` uniqueNames, so owning the item's own uniqueName always means
+  it was assembled; the old ladder only reached "built" once the first XP
+  ticked in (Lavos Prime, Bonewidow, Elytron, Fulmin, Mausolon were affected).
+
 ## [0.5.0] - 2026-12-14
 
 ### Added

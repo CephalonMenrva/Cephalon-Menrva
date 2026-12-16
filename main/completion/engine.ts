@@ -23,8 +23,11 @@ export function stageFor(dbEntry: ItemDbEntry, inv: NormalizedInventory | null):
   const own = inv?.entries.get(dbEntry.uniqueName) ?? undefined;
   const level = own?.level ?? 0;
   if (level >= MASTERY_LEVEL) return "mastered";
-  if (level > 0) return "built";
-  if (own) return "partial"; // blueprint owned (level 0 slot)
+  // Owning the item itself means it was assembled — even at 0 XP (crafted but
+  // never ranked, e.g. a fresh Lavos Prime) that stages as built. Blueprints
+  // never land here: DE tracks them under their own …Blueprint uniqueNames,
+  // so "partial" below is the only path for not-yet-assembled items.
+  if (own) return "built";
   const parts = dbEntry.parts;
   if (parts.length > 0 && parts.some((p) => inv?.entries.has(p.uniqueName))) return "partial";
   return "missing";

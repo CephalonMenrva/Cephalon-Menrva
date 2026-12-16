@@ -94,13 +94,30 @@ function inv(
 }
 
 describe("stageFor — the progress ladder (SPEC §1)", () => {
-  it("mastered / built / blueprint-partial / parts-partial / missing", () => {
+  it("mastered / built / crafted-unranked / parts-partial / missing", () => {
     expect(stageFor(ASH, inv({ "/wf/ash": 30 }))).toBe("mastered");
     expect(stageFor(ASH, inv({ "/wf/ash": 12 }))).toBe("built");
-    expect(stageFor(ASH, inv({}, ["/wf/ash"]))).toBe("partial"); // blueprint, never built
+    expect(stageFor(ASH, inv({}, ["/wf/ash"]))).toBe("built"); // crafted, never ranked
     expect(stageFor(ASH, inv({}, ["/part/ash sys"]))).toBe("partial"); // one part owned
     expect(stageFor(ASH, inv({}))).toBe("missing");
     expect(stageFor(ASH, null)).toBe("missing"); // no inventory loaded
+  });
+
+  it("regression: a crafted-but-unranked frame in the grouped live format stages as built", () => {
+    // Real-world shape (Lavos Prime report 2026-12-16): inventory.php lists
+    // the assembled frame with XP 0 until it is ranked. It must show under
+    // Unmastered (built), not as a parts-missing partial.
+    const live = normalizeInventory(
+      { Suits: [{ ItemType: "/wf/ashprime", ItemCount: 1, XP: 0 }] },
+      { fetchedAt: "2026-12-02T00:00:00Z" },
+    );
+    expect(stageFor(ASH_PRIME, live)).toBe("built");
+    // …and the same frame at any positive sub-rank XP stays built.
+    const ranked = normalizeInventory(
+      { Suits: [{ ItemType: "/wf/ashprime", ItemCount: 1, XP: 12_345 }] },
+      { fetchedAt: "2026-12-02T00:00:00Z" },
+    );
+    expect(stageFor(ASH_PRIME, ranked)).toBe("built");
   });
 });
 
