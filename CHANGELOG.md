@@ -3,7 +3,7 @@
 All notable changes to Cephalon Menrva are documented here.
 This project follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.5.1] - 2026-12-16
 
 ### Fixed
 
@@ -14,6 +14,14 @@ This project follows [Semantic Versioning](https://semver.org/).
   `…Blueprint` uniqueNames, so owning the item's own uniqueName always means
   it was assembled; the old ladder only reached "built" once the first XP
   ticked in (Lavos Prime, Bonewidow, Elytron, Fulmin, Mausolon were affected).
+
+### Changed
+
+- **E2E item-count assertions derive from the bundled DB** instead of a
+  hardcoded pin, so a future `@wfcd/items` / PEP bump can't stale them again
+  (the 761 → 768 refresh broke CI this way). `docs/wfDataBump.md` now
+  documents the whole bump checklist — rebuild, fixture regen, and where
+  counts live.
 
 ## [0.5.0] - 2026-12-14
 
