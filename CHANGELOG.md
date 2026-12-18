@@ -3,6 +3,19 @@
 All notable changes to Cephalon Menrva are documented here.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- **Relics now load in packaged builds**: `relics.json` was never listed in
+  electron-builder's `extraResources`, so every installer since the Relics
+  view shipped (through 0.5.1) booted with the view stuck on _Loading
+  relics…_ forever — the dev checkout worked because it reads the file
+  straight from the repo. The packaged smoke test now also requires a
+  `relics loaded: N tables` marker (verified to fail when the resource is
+  missing), and the Relics view surfaces load failures as an error message
+  instead of an endless spinner.
+
 ## [0.5.1] - 2026-12-16
 
 ### Fixed

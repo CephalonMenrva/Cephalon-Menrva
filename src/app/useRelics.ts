@@ -7,11 +7,16 @@ import type { RelicView } from "../../shared/api";
 export interface RelicState {
   loading: boolean;
   view: RelicView | null;
+  /** Failure message when the view could not be loaded (e.g. the bundled
+   *  relics.json is missing from the install) — shown instead of an
+   *  endless spinner. */
+  error: string | null;
 }
 
 export function useRelics(): RelicState {
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<RelicView | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
 
   useEffect(() => {
@@ -22,11 +27,19 @@ export function useRelics(): RelicState {
     }
     let live = true;
     setLoading(true);
-    void api.getRelicView().then((v) => {
-      if (!live) return;
-      setView(v);
-      setLoading(false);
-    });
+    setError(null);
+    void api
+      .getRelicView()
+      .then((v) => {
+        if (!live) return;
+        setView(v);
+        setLoading(false);
+      })
+      .catch((e: unknown) => {
+        if (!live) return;
+        setError(e instanceof Error ? e.message : String(e));
+        setLoading(false);
+      });
     const off = api.onInventoryStatus(() => setTick((t) => t + 1));
     return () => {
       live = false;
@@ -34,5 +47,5 @@ export function useRelics(): RelicState {
     };
   }, [tick]);
 
-  return { loading, view };
+  return { loading, view, error };
 }

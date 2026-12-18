@@ -74,16 +74,19 @@ const VIEW: RelicView = {
 };
 
 let viewPayload: RelicView | null = VIEW;
+let relicFailure: string | null = null;
 let relicCalls = 0;
 let statusListeners: (() => void)[] = [];
 
 function installBridge() {
   viewPayload = VIEW;
+  relicFailure = null;
   relicCalls = 0;
   statusListeners = [];
   const api: Partial<WfcApi> = {
     getRelicView: async () => {
       relicCalls++;
+      if (relicFailure !== null) throw new Error(relicFailure);
       return viewPayload as RelicView;
     },
     getDropSources: async (name) =>
@@ -194,6 +197,17 @@ describe("Relics view (M6.1c)", () => {
     expect((await screen.findByTestId("relics-summary")).textContent).toContain(
       "No inventory loaded",
     );
+  });
+
+  it("load failure shows the error instead of an endless spinner", async () => {
+    // Regression guard for packaged builds that shipped without relics.json:
+    // the view must say what went wrong, not spin on "Loading relics…".
+    relicFailure = "relics.json not found (looked in: C:\\app)";
+    render(<RelicsView />);
+    const err = await screen.findByTestId("relics-error");
+    expect(err.textContent).toContain("relics.json not found");
+    expect(screen.queryByTestId("relics-grid")).toBeNull();
+    expect(screen.queryByText("Loading relics…")).toBeNull();
   });
 
   it("re-fetches when the inventory status changes", async () => {

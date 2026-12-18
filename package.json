@@ -46,6 +46,10 @@
       {
         "from": "resources/crafting-usage.json",
         "to": "crafting-usage.json"
+      },
+      {
+        "from": "resources/relics.json",
+        "to": "relics.json"
       }
     ],
     "win": {

@@ -16,6 +16,10 @@ import { IPC } from "../shared/ipcChannels";
 
 const DEV_SERVER_URL = process.env.VITE_DEV_SERVER_URL;
 const SMOKE = process.env.WFC_SMOKE === "1";
+// Resolves once the relic-resource smoke marker has been emitted (success or
+// failure); assigned in whenReady and awaited before the smoke-mode exit so
+// scripts/smoke-packaged.mjs never races the app quitting mid-load.
+let relicSmoke: Promise<void> = Promise.resolve();
 
 // One-time data migration for the WFCompletionist -> Cephalon Menrva rename:
 // pre-rename builds stored saves under %APPDATA%\<package name> (Electron
@@ -86,7 +90,13 @@ function createWindow(): BrowserWindow {
         )
         .then((shellMounted: boolean) => {
           console.log(`[smoke] renderer loaded, shell mounted: ${shellMounted}`);
-          setTimeout(() => (shellMounted ? app.quit() : app.exit(1)), 500);
+          if (!shellMounted) {
+            app.exit(1);
+            return;
+          }
+          // Let the relic-resource marker flush before quitting so the
+          // packaged smoke's "relics loaded" check can't race the exit.
+          void relicSmoke.then(() => setTimeout(() => app.quit(), 500));
         })
         .catch(() => app.exit(1));
     });
@@ -185,6 +195,14 @@ app.whenReady().then(async () => {
     getInventory: inventory.getInventory,
     getChecklist: completion.getChecklist,
   });
+  // Smoke marker (scripts/smoke-packaged.mjs): the relic tables are a
+  // separate bundled resource, so a packaging slip must not go unnoticed.
+  // Failures are swallowed — the smoke check fails on the missing marker and
+  // the renderer shows its own error state.
+  relicSmoke = data
+    .getRelicDb()
+    .then((db) => console.log(`[smoke] relics loaded: ${db.tables.length} tables`))
+    .catch(() => undefined);
   // M6.8: crafting-ingredient usage — live wiki check on boot, bundled
   // fallback when offline (default deps handle fetch + resource lookup).
   registerCraftingUsageIpc({ getItemDb: data.getItemDb });

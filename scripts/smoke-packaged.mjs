@@ -1,5 +1,7 @@
 // Smoke-tests the *packaged* build (SPEC §9 M5.3): launches the artifact with
-// WFC_SMOKE=1 and requires the shell-mounted marker + clean exit.
+// WFC_SMOKE=1 and requires the shell-mounted + relic-loaded markers and a
+// clean exit. The relic marker guards the separately-packaged relics.json —
+// a packaging slip used to ship a Relics view stuck on "Loading relics…".
 // Run after `npm run dist` (or dist:win / dist:linux).
 
 import { spawn } from "node:child_process";
@@ -40,9 +42,16 @@ const child = spawn(artifact, args, {
 
 let out = "";
 let killed = false;
+let shellOk = false;
+let relicsOk = false;
+const RELIC_MARKER = /relics loaded: \d+ tables/;
 child.stdout.on("data", (d) => {
   out += String(d);
-  if (out.includes("shell mounted: true") && !killed) {
+  shellOk = out.includes("shell mounted: true");
+  relicsOk = RELIC_MARKER.test(out);
+  // Backstop kill once both markers are in: in smoke mode the app quits
+  // itself 500ms after the shell mounts, so this rarely fires first.
+  if (shellOk && relicsOk && !killed) {
     killed = true;
     child.kill();
   }
@@ -60,10 +69,16 @@ const timeout = setTimeout(() => {
 
 child.on("close", () => {
   clearTimeout(timeout);
-  if (killed && out.includes("shell mounted: true")) {
+  if (shellOk && relicsOk) {
     console.log("[packaged-smoke] OK:", artifact);
     process.exit(0);
   }
-  console.error("[packaged-smoke] FAIL:", artifact, "\noutput:", out);
+  console.error(
+    "[packaged-smoke] FAIL:",
+    artifact,
+    `(shell mounted: ${shellOk}, relics loaded: ${relicsOk})`,
+    "\noutput:",
+    out,
+  );
   process.exit(1);
 });

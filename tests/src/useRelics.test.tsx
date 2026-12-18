@@ -43,6 +43,24 @@ describe("useRelics hook (M6.1c)", () => {
     await waitFor(() => expect(result.current.view?.totalTables).toBe(2));
   });
 
+  it("failed loads surface an error instead of spinning forever", async () => {
+    // Regression guard: a rejected getRelicView (e.g. relics.json missing
+    // from a packaged install) used to leave the view on "Loading relics…".
+    Object.defineProperty(window, "api", {
+      configurable: true,
+      value: {
+        getRelicView: async (): Promise<RelicView> => {
+          throw new Error("relics.json not found");
+        },
+        onInventoryStatus: () => () => undefined,
+      },
+    });
+    const { result } = renderHook(() => useRelics());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.view).toBeNull();
+    expect(result.current.error).toBe("relics.json not found");
+  });
+
   it("results arriving after unmount are discarded", async () => {
     let resolveView: (v: RelicView) => void = () => undefined;
     Object.defineProperty(window, "api", {

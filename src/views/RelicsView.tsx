@@ -22,7 +22,7 @@ const FILTERS: { id: RelicFilter; label: string }[] = [
 ];
 
 export default function RelicsView(): React.ReactElement {
-  const { loading, view } = useRelics();
+  const { loading, view, error } = useRelics();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<RelicFilter>("all");
   const [selected, setSelected] = useState<string | null>(null);
@@ -85,7 +85,13 @@ export default function RelicsView(): React.ReactElement {
         ))}
       </div>
       <div className="relative mt-3 min-h-0 flex-1">
-        {loading && !view ? (
+        {error && !view ? (
+          // The relic tables ship as a separate bundled resource; if the
+          // load failed (missing file, IPC error) say so instead of spinning.
+          <p className="mt-4 text-sm text-danger" data-testid="relics-error">
+            Could not load relic data: {error}
+          </p>
+        ) : loading && !view ? (
           <p className="mt-4 text-sm text-muted">Loading relics…</p>
         ) : rows.length === 0 ? (
           <p className="mt-1 py-2 text-sm text-muted" data-testid="relics-empty">
