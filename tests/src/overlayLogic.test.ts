@@ -4,19 +4,21 @@ import { overlayEntries, overlayHeader } from "../../src/app/overlayLogic";
 import type { RelicEntry, RelicView } from "../../shared/api";
 
 function entry(id: string, tier: string, helps: string[], owned = false): RelicEntry {
+  const rows = helps.map((itemName) => ({
+    itemName,
+    key: itemName.toLowerCase(),
+    rarity: null,
+    chance: null,
+    chances: {},
+  }));
   return {
     id,
     tier,
     table: id.split(" ")[1] ?? id,
     own: { states: { Intact: owned ? 1 : 0 }, total: owned ? 1 : 0, anyOwned: owned },
     icon: null,
-    helps: helps.map((itemName) => ({
-      itemName,
-      key: itemName.toLowerCase(),
-      rarity: null,
-      chance: null,
-      chances: {},
-    })),
+    helps: rows,
+    rewards: rows.map((r) => ({ ...r, owned: false })),
     chanceSums: {},
   };
 }

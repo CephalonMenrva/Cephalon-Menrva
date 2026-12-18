@@ -3,6 +3,7 @@ import {
   buildRelicView,
   filterRelicEntries,
   neededRewardKeys,
+  ownedRewardKeys,
   relicArtIcon,
   relicOwnership,
   type RelicOwnership,
@@ -102,7 +103,13 @@ const checklist: ChecklistEntry[] = [
       { uniqueName: "/p/stock", name: "Braton Prime Stock", owned: true, icon: null }, // already have it
     ],
   }),
-  entry({ name: "Valkyr Prime", stage: "mastered" }), // mastered -> nothing needed
+  entry({
+    name: "Valkyr Prime",
+    stage: "mastered",
+    // Real checklists keep the parts of mastered items (blueprints are never
+    // consumed) — mastered rows still count as "already have" for relics.
+    parts: [{ uniqueName: "/p/vs", name: "Valkyr Prime Systems", owned: true, icon: null }],
+  }),
   entry({
     name: "Wukong Prime",
     stage: "built",
@@ -133,6 +140,19 @@ describe("neededRewardKeys", () => {
     expect(need.has("valkyr prime systems")).toBe(false); // mastered
     expect(need.has("gara prime")).toBe(true); // missing single-piece
     expect(need.has("nikana prime")).toBe(false); // built single-piece
+  });
+});
+
+describe("ownedRewardKeys", () => {
+  it("everything the checklist knows minus what is still needed", () => {
+    const have = ownedRewardKeys(checklist);
+    expect(have.has("ash prime chassis")).toBe(true); // owned part
+    expect(have.has("ash prime neuroptics")).toBe(false); // still needed
+    expect(have.has("valkyr prime systems")).toBe(true); // mastered item's part
+    expect(have.has("wukong prime systems")).toBe(true); // built item's part
+    expect(have.has("nikana prime")).toBe(true); // built single-piece
+    expect(have.has("gara prime")).toBe(false); // missing single-piece
+    expect(have.has("unknown thing")).toBe(false); // not in the checklist
   });
 });
 
@@ -168,6 +188,45 @@ describe("buildRelicView", () => {
     expect(view.byTier).toEqual([
       { tier: "Axi", total: 1, owned: 1 },
       { tier: "Lith", total: 2, owned: 1 },
+    ]);
+  });
+
+  it("rewards list every drop with the owned flag; needed sorts first", () => {
+    const view = buildRelicView(tables, inv, checklist);
+    // Axi A1: the needed part leads, the owned stock follows (alphabetical here anyway).
+    expect(view.entries[0].rewards.map((r) => [r.itemName, r.owned])).toEqual([
+      ["Ash Prime Neuroptics", false],
+      ["Braton Prime Stock", true],
+    ]);
+    // Mastered Valkyr: the systems part counts as already have.
+    expect(view.entries[1].rewards.map((r) => [r.itemName, r.owned])).toEqual([
+      ["Valkyr Prime Systems", true],
+    ]);
+    // Owned-only table: nothing needed, everything already have.
+    expect(view.entries[2].rewards.map((r) => [r.itemName, r.owned])).toEqual([
+      ["Braton Prime Stock", true],
+    ]);
+  });
+
+  it("needed-first ordering beats alphabetical within the full list", () => {
+    const sortTable: RelicTable = {
+      id: "Test S1",
+      tier: "Test",
+      table: "S1",
+      variants: [],
+      rewards: [
+        { itemName: "Aaa Owned", key: "aaa owned", rarity: null, chance: null, chances: {} },
+        { itemName: "Zzz Wanted", key: "zzz wanted", rarity: null, chance: null, chances: {} },
+      ],
+    };
+    const local: ChecklistEntry[] = [
+      entry({ name: "Aaa Owned", stage: "mastered" }),
+      entry({ name: "Zzz Wanted", stage: "missing" }),
+    ];
+    const view = buildRelicView([sortTable], null, local);
+    expect(view.entries[0].rewards.map((r) => [r.itemName, r.owned])).toEqual([
+      ["Zzz Wanted", false],
+      ["Aaa Owned", true],
     ]);
   });
 

@@ -41,6 +41,14 @@ const VIEW: RelicView = {
         reward("Ash Prime Systems"),
         reward("Braton Prime Stock"),
       ], // 4 -> "+1 more"
+      // Full drop list: the four still needed plus one already owned.
+      rewards: [
+        reward("Ash Prime Neuroptics", "Rare", 13.5),
+        reward("Ash Prime Chassis"),
+        reward("Ash Prime Systems"),
+        reward("Braton Prime Stock"),
+        { ...reward("Braton Prime Receiver", "Common", 15.25), owned: true },
+      ],
       chanceSums: {},
     },
     {
@@ -50,6 +58,7 @@ const VIEW: RelicView = {
       own: { states: {}, total: 0, anyOwned: false },
       icon: null, // variant-less table: no art anywhere
       helps: [reward("Valkyr Prime Systems")],
+      rewards: [reward("Valkyr Prime Systems")],
       chanceSums: {},
     },
     {
@@ -59,6 +68,7 @@ const VIEW: RelicView = {
       own: { states: { Intact: 2 }, total: 2, anyOwned: true },
       icon: "/art/B2.png",
       helps: [],
+      rewards: [{ ...reward("Braton Prime Stock", "Uncommon", 25), owned: true }],
       chanceSums: {},
     },
     {
@@ -68,6 +78,7 @@ const VIEW: RelicView = {
       own: { states: { Golden: 5 }, total: 5, anyOwned: true }, // unknown state -> "?" letter
       icon: null,
       helps: [],
+      rewards: [], // no drop data at all -> popup shows its note
       chanceSums: {},
     },
   ],
@@ -182,6 +193,12 @@ describe("Relics view (M6.1c)", () => {
     fireEvent.change(screen.getByTestId("relics-search"), { target: { value: "z9" } });
     await waitFor(() => expect(row("Lith M1")).toBeNull());
     expect(row("Vetra Z9")).toBeTruthy();
+
+    // Owned rewards are searchable too — finding which relic still drops
+    // something you've already mastered is a legit lookup.
+    fireEvent.change(screen.getByTestId("relics-search"), { target: { value: "receiver" } });
+    await waitFor(() => expect(row("Lith M1")).toBeNull());
+    expect(row("Axi A1")).toBeTruthy();
   });
 
   it("no matches -> empty note", async () => {
@@ -225,10 +242,15 @@ describe("Relics view (M6.1c)", () => {
     expect(screen.getByTestId("relic-detail-own-Axi A1").textContent).toBe("E 1 · I 3");
     // Relic art rides through the wfc-icon cache scheme.
     expect(detail.querySelector("img")?.getAttribute("src")).toBe("wfc-icon://static/art/E.png");
-    // Full needed list (the row truncates, the popup does not) with odds.
+    // Full drop list (the row truncates, the popup does not) with odds.
     expect(detail.textContent).toContain("Braton Prime Stock");
     expect(detail.textContent).toContain("Rare");
     expect(detail.textContent).toContain("13.5% (Intact)");
+    // ...and the already-owned reward rides along with its ✓ indicator.
+    expect(detail.textContent).toContain("Braton Prime Receiver");
+    expect(screen.getByTestId("relic-owned-Axi A1-braton prime receiver").textContent).toBe(
+      "✓ owned",
+    );
     // Mission locations expand only behind the ⓘ button (lazy IPC fetch).
     expect(screen.queryByTestId("relic-farm-Axi A1")).toBeNull();
     await act(async () => {
@@ -257,10 +279,10 @@ describe("Relics view (M6.1c)", () => {
     await waitFor(() => expect(farm.textContent).toContain("vaulted"));
   });
 
-  it("popup for a relic with no needed rewards and unknown tier still renders", async () => {
+  it("popup for a relic with no drop data and unknown tier still renders", async () => {
     render(<RelicsView />);
     fireEvent.click(await screen.findByTestId("relic-Vetra Z9"));
     const detail = await screen.findByTestId("relic-detail-Vetra Z9");
-    expect(detail.textContent).toContain("Nothing you still need drops from this relic.");
+    expect(detail.textContent).toContain("No drop data recorded for this relic.");
   });
 });

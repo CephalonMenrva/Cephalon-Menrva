@@ -14,6 +14,16 @@ export interface RelicOwnership {
   anyOwned: boolean;
 }
 
+/**
+ * One table reward as shown in the detail popup: the raw drop plus whether
+ * the account already has it — owned rows get the "already dropped"
+ * indicator, the rest keep the full odds treatment.
+ */
+export interface RelicRewardView extends RelicReward {
+  /** the account already has this drop (mastered/built item or owned part). */
+  owned: boolean;
+}
+
 export interface RelicEntry {
   id: string;
   tier: string;
@@ -26,6 +36,12 @@ export interface RelicEntry {
   icon: string | null;
   /** rewards this relic can drop that the account still needs. */
   helps: RelicReward[];
+  /**
+   * Every reward the table can drop — needed first, then alphabetical —
+   * each flagged `owned` so the popup can show the full drop list with
+   * "already dropped" indicators instead of only the remainder.
+   */
+  rewards: RelicRewardView[];
   /**
    * Raw per-state chance totals over ALL table rewards (not just `helps`) —
    * the odds-math normalizer for tables whose upstream rows don't sum to
@@ -104,6 +120,21 @@ export function neededRewardKeys(entries: ChecklistEntry[]): Set<string> {
   return need;
 }
 
+/**
+ * Reward keys the account already has: everything the checklist knows about
+ * (item names plus part names) minus what is still needed. Mastered items
+ * count as owned even when their parts were consumed at build time.
+ */
+export function ownedRewardKeys(entries: ChecklistEntry[]): Set<string> {
+  const owned = new Set<string>();
+  for (const e of entries) {
+    owned.add(resolveKey(e.name));
+    for (const p of e.parts) owned.add(resolveKey(p.name));
+  }
+  for (const k of neededRewardKeys(entries)) owned.delete(k);
+  return owned;
+}
+
 export function relicOwnership(table: RelicTable, inv: NormalizedInventory | null): RelicOwnership {
   const states: Record<string, number> = {};
   let total = 0;
@@ -121,9 +152,15 @@ export function buildRelicView(
   checklist: ChecklistEntry[],
 ): RelicView {
   const need = neededRewardKeys(checklist);
+  const have = ownedRewardKeys(checklist);
   const entries: RelicEntry[] = tables.map((t) => {
     const own = relicOwnership(t, inv);
     const helps = t.rewards.filter((r) => need.has(resolveKey(r.itemName)));
+    // Needed first, then the rest — stable sort keeps the engine's
+    // alphabetical reward order inside each group.
+    const rewards: RelicRewardView[] = t.rewards
+      .map((r) => ({ ...r, owned: have.has(r.key) }))
+      .sort((a, b) => Number(need.has(b.key)) - Number(need.has(a.key)));
     return {
       id: t.id,
       tier: t.tier,
@@ -131,6 +168,7 @@ export function buildRelicView(
       own,
       icon: relicArtIcon(t, own),
       helps,
+      rewards,
       chanceSums: tableChanceSums(t),
     };
   });

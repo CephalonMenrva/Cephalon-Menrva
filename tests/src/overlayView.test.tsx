@@ -7,19 +7,21 @@ import OverlayView from "../../src/views/OverlayView";
 afterEach(cleanup);
 
 function entry(id: string, tier: string, helps: string[]): RelicEntry {
+  const rows = helps.map((itemName) => ({
+    itemName,
+    key: itemName.toLowerCase(),
+    rarity: null,
+    chance: null,
+    chances: {},
+  }));
   return {
     id,
     tier,
     table: id.split(" ")[1] ?? id,
     own: { states: {}, total: 0, anyOwned: false },
     icon: null,
-    helps: helps.map((itemName) => ({
-      itemName,
-      key: itemName.toLowerCase(),
-      rarity: null,
-      chance: null,
-      chances: {},
-    })),
+    helps: rows,
+    rewards: rows.map((r) => ({ ...r, owned: false })),
     chanceSums: {},
   };
 }

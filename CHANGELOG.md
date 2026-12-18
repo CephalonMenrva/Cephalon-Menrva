@@ -5,6 +5,15 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [0.5.2] - 2026-12-18
 
+### Changed
+
+- **Relic popups show every drop, not just what's left**: the detail popup
+  lists the relic's full drop table — rewards you already have stay visible
+  with a ✓ owned indicator instead of vanishing, so you can see what you've
+  already cracked out of a table. Still-needed rewards keep the odds panel
+  (owned ones don't need farming math). Relic search now matches the full
+  drop list, so you can find which relic still drops an item you mastered.
+
 ### Fixed
 
 - **Relics now load in packaged builds**: `relics.json` was never listed in

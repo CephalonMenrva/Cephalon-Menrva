@@ -1,15 +1,15 @@
 // Relic detail popup (popup plan): tier badge, owned Exceptional/Intact/
-// Flawless/Radiant counts, the rewards still needed from this relic, and an
-// ⓘ button that expands the missions where the relic itself drops. Those
-// rows come from the drop index under "<Tier> <table> Relic" — relics that
-// are vaulted simply have no rows.
+// Flawless/Radiant counts, the FULL drop list (already-acquired rewards get
+// a ✓ owned indicator), and an ⓘ button that expands the missions where the
+// relic itself drops. Those rows come from the drop index under
+// "<Tier> <table> Relic" — relics that are vaulted simply have no rows.
 //
-// Odds panel (M6.1d, docs/relicOddsPlan.md): every needed reward with
-// per-state data expands into a refinement-state confidence table — how many
-// runs it statistically takes to land that reward. The math is the geometric
-// distribution from shared/relicMath (each crack is an independent roll;
-// there is no pity system, so "guarantee" means confidence). All of it is
-// renderer-side: chances ride along on RelicReward, sums on RelicEntry.
+// Odds panel (M6.1d, docs/relicOddsPlan.md): every reward you still need
+// with per-state data expands into a refinement-state confidence table —
+// how many runs it statistically takes to land that reward. The math is the
+// geometric distribution from shared/relicMath (each crack is an independent
+// roll; there is no pity system, so "guarantee" means confidence). All of it
+// is renderer-side: chances ride along on RelicReward, sums on RelicEntry.
 
 import { Fragment, useState } from "react";
 import type { DropRow, RelicEntry, RelicReward, RelicState } from "../../shared/api";
@@ -251,35 +251,56 @@ export default function RelicDetail({
         </button>
       </div>
 
-      <h3 className="mt-3 font-display text-xs tracking-wide text-accent">
-        Still needed from this relic
-      </h3>
-      {entry.helps.length > 0 ? (
-        <ul className="mt-1 space-y-1 text-sm" data-testid={`relic-detail-helps-${entry.id}`}>
-          {entry.helps.map((h) => {
-            const states = rewardStates(h);
+      <h3 className="mt-3 font-display text-xs tracking-wide text-accent">Drops from this relic</h3>
+      {entry.rewards.length > 0 ? (
+        <ul className="mt-1 space-y-1 text-sm" data-testid={`relic-detail-rewards-${entry.id}`}>
+          {entry.rewards.map((r) => {
+            // Already-acquired drops: dimmed name + ✓ indicator. Showing the
+            // full list beats showing only the remainder — you can see what
+            // you've already cracked out of this table.
+            if (r.owned) {
+              return (
+                <li key={r.key}>
+                  <div className="flex items-center gap-2">
+                    <span className="text-muted">{r.itemName}</span>
+                    <span
+                      className="text-xs text-success"
+                      data-testid={`relic-owned-${entry.id}-${r.key}`}
+                    >
+                      ✓ owned
+                    </span>
+                    <span className="text-xs text-muted">
+                      {[r.rarity, r.chance !== null ? `${r.chance}% (Intact)` : null]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </div>
+                </li>
+              );
+            }
+            const states = rewardStates(r);
             // Legacy rows (no per-state data, or a null Intact chance) keep
             // the plain "13.5% (Intact)" tag and get no odds panel (plan §6).
-            const hasOdds = h.chance !== null && states.length > 0;
+            const hasOdds = r.chance !== null && states.length > 0;
             const state = hasOdds
-              ? (statePicks[h.key] ?? defaultOddsState(states, entry.own.states))
+              ? (statePicks[r.key] ?? defaultOddsState(states, entry.own.states))
               : "Intact";
-            const p = hasOdds ? stateChance(h, entry, state) : 0;
+            const p = hasOdds ? stateChance(r, entry, state) : 0;
             return (
-              <li key={h.key}>
+              <li key={r.key}>
                 <div className="flex items-center gap-2">
-                  <span className="text-primary">{h.itemName}</span>
+                  <span className="text-primary">{r.itemName}</span>
                   {hasOdds ? (
                     <span
                       className="text-xs text-muted"
-                      data-testid={`relic-odds-summary-${entry.id}-${h.key}`}
+                      data-testid={`relic-odds-summary-${entry.id}-${r.key}`}
                     >
-                      {h.rarity ? `${h.rarity} · ` : ""}
+                      {r.rarity ? `${r.rarity} · ` : ""}
                       {oddsSummary(p, state)}
                     </span>
                   ) : (
                     <span className="text-xs text-muted">
-                      {[h.rarity, h.chance != null ? `${h.chance}% (Intact)` : null]
+                      {[r.rarity, r.chance !== null ? `${r.chance}% (Intact)` : null]
                         .filter(Boolean)
                         .join(" · ")}
                     </span>
@@ -287,13 +308,13 @@ export default function RelicDetail({
                   {hasOdds && (
                     <button
                       type="button"
-                      data-testid={`relic-odds-toggle-${entry.id}-${h.key}`}
-                      aria-label={`Run odds for ${h.itemName}`}
-                      aria-expanded={oddsKey === h.key}
+                      data-testid={`relic-odds-toggle-${entry.id}-${r.key}`}
+                      aria-label={`Run odds for ${r.itemName}`}
+                      aria-expanded={oddsKey === r.key}
                       title="How many runs until this drops?"
-                      onClick={() => setOddsKey((k) => (k === h.key ? null : h.key))}
+                      onClick={() => setOddsKey((k) => (k === r.key ? null : r.key))}
                       className={`ml-auto rounded-full border px-2 py-0.5 text-xs ${
-                        oddsKey === h.key
+                        oddsKey === r.key
                           ? "border-accent bg-accent/10 text-accent"
                           : "border-bg-raised text-muted hover:border-accent hover:text-accent"
                       }`}
@@ -302,12 +323,12 @@ export default function RelicDetail({
                     </button>
                   )}
                 </div>
-                {hasOdds && oddsKey === h.key && (
+                {hasOdds && oddsKey === r.key && (
                   <OddsPanel
-                    reward={h}
+                    reward={r}
                     entry={entry}
                     state={state}
-                    onPick={(s) => setStatePicks((m) => ({ ...m, [h.key]: s }))}
+                    onPick={(s) => setStatePicks((m) => ({ ...m, [r.key]: s }))}
                   />
                 )}
               </li>
@@ -315,7 +336,7 @@ export default function RelicDetail({
           })}
         </ul>
       ) : (
-        <p className="mt-1 text-sm text-muted">Nothing you still need drops from this relic.</p>
+        <p className="mt-1 text-sm text-muted">No drop data recorded for this relic.</p>
       )}
 
       {showLocations && (

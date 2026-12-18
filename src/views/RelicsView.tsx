@@ -32,10 +32,12 @@ export default function RelicsView(): React.ReactElement {
     let out = filterRelicEntries(view.entries, filter);
     const q = query.trim().toLowerCase();
     if (q) {
+      // Search the FULL drop list, not just what's still needed — finding
+      // which relic drops an item you already own is a legit lookup.
       out = out.filter(
         (e) =>
           e.id.toLowerCase().includes(q) ||
-          e.helps.some((h) => h.itemName.toLowerCase().includes(q)),
+          e.rewards.some((r) => r.itemName.toLowerCase().includes(q)),
       );
     }
     return out;

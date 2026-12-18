@@ -6,6 +6,13 @@ import type { RelicEntry } from "../../shared/api";
 
 afterEach(cleanup);
 
+const helps = [
+  { itemName: "Ash Prime Neuroptics", key: "a", rarity: null, chance: null, chances: {} },
+  { itemName: "Ash Prime Chassis", key: "b", rarity: null, chance: null, chances: {} },
+  { itemName: "Ash Prime Systems", key: "c", rarity: null, chance: null, chances: {} },
+  { itemName: "Braton Prime Stock", key: "d", rarity: null, chance: null, chances: {} },
+];
+
 const entry = (over: Partial<RelicEntry>): RelicEntry => ({
   id: "Axi A1",
   tier: "Axi",
@@ -16,12 +23,8 @@ const entry = (over: Partial<RelicEntry>): RelicEntry => ({
     anyOwned: true,
   },
   icon: "/art/E.png",
-  helps: [
-    { itemName: "Ash Prime Neuroptics", key: "a", rarity: null, chance: null, chances: {} },
-    { itemName: "Ash Prime Chassis", key: "b", rarity: null, chance: null, chances: {} },
-    { itemName: "Ash Prime Systems", key: "c", rarity: null, chance: null, chances: {} },
-    { itemName: "Braton Prime Stock", key: "d", rarity: null, chance: null, chances: {} },
-  ],
+  helps,
+  rewards: helps.map((r) => ({ ...r, owned: false })),
   chanceSums: {},
   ...over,
 });

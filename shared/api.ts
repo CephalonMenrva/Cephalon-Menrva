@@ -16,6 +16,7 @@ import type {
   RelicEntry,
   RelicFilter,
   RelicOwnership,
+  RelicRewardView,
   RelicTierStat,
   RelicView,
 } from "../main/relics/engine";
@@ -23,7 +24,16 @@ import type {
 export type { ChecklistEntry, ChecklistPart, CompletionOverrides, CompletionSummary, Stage };
 export type { CraftHaveNeed };
 export type { CraftingUsage, CraftingUsageEdge };
-export type { DropRow, ItemDb, RelicEntry, RelicFilter, RelicOwnership, RelicTierStat, RelicView };
+export type {
+  DropRow,
+  ItemDb,
+  RelicEntry,
+  RelicFilter,
+  RelicOwnership,
+  RelicRewardView,
+  RelicTierStat,
+  RelicView,
+};
 export type { RelicReward, RelicState };
 
 export interface AppInfo {
