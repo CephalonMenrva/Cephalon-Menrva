@@ -3,7 +3,7 @@
 All notable changes to Cephalon Menrva are documented here.
 This project follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.5.2] - 2026-12-18
 
 ### Fixed
 
