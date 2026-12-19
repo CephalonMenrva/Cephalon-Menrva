@@ -3,6 +3,15 @@
 All notable changes to Cephalon Menrva are documented here.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Release notes write themselves**: the release job extracts the current
+  version's CHANGELOG section into `release-notes.md`, which
+  electron-builder publishes as the GitHub Release body — no more
+  hand-typing notes in the release UI after a tag goes out.
+
 ## [0.6.0] - 2026-12-18
 
 ### Added

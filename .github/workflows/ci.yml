@@ -49,6 +49,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # electron-builder picks release-notes.md up as the Release body
+      - run: node scripts/release-notes.mjs
       - run: npm run dist -- --publish always
       - run: xvfb-run -a npm run test:packaged
         if: runner.os == 'Linux'
