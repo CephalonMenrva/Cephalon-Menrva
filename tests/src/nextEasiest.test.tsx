@@ -1,10 +1,12 @@
 /** @vitest-environment jsdom */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import NextEasiest from "../../src/app/NextEasiest";
 import type { ChecklistEntry, CraftHaveNeed } from "../../shared/api";
+import { clearBridge, installBridge } from "./completionFixtures";
 
 afterEach(cleanup);
+afterEach(clearBridge);
 
 const part = (uniqueName: string, name: string, owned = false, icon: string | null = null) => ({
   uniqueName,
@@ -84,6 +86,33 @@ describe("NextEasiest (dashboard grid)", () => {
       needs.querySelectorAll('li[title="Ash Prime Neuroptics — blueprint not owned"]'),
     ).toHaveLength(1);
     expect(needs.querySelectorAll('li[title="Gallium — 12 of 90 owned"]')).toHaveLength(1);
+  });
+
+  it("chip tooltips list the farm locations from the drop tables", async () => {
+    installBridge();
+    const ash = makeEntry({
+      uniqueName: "/wf/ashprime",
+      name: "Ash Prime",
+      parts: [part("/p/ap-n", "Ash Prime Neuroptics"), part("/p/ap-s", "Ash Prime Systems")],
+      craftRequires: [need("/res/gallium", "Gallium", 90, 12)],
+    });
+    render(<NextEasiest entries={[ash]} onSelect={() => undefined} />);
+    // The pre-fetch lands and both part tooltips grow a "Farm at:" block.
+    await waitFor(() => expect(screen.getAllByTitle(/Farm at:/)).toHaveLength(2));
+    // Raw attribute read keeps the exact multi-line shape (places, rotations,
+    // chances) the shared formatter produces.
+    expect(screen.getByTitle(/Lith A3 Relic/).getAttribute("title")).toBe(
+      "Ash Prime Neuroptics — blueprint not owned\nFarm at:\n· Lith A3 Relic (Lith A3, 25.66%)",
+    );
+    expect(screen.getByTitle(/Baro Ki'Teer/).getAttribute("title")).toBe(
+      "Ash Prime Systems — blueprint not owned\n" +
+        "Farm at:\n" +
+        "· Eurasia / Exterminate (rot C, 12.5%)\n" +
+        "· Axi A2 Relic (Axi)\n" +
+        "· Baro Ki'Teer",
+    );
+    // No drop rows for the resource: its tooltip stays the plain one-liner.
+    expect(screen.getByTitle("Gallium — 12 of 90 owned")).toBeTruthy();
   });
 
   it("build price never renders; letter tile carries the name fallback", () => {

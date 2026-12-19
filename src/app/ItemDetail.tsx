@@ -8,17 +8,9 @@ import { useEffect, useMemo, useState } from "react";
 import type { ChecklistEntry, DropRow } from "../../shared/api";
 import { missingParts, ownedPartCount } from "./checklistFilters";
 import type { IngredientConsumer } from "./craftingUsage";
+import { dropRowLine } from "./farmLines";
 import TileIcon from "./IconTile";
 import { StageBadge } from "./StageBadge";
-
-function dropRowLine(r: DropRow): string {
-  const bits: string[] = [];
-  if (r.relicTier) bits.push(`${r.relicTier}${r.relicName ? ` ${r.relicName}` : ""}`);
-  if (r.rotation) bits.push(`rot ${r.rotation}`);
-  if (r.chance != null) bits.push(`${r.chance}%`);
-  const suffix = bits.length > 0 ? ` (${bits.join(", ")})` : "";
-  return `${r.place}${suffix}`;
-}
 
 /** Round ⓘ button that reveals one target's farm rows (click-to-expand). */
 function InfoButton({

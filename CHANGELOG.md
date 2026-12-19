@@ -20,6 +20,11 @@ This project follows [Semantic Versioning](https://semver.org/).
   weapons — the whole Kuva Fortress mechanic, not a farm list — stay hidden
   unless they're the last unmastered targets left. Grid rows also drop the
   build-price label.
+- **Hover a "next easiest" chip to see where to hunt it**: blueprint and
+  ingredient chips carry the item's top farm locations in their tooltip -
+  mission names with rotation and drop chance, relic tiers, or vendors -
+  straight from the bundled drop tables the detail popup uses. Items the
+  drop tables don't cover keep the plain tooltip.
 
 ## [0.5.2] - 2026-12-18
 

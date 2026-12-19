@@ -5,10 +5,14 @@
 // ingredient chips show the quantity left to get (needed − have) on a badge.
 // Clicking a row opens the item detail popup, the same one the pinned cards
 // use. The build price is deliberately not shown (2026-12-18 review): the
-// grid is about what is missing, not what it costs.
+// grid is about what is missing, not what it costs. Hovering a chip also
+// lists where that item can be hunted — the same bundled drop-table rows
+// the detail popup shows, folded into the tooltip (2026-12-18 request).
 
-import type { ChecklistEntry } from "../../shared/api";
+import { useEffect, useMemo, useState } from "react";
+import type { ChecklistEntry, DropRow } from "../../shared/api";
 import { missingParts } from "./checklistFilters";
+import { farmTitleSuffix } from "./farmLines";
 import TileIcon from "./IconTile";
 
 interface NextEasiestProps {
@@ -19,6 +23,54 @@ interface NextEasiestProps {
 }
 
 export default function NextEasiest({ entries, onSelect }: NextEasiestProps): React.ReactElement {
+  // Chip rows per target, computed once. Ingredient chips exclude the recipe
+  // rows that carry no extra information: the item itself (the DB lists every
+  // entry as its own ×1 assembly ingredient — a blueprint stand-in — and a
+  // row is by definition the target being chased, so it can never be "in
+  // stock") and parts already shown as blueprint chips.
+  const rows = useMemo(
+    () =>
+      entries.map((e) => {
+        const partKeys = new Set(e.parts.map((p) => p.uniqueName));
+        return {
+          entry: e,
+          parts: missingParts(e),
+          shorts: e.craftRequires.filter(
+            (r) =>
+              r.have < r.needed && r.uniqueName !== e.uniqueName && !partKeys.has(r.uniqueName),
+          ),
+        };
+      }),
+    [entries],
+  );
+  // Where the hunted items can be farmed: the same bundled drop rows the
+  // detail popup shows behind its ⓘ button, pre-fetched once per distinct
+  // chip name (cheap, local IPC) and folded into the chip hover tooltips.
+  const wanted = useMemo(() => {
+    const out = new Map<string, string>();
+    for (const r of rows)
+      for (const c of [...r.parts, ...r.shorts])
+        if (!out.has(c.uniqueName)) out.set(c.uniqueName, c.name);
+    return out;
+  }, [rows]);
+  const [farm, setFarm] = useState<Map<string, DropRow[]>>(new Map());
+
+  useEffect(() => {
+    const api = window.api;
+    if (!api || wanted.size === 0) return;
+    let live = true;
+    void Promise.all(
+      [...wanted].map(
+        async ([uniqueName, name]) => [uniqueName, await api.getDropSources(name, 3)] as const,
+      ),
+    ).then((pairs) => {
+      if (live) setFarm(new Map(pairs));
+    });
+    return () => {
+      live = false;
+    };
+  }, [wanted]);
+
   return (
     <div className="mt-4 rounded-lg border border-bg-raised bg-bg-surface p-4">
       <h2 className="font-display text-sm tracking-wide text-accent">Next easiest targets</h2>
@@ -29,18 +81,7 @@ export default function NextEasiest({ entries, onSelect }: NextEasiestProps): Re
           className="mt-2 grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
           data-testid="next-easiest-grid"
         >
-          {entries.map((e) => {
-            const parts = missingParts(e);
-            // Ingredient chips exclude the recipe rows that carry no extra
-            // information: the item itself (the DB lists every entry as its
-            // own ×1 assembly ingredient — a blueprint stand-in — and a row
-            // is by definition the target being chased, so it can never be
-            // "in stock") and parts already shown as blueprint chips above.
-            const partKeys = new Set(e.parts.map((p) => p.uniqueName));
-            const shorts = e.craftRequires.filter(
-              (r) =>
-                r.have < r.needed && r.uniqueName !== e.uniqueName && !partKeys.has(r.uniqueName),
-            );
+          {rows.map(({ entry: e, parts, shorts }) => {
             return (
               <li
                 key={e.uniqueName}
@@ -69,7 +110,10 @@ export default function NextEasiest({ entries, onSelect }: NextEasiestProps): Re
                     data-testid={`target-needs-${e.uniqueName}`}
                   >
                     {parts.map((p) => (
-                      <li key={p.uniqueName} title={`${p.name} — blueprint not owned`}>
+                      <li
+                        key={p.uniqueName}
+                        title={`${p.name} — blueprint not owned${farmTitleSuffix(farm.get(p.uniqueName))}`}
+                      >
                         <TileIcon icon={p.icon} name={p.name} />
                       </li>
                     ))}
@@ -77,7 +121,7 @@ export default function NextEasiest({ entries, onSelect }: NextEasiestProps): Re
                       <li
                         key={r.uniqueName}
                         className="relative"
-                        title={`${r.name} — ${r.have} of ${r.needed} owned`}
+                        title={`${r.name} — ${r.have} of ${r.needed} owned${farmTitleSuffix(farm.get(r.uniqueName))}`}
                       >
                         <TileIcon icon={r.icon} name={r.name} />
                         <span
