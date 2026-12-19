@@ -101,7 +101,8 @@ const raw: RawDropData = {
   ],
   cetusBountyRewards: [
     {
-      bountyLevel: 4,
+      // Upstream ships the level as a display string, not a number.
+      bountyLevel: "Level 4 - 8 Cetus Bounty",
       rewards: { A: [{ itemName: "Ash Cetus Drop", rarity: "Rare", chance: 9 }, { itemName: "" }] },
     },
     { rewards: [{ itemName: "Levelless Bounty" }] }, // bountyLevel fallback, array shape
@@ -109,7 +110,7 @@ const raw: RawDropData = {
   solarisBountyRewards: [{ rewards: {} }], // present but empty
   deimosRewards: [
     {
-      bountyLevel: 3,
+      bountyLevel: "Level  25 - 30 Cambion Drift Bounty", // upstream double space
       rewards: { A: [{ itemName: "Deimos Maramte", rarity: "Uncommon", chance: 12 }] },
     },
   ],
@@ -173,9 +174,17 @@ describe("flattenDropData — branch fallbacks & skips", () => {
   it("keys, bounties and transient rewards build places from their labels", () => {
     expect(byName("Ash Neuroptics")!).toMatchObject({ place: "Ash Mission Key", rotation: "A" });
     expect(byName("Orphan Reward")!.place).toBe("? Key");
-    expect(byName("Ash Cetus Drop")!.place).toBe("Plains of Eidolon Bounty L4");
-    expect(byName("Levelless Bounty")!.place).toBe("Plains of Eidolon Bounty L?");
-    expect(byName("Deimos Maramte")!).toMatchObject({ place: "Deimos Bounty L3", rotation: "A" });
+    expect(byName("Ash Cetus Drop")!.place).toBe(
+      "Plains of Eidolon Bounty Level 4 - 8 Cetus Bounty",
+    );
+    expect(byName("Levelless Bounty")!.place).toBe("Plains of Eidolon Bounty ?");
+    expect(byName("Deimos Maramte")!).toMatchObject({
+      place: "Deimos Bounty Level 25 - 30 Cambion Drift Bounty", // spaces collapsed
+      rotation: "A",
+    });
+    // Regression (2026-12-18): the old "L" prefix in front of the string
+    // level rendered every bounty place as "… Bounty LLevel 5 - 15 …".
+    expect(rows.some((r) => r.place.includes("LLevel"))).toBe(false);
     expect(byName("Ash Transient")!.place).toBe("Alad V");
     expect(byName("Ash Transient")!.rotation).toBe("A");
     expect(byName("Bad Rotation Drop")!.rotation).toBeNull(); // inline rotation "D" ignored

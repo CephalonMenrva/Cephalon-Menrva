@@ -26,6 +26,16 @@ This project follows [Semantic Versioning](https://semver.org/).
   straight from the bundled drop tables the detail popup uses. Items the
   drop tables don't cover keep the plain tooltip.
 
+### Fixed
+
+- **"LLevel" bounty typo gone**: bounty farm locations read like "Fortuna
+  Bounty LLevel 5 - 15 Orb Vallis Bounty" — the drop pipeline prefixed an
+  "L" onto the upstream level string, which already begins with "Level".
+  All 2,221 affected rows are corrected (rebuilt from the same cached drop
+  data, so nothing else moved) and the formatter no longer adds the stray
+  letter, so the next data refresh stays clean. Upstream's double spaces
+  ("Level 50 - 55") are collapsed too.
+
 ## [0.5.2] - 2026-12-18
 
 ### Changed

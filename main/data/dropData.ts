@@ -59,7 +59,9 @@ interface RawKeyReward {
 }
 
 interface RawBounty {
-  bountyLevel?: number;
+  /** Upstream ships a display string ("Level 5 - 15 Cetus Bounty"), not a
+   *  number — it goes into `place` verbatim (whitespace collapsed). */
+  bountyLevel?: string;
   rewards?: RewardsShape;
 }
 
@@ -233,7 +235,9 @@ export function flattenDropData(raw: RawDropData): DropRow[] {
           row({
             itemName: item.itemName,
             source: "bounty",
-            place: `${label} Bounty L${bounty.bountyLevel ?? "?"}`,
+            // bountyLevel already reads "Level 5 - 15 Cetus Bounty"; an old
+            // "L" prefix here produced "LLevel" typos in every bounty place.
+            place: `${label} Bounty ${(bounty.bountyLevel ?? "?").replace(/\s+/g, " ")}`,
             rotation,
             rarity: item.rarity ?? null,
             chance: typeof item.chance === "number" ? item.chance : null,
