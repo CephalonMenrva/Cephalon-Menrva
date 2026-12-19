@@ -16,6 +16,7 @@ import {
   parseIconUrl,
   PUBLIC_EXPORT_BASE_DEFAULT,
   resolveIcon,
+  WIKI_ICON_BASE_DEFAULT,
   type IconResult,
 } from "./iconCache";
 import { prefetchIcons } from "./prefetch";
@@ -64,6 +65,7 @@ export function registerIconService(data: DataService): IconService {
   const negative = new NegativeCache();
   const base = process.env.WFC_ICON_BASE ?? ICON_BASE_DEFAULT;
   const publicExportBase = process.env.WFC_ICON_FALLBACK_BASE ?? PUBLIC_EXPORT_BASE_DEFAULT;
+  const wikiBase = process.env.WFC_ICON_WIKI_BASE ?? WIKI_ICON_BASE_DEFAULT;
 
   // slug -> DE content hash (bundled by db:build from PEP's ExportImages).
   // Loaded lazily and memoized; a missing/corrupt resource degrades to
@@ -104,6 +106,7 @@ export function registerIconService(data: DataService): IconService {
     fetchImpl: (url: string) => fetch(url),
     base,
     publicExportBase,
+    wikiBase,
     negative,
   };
   const resolve = async (slug: string): Promise<IconResult> => {

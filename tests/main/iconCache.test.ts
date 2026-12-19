@@ -7,12 +7,16 @@ import {
   iconFileName,
   iconImgUrl,
   iconSourceUrl,
+  isWikiIconRef,
   NegativeCache,
   parseIconHashes,
   parseIconUrl,
   PUBLIC_EXPORT_BASE_DEFAULT,
   publicExportUrl,
   resolveIcon,
+  WIKI_ICON_BASE_DEFAULT,
+  wikiIconFileName,
+  wikiImageUrl,
   type IconDeps,
 } from "../../main/icons/iconCache";
 
@@ -273,5 +277,113 @@ describe("resolveIcon DE CDN fallback", () => {
     const d = hashDeps({ readFile: async () => new Uint8Array([1]) });
     expect(await resolveIcon(ASH, d)).toEqual({ kind: "ok", data: new Uint8Array([1]) });
     expect(d.fetchImpl).not.toHaveBeenCalled();
+  });
+});
+
+describe("wiki icon refs", () => {
+  it("accepts the db:build-baked refs, including '&' filenames", () => {
+    expect(isWikiIconRef("/wiki/Brysko_Thumb.png")).toBe(true);
+    expect(isWikiIconRef("/wiki/Rain&Shine.png")).toBe(true);
+    expect(isWikiIconRef("/wiki/Vondar.png")).toBe(true);
+  });
+
+  it("rejects traversal, extra segments, wrong extensions and bad chars", () => {
+    expect(isWikiIconRef("/wiki/../evil.png")).toBe(false);
+    expect(isWikiIconRef("/wiki/a/b.png")).toBe(false);
+    expect(isWikiIconRef("/wiki/Ash.jpg")).toBe(false);
+    expect(isWikiIconRef("/wiki/Ash.PNG")).toBe(false);
+    expect(isWikiIconRef("/wiki/Ash b.png")).toBe(false);
+    expect(isWikiIconRef("/wiki/" + "a".repeat(97) + ".png")).toBe(false);
+    expect(isWikiIconRef(ASH)).toBe(false); // DE path, not a wiki ref
+  });
+
+  it("cache filenames are wiki_-prefixed, disjoint from DE-path names", () => {
+    expect(wikiIconFileName("/wiki/Brysko_Thumb.png")).toBe("wiki_Brysko_Thumb.png");
+    expect(wikiIconFileName("/wiki/Rain&Shine.png")).toBe("wiki_Rain&Shine.png");
+    expect(wikiIconFileName("/wiki/../evil.png")).toBeNull();
+    expect(wikiIconFileName(ASH)).toBeNull();
+  });
+
+  it("joins the wiki's flat /images URL; custom base normalizes the slash", () => {
+    expect(WIKI_ICON_BASE_DEFAULT).toBe("https://wiki.warframe.com");
+    expect(wikiImageUrl("/wiki/Rain&Shine.png")).toBe(
+      "https://wiki.warframe.com/images/Rain&Shine.png",
+    );
+    expect(wikiImageUrl("/wiki/A.png", "http://localhost:8787/")).toBe(
+      "http://localhost:8787/images/A.png",
+    );
+  });
+
+  it("round-trips a wiki ref through the protocol URL", () => {
+    const ref = "/wiki/Rain&Shine.png";
+    expect(parseIconUrl(iconImgUrl(ref))).toBe(ref);
+  });
+});
+
+describe("resolveIcon wiki refs", () => {
+  const REF = "/wiki/Brysko_Thumb.png";
+
+  it("malformed refs degrade to invalid without touching the network", async () => {
+    const d = deps();
+    expect(await resolveIcon("/wiki/../evil.png", d)).toEqual({ kind: "invalid" });
+    expect(d.fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("serves cached wiki files without fetching", async () => {
+    const hit = new Uint8Array([4, 4]);
+    const d = deps({ readFile: async () => hit });
+    expect(await resolveIcon(REF, d)).toEqual({ kind: "ok", data: hit });
+    expect(d.fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("fetches the flat /images URL only (no mirror/CDN chain), caches as wiki_<file>", async () => {
+    const fetched: string[] = [];
+    const written: string[] = [];
+    const d = deps({
+      hashOf: () => "00_abc", // must stay unused: wiki refs have one source
+      fetchImpl: vi.fn(async (url: string) => {
+        fetched.push(url);
+        return { ok: true, status: 200, arrayBuffer: async () => new Uint8Array([8]).buffer };
+      }),
+      writeFile: async (p: string) => void written.push(p),
+    });
+    const r = await resolveIcon(REF, d);
+    expect(r).toEqual({ kind: "ok", data: new Uint8Array([8]) });
+    expect(fetched).toEqual([WIKI_ICON_BASE_DEFAULT + "/images/Brysko_Thumb.png"]);
+    expect(written).toEqual(["/cache/wiki_Brysko_Thumb.png"]);
+  });
+
+  it("honors a custom wiki base (WFC_ICON_WIKI_BASE override)", async () => {
+    const fetched: string[] = [];
+    const d = deps({
+      wikiBase: "http://localhost:8787/",
+      fetchImpl: vi.fn(async (url: string) => {
+        fetched.push(url);
+        return { ok: true, status: 200, arrayBuffer: async () => new Uint8Array([1]).buffer };
+      }),
+    });
+    expect((await resolveIcon(REF, d)).kind).toBe("ok");
+    expect(fetched).toEqual(["http://localhost:8787/images/Brysko_Thumb.png"]);
+  });
+
+  it("HTTP failures and network errors hit the negative cache", async () => {
+    const negative = new NegativeCache();
+    const d = deps({ fetchImpl: fakeFetch(new ArrayBuffer(0), false, 404), negative });
+    expect(await resolveIcon(REF, d)).toEqual({ kind: "error", message: "HTTP 404" });
+    expect(negative.has(REF)).toBe(true);
+    expect(await resolveIcon(REF, d)).toEqual({ kind: "error", message: "cached failure" });
+    expect(d.fetchImpl).toHaveBeenCalledTimes(1);
+
+    const offline = new NegativeCache();
+    const d2 = deps({
+      fetchImpl: vi.fn().mockRejectedValue(new Error("offline")),
+      negative: offline,
+    });
+    expect(await resolveIcon(REF, d2)).toEqual({ kind: "error", message: "offline" });
+    expect(offline.has(REF)).toBe(true);
+
+    // non-Error throw values stringify, same as the DE-path branch
+    const d3 = deps({ fetchImpl: vi.fn().mockRejectedValue("boom") });
+    expect(await resolveIcon(REF, d3)).toEqual({ kind: "error", message: "boom" });
   });
 });

@@ -10,9 +10,17 @@ import { loadDropData } from "../main/data/dropFetch";
 import { buildCraftingUsage } from "./crafting-usage-source";
 import { buildIconHashes, collectIconSlugs } from "./icon-hashes-source";
 import { buildItemDb, buildRelicDb } from "./item-db-source";
+import { applyWikiIcons } from "./wiki-icons-source";
 
 async function main(): Promise<void> {
   const db = buildItemDb();
+  // Bake wiki.warframe.com page images into the slots DE's manifests don't
+  // carry yet (Update 45 batch); nulls survive a wiki outage by design.
+  const pepIcons = db.entries.filter((e) => e.icon !== null).length;
+  const wikiBaked = await applyWikiIcons(db, {
+    fetchImpl: (url) => fetch(url),
+    log: console.log,
+  });
   const counts: Record<string, number> = {};
   for (const e of db.entries) counts[e.category] = (counts[e.category] ?? 0) + 1;
   const primes = db.entries.filter((e) => e.isPrime).length;
@@ -62,8 +70,8 @@ async function main(): Promise<void> {
         .join(", ")}, ` +
       `${primes} prime, ${multiPart} multi-part) from ` +
       `PEP ${db.sources.pep} + @wfcd/items ${db.sources.wfcdItems}; ` +
-      `${db.entries.filter((e) => e.icon !== null).length}/${db.entries.length} ` +
-      `icons from PEP`,
+      `${pepIcons}/${db.entries.length} entry icons from PEP, ` +
+      `${wikiBaked} null-icon entries baked from the wiki`,
   );
   console.log(`drop-rows.json: ${rows.length} rows (${fromCache ? "cached" : "fetched"})`);
   console.log(`crafting-usage.json: ${usage.edges.length} ingredient edges (${usage.source})`);

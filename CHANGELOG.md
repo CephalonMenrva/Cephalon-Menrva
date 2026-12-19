@@ -38,10 +38,19 @@ This project follows [Semantic Versioning](https://semver.org/).
   hash-addressed URL shape browse.wf's own resolver uses), with the content
   hashes for all 969 bundled icons generated from PEP's ExportImages
   manifest at `db:build`. The mirror stays the primary source; the fallback
-  only kicks in when it 404s. Items whose art isn't in any public source
-  yet (Kullervo Prime, Brysko, Rauta Prime, Dabormu, Vitrica Prime,
-  Rain & Shine, Vondar — the data packages don't know them at all) keep
-  their letter tiles until upstream ships the icons.
+  only kicks in when it 404s. Items whose art isn't in DE's manifests yet
+  get theirs from the wiki fallback below.
+- **Wiki art for post-sync content**: seven items from Update 45's
+  days-old batch (Brysko, Kullervo Prime, Dabormu, Rain & Shine, Vondar,
+  Rauta Prime, Vitrica Prime) rendered letter tiles even with the CDN
+  fallback — DE's manifests don't carry their art at all yet. `db:build`
+  now resolves null-icon entries against wiki.warframe.com's page images
+  (name lookup with the wiki's Prime slash-title rule) and bakes
+  `/wiki/<file>` refs into the DB; the icon cache fetches those at runtime
+  through the same cache and negative-cache pattern as every other source.
+  Game art is never bundled (terms.html) — it's fetched and cached in
+  userData like the rest. Blueprint parts and ingredients keep their letter
+  tiles, and a wiki outage just leaves the DB as it was.
 - **Weapon sub-tabs start at the top**: scrolling deep into Primary and
   then clicking Secondary used to drop you at the same scroll offset in
   the new category. The grid now resets its scroll whenever the sidebar

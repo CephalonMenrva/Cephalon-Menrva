@@ -4,9 +4,15 @@
 // fields ("/Lotus/Interface/…png"), served by browse.wf with DE's own
 // hash-addressed CDN (content.warframe.com/PublicExport<path>!<contentHash>)
 // as fallback — the browse.wf mirror lags game updates, so post-sync icons
-// only resolve through the hash form until the mirror catches up.
+// only resolve through the hash form until the mirror catches up. Items DE's
+// own manifests don't carry yet (Brysko, Kullervo Prime, …) get "/wiki/<file>"
+// refs baked at db:build from wiki.warframe.com's page images.
 
 export const ICON_BASE_DEFAULT = "https://browse.wf";
+
+/** wiki.warframe.com root; its flat "/images/<file>" URLs serve the page
+ *  images db:build bakes as "/wiki/<file>" refs. */
+export const WIKI_ICON_BASE_DEFAULT = "https://wiki.warframe.com";
 
 /**
  * DE's live CDN asset root; serves every ExportImages-manifest image by
@@ -65,6 +71,29 @@ function encodeIconPath(slug: string): string {
 
 export function iconSourceUrl(slug: string, base: string = ICON_BASE_DEFAULT): string {
   return base.replace(/\/+$/, "") + encodeIconPath(slug);
+}
+
+/**
+ * Wiki icon refs ("/wiki/<file>") are db:build-baked pointers at
+ * wiki.warframe.com's flat /images/<file> URLs for items DE's manifests don't
+ * carry yet. One segment, URL-safe charset (word chars plus "&().-" — the "&"
+ * in "Rain&Shine.png" needs no encoding in a URL path): the ref can never
+ * contain a separator or escape the cache directory.
+ */
+const WIKI_ICON_REF = /^\/wiki\/[\w&().-]{1,96}\.png$/;
+
+export function isWikiIconRef(slug: string): boolean {
+  return WIKI_ICON_REF.test(slug);
+}
+
+/** Cache filename for a wiki ref; "wiki_" keeps it disjoint from DE-path
+ *  names (which all flatten to "Lotus_…"). */
+export function wikiIconFileName(slug: string): string | null {
+  return WIKI_ICON_REF.test(slug) ? `wiki_${slug.slice("/wiki/".length)}` : null;
+}
+
+export function wikiImageUrl(slug: string, base: string = WIKI_ICON_BASE_DEFAULT): string {
+  return base.replace(/\/+$/, "") + "/images/" + slug.slice("/wiki/".length);
 }
 
 /**
@@ -130,13 +159,47 @@ export interface IconDeps {
    *  fallback for icons the browse.wf mirror doesn't carry yet. */
   hashOf?: (slug: string) => string | null;
   publicExportBase?: string;
+  /** Root for "/wiki/" refs (wiki.warframe.com); env-overridable for e2e. */
+  wikiBase?: string;
   negative?: NegativeCache;
 }
 
 export type IconResult =
   { kind: "ok"; data: Uint8Array } | { kind: "invalid" } | { kind: "error"; message: string };
 
+/**
+ * "/wiki/" refs have a single source (the wiki's flat /images URL), so they
+ * skip the mirror/DE-CDN chain entirely; the cache + negative-cache pattern is
+ * identical. Invalid refs (bad charset, traversal) degrade to "invalid"
+ * exactly like malformed DE slugs.
+ */
+async function resolveWikiIcon(slug: string, deps: IconDeps): Promise<IconResult> {
+  const file = wikiIconFileName(slug);
+  if (file === null) return { kind: "invalid" };
+  if (deps.negative?.has(slug)) {
+    return { kind: "error", message: "cached failure" };
+  }
+  const p = deps.cachePathFor(file);
+  const cached = await deps.readFile(p);
+  if (cached !== null && cached.byteLength > 0) return { kind: "ok", data: cached };
+  let res: Awaited<ReturnType<IconDeps["fetchImpl"]>>;
+  try {
+    res = await deps.fetchImpl(wikiImageUrl(slug, deps.wikiBase));
+  } catch (err) {
+    deps.negative?.add(slug);
+    return { kind: "error", message: err instanceof Error ? err.message : String(err) };
+  }
+  if (!res.ok) {
+    deps.negative?.add(slug);
+    return { kind: "error", message: `HTTP ${res.status}` };
+  }
+  const data = new Uint8Array(await res.arrayBuffer());
+  await deps.writeFile(p, data);
+  return { kind: "ok", data };
+}
+
 export async function resolveIcon(slug: string, deps: IconDeps): Promise<IconResult> {
+  if (slug.startsWith("/wiki/")) return resolveWikiIcon(slug, deps);
   const file = iconFileName(slug);
   if (file === null) return { kind: "invalid" };
   if (deps.negative?.has(slug)) {
