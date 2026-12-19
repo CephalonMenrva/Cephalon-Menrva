@@ -119,7 +119,8 @@ in Settings; everything updates in place.
 Inventory snapshots, completion state, pins and exclusions stay on your PC as
 local JSON files. The app talks to the network only for: your inventory from
 Warframe's endpoints (only after consent, only when you refresh), item icons
-from browse.wf (one PNG per icon, cached on disk forever), the WARFRAME Wiki
+from browse.wf with DE's content CDN as a fallback (one PNG per icon, cached
+on disk forever), the WARFRAME Wiki
 crafting-ingredients page (one fetch on app open, with a bundled fallback),
 and GitHub Releases for update checks in installed builds. There is no
 telemetry, no crash reporting and no accounts.
@@ -139,11 +140,13 @@ telemetry, no crash reporting and no accounts.
 - **Crafting-ingredient warnings** clear themselves as the consuming weapons
   get mastered. If the wiki fetch fails, the app falls back to the bundled
   WFCD-derived dataset — worst case the warnings stay hidden.
-- **Icons** are DE game art — item art and relic art alike — served by
-  browse.wf and cached on this PC under `<userData>/icon-cache/`. Settings →
-  Item icons offers **Download all icons** (~90 MB, one batched pass) so
-  browsing works fully offline; failed lookups fall back to letter tiles
-  (relics to their tier-colored table id) and are not retried until restart.
+- **Icons** are DE game art — item art and relic art alike — fetched from
+  browse.wf first and, when the mirror doesn't carry an icon yet (it lags
+  game updates), from DE's own content CDN by content hash; everything is
+  cached on this PC under `<userData>/icon-cache/`. Settings → Item icons
+  offers **Download all icons** (~90 MB, one batched pass) so browsing works
+  fully offline; failed lookups fall back to letter tiles (relics to their
+  tier-colored table id) and are not retried until restart.
 
 ## Auto-update
 
@@ -253,7 +256,8 @@ builds and smoke-tests them on `v*` tags.
 - [WFCD](https://github.com/WFCD) community projects: the item database
   ([warframe-items](https://github.com/WFCD/warframe-items)) and drop tables
   ([drops.warframestat.us](https://drops.warframestat.us))
-- [browse.wf](https://browse.wf): item icon CDN
+- [browse.wf](https://browse.wf): item icon mirror, with DE's content CDN
+  (`content.warframe.com`) as the hash-addressed fallback
 - [Sainan/warframe-api-helper](https://github.com/Sainan/warframe-api-helper)
   and Senpai: the auth-string + inventory-endpoint approach this app's
   scanner follows

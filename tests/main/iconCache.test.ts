@@ -8,7 +8,10 @@ import {
   iconImgUrl,
   iconSourceUrl,
   NegativeCache,
+  parseIconHashes,
   parseIconUrl,
+  PUBLIC_EXPORT_BASE_DEFAULT,
+  publicExportUrl,
   resolveIcon,
   type IconDeps,
 } from "../../main/icons/iconCache";
@@ -58,6 +61,53 @@ describe("iconSourceUrl", () => {
 
   it("normalizes a custom base's trailing slash (WFC_ICON_BASE override)", () => {
     expect(iconSourceUrl(ASH, "http://localhost:8787/")).toBe("http://localhost:8787" + ASH);
+  });
+});
+
+describe("publicExportUrl", () => {
+  const HASH = "00_VgbHfTbUXTP2KiDkzvlqlQ";
+
+  it("produces DE's verified hash-addressed URL, /PublicExport segment intact", () => {
+    // Exact shape verified against browse.wf's resolver + a live probe: the
+    // "/PublicExport" asset root is mandatory — the bare origin 404s.
+    expect(publicExportUrl(ASH, HASH)).toBe(
+      "https://content.warframe.com/PublicExport/Lotus/Interface/Icons/StoreIcons/Warframes/Ash.png!" +
+        HASH,
+    );
+  });
+
+  it("joins DE's hash-addressed CDN base with slug!hash", () => {
+    expect(publicExportUrl(ASH, HASH)).toBe(PUBLIC_EXPORT_BASE_DEFAULT + ASH + "!" + HASH);
+  });
+
+  it("normalizes a custom base's trailing slash (WFC_ICON_FALLBACK_BASE)", () => {
+    expect(publicExportUrl(ASH, HASH, "http://localhost:8787/")).toBe(
+      "http://localhost:8787" + ASH + "!" + HASH,
+    );
+  });
+});
+
+describe("parseIconHashes", () => {
+  it("keeps well-formed slug -> hash pairs", () => {
+    const m = parseIconHashes({
+      "/Lotus/a/Ash.png": "00_abc",
+      "/Lotus/b/B.png": "00_x-y+z.w",
+    });
+    expect(m.get("/Lotus/a/Ash.png")).toBe("00_abc");
+    expect(m.get("/Lotus/b/B.png")).toBe("00_x-y+z.w");
+  });
+
+  it("drops malformed entries and non-object payloads", () => {
+    expect(parseIconHashes(null).size).toBe(0);
+    expect(parseIconHashes("nope").size).toBe(0);
+    const m = parseIconHashes({
+      "Lotus/a/Ash.png": "00_abc", // no leading slash
+      "/Lotus/a/Ash2.png": 42, // non-string hash
+      "/Lotus/a/B.png": "bad hash!", // illegal chars
+      "/Lotus/a/C.png": "0", // too short
+      "/Lotus/a/D.png": "00_ok",
+    });
+    expect([...m.keys()]).toEqual(["/Lotus/a/D.png"]);
   });
 });
 
@@ -157,5 +207,71 @@ describe("resolveIcon", () => {
     const d = deps({ fetchImpl: fakeFetch(new ArrayBuffer(0), false, 404), negative });
     expect(await resolveIcon("/Ash.png", d)).toEqual({ kind: "error", message: "HTTP 404" });
     expect(negative.size).toBe(1);
+  });
+});
+
+describe("resolveIcon DE CDN fallback", () => {
+  const HASH = "00_VgbHfTbUXTP2KiDkzvlqlQ";
+  const hashDeps = (over: Partial<IconDeps> = {}): IconDeps =>
+    deps({ hashOf: (s) => (s === ASH ? HASH : null), ...over });
+
+  it("falls back to the hash-addressed CDN when the mirror 404s, then caches", async () => {
+    const fetched: string[] = [];
+    const written: string[] = [];
+    const d = hashDeps({
+      fetchImpl: vi.fn(async (url: string) => {
+        fetched.push(url);
+        return url.includes("!")
+          ? { ok: true, status: 200, arrayBuffer: async () => new Uint8Array([5, 5]).buffer }
+          : { ok: false, status: 404, arrayBuffer: async () => new ArrayBuffer(0) };
+      }),
+      writeFile: async (p: string) => void written.push(p),
+    });
+    const r = await resolveIcon(ASH, d);
+    expect(r).toEqual({ kind: "ok", data: new Uint8Array([5, 5]) });
+    expect(fetched).toEqual([
+      ICON_BASE_DEFAULT + ASH,
+      PUBLIC_EXPORT_BASE_DEFAULT + ASH + "!" + HASH,
+    ]);
+    expect(written).toEqual(["/cache/Lotus_Interface_Icons_StoreIcons_Warframes_Ash.png"]);
+  });
+
+  it("negative-caches only after every source fails, joining the messages", async () => {
+    const negative = new NegativeCache();
+    const d = hashDeps({ fetchImpl: fakeFetch(new ArrayBuffer(0), false, 404), negative });
+    expect(await resolveIcon(ASH, d)).toEqual({
+      kind: "error",
+      message: "HTTP 404; HTTP 404",
+    });
+    expect(negative.has(ASH)).toBe(true);
+  });
+
+  it("a mirror network error still tries the CDN", async () => {
+    const d = hashDeps({
+      fetchImpl: vi
+        .fn()
+        .mockRejectedValueOnce(new Error("offline"))
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          arrayBuffer: async () => new Uint8Array([6]).buffer,
+        }),
+    });
+    expect(await resolveIcon(ASH, d)).toEqual({ kind: "ok", data: new Uint8Array([6]) });
+  });
+
+  it("skips the fallback when the slug has no hash (mirror-only behavior)", async () => {
+    const d = deps({
+      hashOf: () => null,
+      fetchImpl: fakeFetch(new ArrayBuffer(0), false, 404),
+    });
+    expect(await resolveIcon(ASH, d)).toEqual({ kind: "error", message: "HTTP 404" });
+    expect(d.fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it("cache hit wins even when a hash is known", async () => {
+    const d = hashDeps({ readFile: async () => new Uint8Array([1]) });
+    expect(await resolveIcon(ASH, d)).toEqual({ kind: "ok", data: new Uint8Array([1]) });
+    expect(d.fetchImpl).not.toHaveBeenCalled();
   });
 });

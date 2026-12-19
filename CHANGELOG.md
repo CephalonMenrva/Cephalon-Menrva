@@ -28,6 +28,20 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **New-content icons show up again**: browse.wf's icon mirror stopped
+  syncing in April 2026, so every Warframe and weapon added since
+  (Citrine Prime, Narin, Styanax Prime, Orion & Sirius / Sirius & Orion,
+  Afentis Prime, Nunchasa, Steflos Prime, Aksondol, Athodai Prime,
+  Corufell Prime, War Prime, Wrath, …) rendered as a letter tile. The icon
+  cache now falls back to DE's own content CDN
+  (`content.warframe.com/PublicExport<path>!<contentHash>` — the same
+  hash-addressed URL shape browse.wf's own resolver uses), with the content
+  hashes for all 969 bundled icons generated from PEP's ExportImages
+  manifest at `db:build`. The mirror stays the primary source; the fallback
+  only kicks in when it 404s. Items whose art isn't in any public source
+  yet (Kullervo Prime, Brysko, Rauta Prime, Dabormu, Vitrica Prime,
+  Rain & Shine, Vondar — the data packages don't know them at all) keep
+  their letter tiles until upstream ships the icons.
 - **Weapon sub-tabs start at the top**: scrolling deep into Primary and
   then clicking Secondary used to drop you at the same scroll offset in
   the new category. The grid now resets its scroll whenever the sidebar

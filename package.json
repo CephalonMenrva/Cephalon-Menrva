@@ -50,6 +50,10 @@
       {
         "from": "resources/relics.json",
         "to": "relics.json"
+      },
+      {
+        "from": "resources/icon-hashes.json",
+        "to": "icon-hashes.json"
       }
     ],
     "win": {

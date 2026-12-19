@@ -1,9 +1,19 @@
 // Item-icon cache (UI plan M6.5d). Pure logic: slug validation, source URL,
 // cache-then-fetch resolution. Electron protocol/IPC glue lives in
 // service.ts (v8-ignored). Slugs are DE asset paths from item-db `icon`
-// fields ("/Lotus/Interface/…png"), served by browse.wf.
+// fields ("/Lotus/Interface/…png"), served by browse.wf with DE's own
+// hash-addressed CDN (content.warframe.com/PublicExport<path>!<contentHash>)
+// as fallback — the browse.wf mirror lags game updates, so post-sync icons
+// only resolve through the hash form until the mirror catches up.
 
 export const ICON_BASE_DEFAULT = "https://browse.wf";
+
+/**
+ * DE's live CDN asset root; serves every ExportImages-manifest image by
+ * content hash. The "/PublicExport" segment is part of the address — the
+ * origin alone 404s (verified against browse.wf's own resolver shape).
+ */
+export const PUBLIC_EXPORT_BASE_DEFAULT = "https://content.warframe.com/PublicExport";
 
 /** Custom protocol the renderer loads icons through (registered in service.ts). */
 export const ICON_SCHEME = "wfc-icon";
@@ -57,6 +67,39 @@ export function iconSourceUrl(slug: string, base: string = ICON_BASE_DEFAULT): s
   return base.replace(/\/+$/, "") + encodeIconPath(slug);
 }
 
+/**
+ * DE's hash-addressed form of an asset path: "<base><slug>!<contentHash>".
+ * The hash comes from PEP's ExportImages manifest (bundled at db:build into
+ * resources/icon-hashes.json); browse.wf's own image resolver uses the same
+ * URL shape. Path-only requests 404, so the hash is mandatory.
+ */
+export function publicExportUrl(
+  slug: string,
+  hash: string,
+  base: string = PUBLIC_EXPORT_BASE_DEFAULT,
+): string {
+  return base.replace(/\/+$/, "") + encodeIconPath(slug) + "!" + hash;
+}
+
+/** Content hashes look like "00_VgbHfTbUXTP2KiDkzvlqlQ" (word chars, +, -, .). */
+const CONTENT_HASH_SHAPE = /^[\w.+-]{4,64}$/;
+
+/**
+ * Normalizes resources/icon-hashes.json (slug -> DE content hash). Only
+ * well-formed pairs survive: a corrupt resource must degrade to mirror-only
+ * icon fetching, never break the protocol handler.
+ */
+export function parseIconHashes(value: unknown): Map<string, string> {
+  const out = new Map<string, string>();
+  if (typeof value !== "object" || value === null) return out;
+  for (const [slug, hash] of Object.entries(value)) {
+    if (slug.startsWith("/") && typeof hash === "string" && CONTENT_HASH_SHAPE.test(hash)) {
+      out.set(slug, hash);
+    }
+  }
+  return out;
+}
+
 /** Recently-failed slugs: don't re-hammer a blocked CDN while browsing. */
 export class NegativeCache {
   private failed = new Set<string>();
@@ -83,6 +126,10 @@ export interface IconDeps {
     url: string,
   ): Promise<{ ok: boolean; status: number; arrayBuffer(): Promise<ArrayBuffer> }>;
   base?: string;
+  /** slug -> DE content hash (ExportImages); enables the content.warframe.com
+   *  fallback for icons the browse.wf mirror doesn't carry yet. */
+  hashOf?: (slug: string) => string | null;
+  publicExportBase?: string;
   negative?: NegativeCache;
 }
 
@@ -98,18 +145,30 @@ export async function resolveIcon(slug: string, deps: IconDeps): Promise<IconRes
   const p = deps.cachePathFor(file);
   const cached = await deps.readFile(p);
   if (cached !== null && cached.byteLength > 0) return { kind: "ok", data: cached };
-  let res: Awaited<ReturnType<IconDeps["fetchImpl"]>>;
-  try {
-    res = await deps.fetchImpl(iconSourceUrl(slug, deps.base));
-  } catch (err) {
-    deps.negative?.add(slug);
-    return { kind: "error", message: err instanceof Error ? err.message : String(err) };
+
+  // Sources in order: the browse.wf mirror first (keeps DE's CDN light),
+  // then DE's hash-addressed CDN when we know the slug's content hash.
+  // Only a total failure lands in the negative cache.
+  const urls = [iconSourceUrl(slug, deps.base)];
+  const hash = deps.hashOf?.(slug);
+  if (hash) urls.push(publicExportUrl(slug, hash, deps.publicExportBase));
+  const failures: string[] = [];
+  for (const url of urls) {
+    let res: Awaited<ReturnType<IconDeps["fetchImpl"]>>;
+    try {
+      res = await deps.fetchImpl(url);
+    } catch (err) {
+      failures.push(err instanceof Error ? err.message : String(err));
+      continue;
+    }
+    if (!res.ok) {
+      failures.push(`HTTP ${res.status}`);
+      continue;
+    }
+    const data = new Uint8Array(await res.arrayBuffer());
+    await deps.writeFile(p, data);
+    return { kind: "ok", data };
   }
-  if (!res.ok) {
-    deps.negative?.add(slug);
-    return { kind: "error", message: `HTTP ${res.status}` };
-  }
-  const data = new Uint8Array(await res.arrayBuffer());
-  await deps.writeFile(p, data);
-  return { kind: "ok", data };
+  deps.negative?.add(slug);
+  return { kind: "error", message: failures.join("; ") };
 }

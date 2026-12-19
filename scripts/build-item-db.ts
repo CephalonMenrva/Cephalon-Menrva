@@ -8,6 +8,7 @@ import path from "node:path";
 import { flattenDropData } from "../main/data/dropData";
 import { loadDropData } from "../main/data/dropFetch";
 import { buildCraftingUsage } from "./crafting-usage-source";
+import { buildIconHashes, collectIconSlugs } from "./icon-hashes-source";
 import { buildItemDb, buildRelicDb } from "./item-db-source";
 
 async function main(): Promise<void> {
@@ -42,6 +43,12 @@ async function main(): Promise<void> {
   const relicDb = buildRelicDb(rows);
   await writeFile(path.join(process.cwd(), "resources", "relics.json"), JSON.stringify(relicDb));
 
+  const iconHashes = buildIconHashes(collectIconSlugs(db, relicDb));
+  await writeFile(
+    path.join(process.cwd(), "resources", "icon-hashes.json"),
+    JSON.stringify(iconHashes),
+  );
+
   const usage = buildCraftingUsage();
   await writeFile(
     path.join(process.cwd(), "resources", "crafting-usage.json"),
@@ -64,6 +71,7 @@ async function main(): Promise<void> {
   console.log(
     `relics.json: ${relicDb.tables.length} relic tables (${withVariants} with inventory variants)`,
   );
+  console.log(`icon-hashes.json: ${Object.keys(iconHashes).length} DE content hashes`);
 }
 
 main().catch((err) => {

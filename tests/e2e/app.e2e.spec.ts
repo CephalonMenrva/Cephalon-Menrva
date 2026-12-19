@@ -32,12 +32,14 @@ test("boot -> seeded inventory -> dashboard, warframes, settings", async () => {
     cwd: ROOT,
     executablePath: electronPath,
     args: [".", `--user-data-dir=${userData}`],
-    // Point the icon CDN and the crafting-usage wiki at dead ports: tiles
-    // must fall back to letter art and usage to the bundled WFCD data
-    // deterministically, with or without network (UI plan M6.5e / M6.8).
+    // Point both icon CDNs (browse.wf mirror + DE content fallback) and the
+    // crafting-usage wiki at dead ports: tiles must fall back to letter art
+    // and usage to the bundled WFCD data deterministically, with or without
+    // network (UI plan M6.5e / M6.8).
     env: {
       ...process.env,
       WFC_ICON_BASE: "http://127.0.0.1:9/",
+      WFC_ICON_FALLBACK_BASE: "http://127.0.0.1:9/",
       WFC_CRAFTING_WIKI: "http://127.0.0.1:9/raw",
     },
   });
@@ -280,6 +282,7 @@ test("fresh session (no inventory) -> pinned card shows on the dashboard", async
     env: {
       ...process.env,
       WFC_ICON_BASE: "http://127.0.0.1:9/",
+      WFC_ICON_FALLBACK_BASE: "http://127.0.0.1:9/",
       WFC_CRAFTING_WIKI: "http://127.0.0.1:9/raw",
     },
   });
@@ -394,7 +397,11 @@ test("first run: welcome gate asks consent + color-blind and persists the answer
     cwd: ROOT,
     executablePath: electronPath,
     args: [".", `--user-data-dir=${userData}`],
-    env: { ...process.env, WFC_ICON_BASE: "http://127.0.0.1:9/" },
+    env: {
+      ...process.env,
+      WFC_ICON_BASE: "http://127.0.0.1:9/",
+      WFC_ICON_FALLBACK_BASE: "http://127.0.0.1:9/",
+    },
   });
   const pageErrors: string[] = [];
   try {

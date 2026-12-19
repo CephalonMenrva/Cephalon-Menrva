@@ -12,7 +12,9 @@ import {
   ICON_BASE_DEFAULT,
   ICON_SCHEME,
   NegativeCache,
+  parseIconHashes,
   parseIconUrl,
+  PUBLIC_EXPORT_BASE_DEFAULT,
   resolveIcon,
   type IconResult,
 } from "./iconCache";
@@ -61,6 +63,30 @@ export function registerIconService(data: DataService): IconService {
   const cacheDir = path.join(app.getPath("userData"), "icon-cache");
   const negative = new NegativeCache();
   const base = process.env.WFC_ICON_BASE ?? ICON_BASE_DEFAULT;
+  const publicExportBase = process.env.WFC_ICON_FALLBACK_BASE ?? PUBLIC_EXPORT_BASE_DEFAULT;
+
+  // slug -> DE content hash (bundled by db:build from PEP's ExportImages).
+  // Loaded lazily and memoized; a missing/corrupt resource degrades to
+  // mirror-only fetching, exactly the pre-fallback behaviour.
+  let hashesPromise: Promise<Map<string, string>> | null = null;
+  const getHashes = (): Promise<Map<string, string>> => {
+    hashesPromise ??= (async () => {
+      const candidates = [
+        path.join(process.resourcesPath ?? "", "resources", "icon-hashes.json"),
+        path.join(process.resourcesPath ?? "", "icon-hashes.json"),
+        path.join(app.getAppPath(), "resources", "icon-hashes.json"), // dev checkout
+      ];
+      for (const p of candidates) {
+        try {
+          return parseIconHashes(JSON.parse(await readFile(p, "utf8")));
+        } catch {
+          // try the next candidate location
+        }
+      }
+      return new Map<string, string>();
+    })();
+    return hashesPromise;
+  };
 
   const deps = {
     cachePathFor: (file: string) => path.join(cacheDir, file),
@@ -77,9 +103,13 @@ export function registerIconService(data: DataService): IconService {
     },
     fetchImpl: (url: string) => fetch(url),
     base,
+    publicExportBase,
     negative,
   };
-  const resolve = (slug: string) => resolveIcon(slug, deps);
+  const resolve = async (slug: string): Promise<IconResult> => {
+    const hashes = await getHashes();
+    return resolveIcon(slug, { ...deps, hashOf: (s) => hashes.get(s) ?? null });
+  };
 
   const broadcast = (p: IconPrefetchProgress): void => {
     for (const win of BrowserWindow.getAllWindows()) {
