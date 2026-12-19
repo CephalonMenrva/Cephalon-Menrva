@@ -29,6 +29,12 @@ interface VirtualGridProps<T> {
   gap?: number;
   cardHeight?: number;
   overscan?: number;
+  /**
+   * Scroll-reset trigger: when this value changes, the grid snaps back to
+   * the top. Used when the list underneath swaps wholesale (weapon sub-tab
+   * drill-in) so a deep scroll in one category never carries into the next.
+   */
+  resetKey?: string;
   renderItem(item: T, index: number): React.ReactElement;
 }
 
@@ -41,11 +47,20 @@ export default function VirtualGrid<T>({
   gap = GRID_GAP,
   cardHeight = GRID_CARD_HEIGHT,
   overscan = 2,
+  resetKey,
   renderItem,
 }: VirtualGridProps<T>): React.ReactElement {
   const [scrollTop, setScrollTop] = useState(0);
   const [measured, setMeasured] = useState({ width: 0, height: 0 });
   const rootRef = useRef<HTMLDivElement>(null);
+
+  // resetKey change = a new list under the same grid (weapon sub-tab
+  // drill-in): snap both the windowed state and the DOM scroll back to the
+  // top so a deep scroll never carries into the next category.
+  useEffect(() => {
+    setScrollTop(0);
+    if (rootRef.current) rootRef.current.scrollTop = 0;
+  }, [resetKey]);
 
   useEffect(() => {
     if (width !== undefined) return;

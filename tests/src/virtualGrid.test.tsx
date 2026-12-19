@@ -64,6 +64,32 @@ describe("VirtualGrid", () => {
     );
   });
 
+  it("snaps back to the top when resetKey changes", () => {
+    const gridEl = (resetKey: string) => (
+      <VirtualGrid
+        items={makeEntries(40)}
+        height={384}
+        testId="grid"
+        width={700}
+        minColWidth={168}
+        gap={12}
+        cardHeight={180}
+        overscan={0}
+        resetKey={resetKey}
+        renderItem={(e) => <span data-testid={`item-${e.uniqueName}`}>{e.name}</span>}
+      />
+    );
+    const { rerender } = render(gridEl("primary"));
+    fireEvent.scroll(screen.getByTestId("grid"), { target: { scrollTop: 384 } });
+    expect(screen.queryByTestId("item-/t/0")).toBeNull(); // deep scroll hides row 0
+    expect(screen.getByTestId("grid-spacer-top")).toBeTruthy();
+
+    rerender(gridEl("secondary"));
+    expect(screen.getByTestId("item-/t/0")).toBeTruthy();
+    expect(screen.queryByTestId("grid-spacer-top")).toBeNull();
+    expect(screen.getByTestId("grid").scrollTop).toBe(0); // DOM scroll resets too
+  });
+
   it("renders every item when the window covers the grid (no spacers)", () => {
     renderGrid(makeEntries(5));
     expect(screen.getByTestId("item-/t/4")).toBeTruthy();

@@ -28,6 +28,10 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Weapon sub-tabs start at the top**: scrolling deep into Primary and
+  then clicking Secondary used to drop you at the same scroll offset in
+  the new category. The grid now resets its scroll whenever the sidebar
+  category changes, so every sub-tab opens at the top of its list.
 - **"LLevel" bounty typo gone**: bounty farm locations read like "Fortuna
   Bounty LLevel 5 - 15 Orb Vallis Bounty" — the drop pipeline prefixed an
   "L" onto the upstream level string, which already begins with "Level".

@@ -133,6 +133,22 @@ describe("Weapons view (M4.3, virtualized)", () => {
     expect(screen.getByTestId("weapons-count-all").textContent).toBe("1");
   });
 
+  it("switching sub-tab restarts the grid at the top of the new category", async () => {
+    installBridge([...ENTRIES, ...GENERATED, ODONATA]);
+    const { rerender } = render(<WeaponsView weaponCategory="primary" />);
+    const grid = await screen.findByTestId("weapons-grid");
+    grid.scrollTop = 20000;
+    fireEvent.scroll(grid);
+    await waitFor(() => expect(screen.getByTestId("weapons-/w/gen/99")).toBeTruthy());
+
+    // Drill into another sub-tab: the category must start at its top, not
+    // inherit the deep scroll position from the previous category.
+    rerender(<WeaponsView weaponCategory="archwing" />);
+    expect((await screen.findByTestId("weapons-heading")).textContent).toContain("Archwing");
+    expect(await screen.findByTestId("weapons-/w/odonata")).toBeTruthy();
+    expect(screen.getByTestId("weapons-grid").scrollTop).toBe(0);
+  });
+
   it("no category prop shows every weapon category", async () => {
     // odonata before the generated bulk so it lands inside the first window
     const frames = ENTRIES.filter((e) => e.category === "warframe");

@@ -93,6 +93,9 @@ export default function WeaponsView({ weaponCategory }: Props): React.ReactEleme
           <VirtualGrid
             items={rows}
             testId="weapons-grid"
+            // Sub-tab drill-in swaps the list wholesale: start each category
+            // at its top instead of inheriting the previous scroll position.
+            resetKey={weaponCategory ?? "all"}
             renderItem={(e) => (
               <ItemCard
                 entry={e}
