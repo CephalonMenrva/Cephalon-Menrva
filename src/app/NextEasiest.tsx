@@ -31,7 +31,16 @@ export default function NextEasiest({ entries, onSelect }: NextEasiestProps): Re
         >
           {entries.map((e) => {
             const parts = missingParts(e);
-            const shorts = e.craftRequires.filter((r) => r.have < r.needed);
+            // Ingredient chips exclude the recipe rows that carry no extra
+            // information: the item itself (the DB lists every entry as its
+            // own ×1 assembly ingredient — a blueprint stand-in — and a row
+            // is by definition the target being chased, so it can never be
+            // "in stock") and parts already shown as blueprint chips above.
+            const partKeys = new Set(e.parts.map((p) => p.uniqueName));
+            const shorts = e.craftRequires.filter(
+              (r) =>
+                r.have < r.needed && r.uniqueName !== e.uniqueName && !partKeys.has(r.uniqueName),
+            );
             return (
               <li
                 key={e.uniqueName}

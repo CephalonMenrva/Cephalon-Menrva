@@ -61,6 +61,8 @@ describe("NextEasiest (dashboard grid)", () => {
       craftRequires: [
         need("/res/ferrite", "Ferrite", 1000, 1500), // stocked -> no chip
         need("/res/gallium", "Gallium", 90, 12), // short by 78 -> chip + badge
+        need("/wf/ashprime", "Ash Prime", 1, 0), // self recipe row -> filtered
+        need("/p/ap-n", "Ash Prime Neuroptics", 1, 0), // duplicate of a part -> filtered
       ],
     });
     render(<NextEasiest entries={[ash]} onSelect={() => undefined} />);
@@ -69,11 +71,14 @@ describe("NextEasiest (dashboard grid)", () => {
     expect(row.querySelector("img")?.getAttribute("src")).toContain("/Lotus/x/AshPrime.png");
     // The build price is deliberately not part of the grid (2026-12-18).
     expect(row.textContent).not.toContain("25,000");
-    // Two missing blueprints + one short ingredient; the stocked one stays out.
+    // Two missing blueprints + one short ingredient; the stocked resource,
+    // the item's own recipe row and the duplicated component chip stay out.
     const needs = within(row).getByTestId("target-needs-/wf/ashprime");
     expect(needs.querySelectorAll("li")).toHaveLength(3);
     expect(screen.getByTestId("target-short-/wf/ashprime-/res/gallium").textContent).toBe("×78");
     expect(screen.queryByTestId("target-short-/wf/ashprime-/res/ferrite")).toBeNull();
+    expect(screen.queryByTestId("target-short-/wf/ashprime-/wf/ashprime")).toBeNull();
+    expect(screen.queryByTestId("target-short-/wf/ashprime-/p/ap-n")).toBeNull();
     // Tooltips carry the full story for icon-only chips.
     expect(
       needs.querySelectorAll('li[title="Ash Prime Neuroptics — blueprint not owned"]'),
