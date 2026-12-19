@@ -72,6 +72,17 @@ const SKANA = entry({
   buildPrice: 15000,
 });
 const ZAW = entry({ uniqueName: "/w/zhailu", name: "Zhaeilu", type: "Zaw Component" });
+// Kuva weapon: whole Fortress/Lich mechanic, no farmable blueprint (0 parts,
+// cheap build price — exactly the row the old ranker floated to the top).
+// Kept out of the shared DB (its exact row lists are asserted elsewhere);
+// the ranker tests splice it in locally.
+const KUVA = entry({
+  uniqueName: "/w/kuvozarr",
+  name: "Kuva Zarr",
+  category: "secondary",
+  type: "Shotgun",
+  buildPrice: 10000,
+});
 
 const DB: ItemDb = {
   schema: 1,
@@ -249,17 +260,41 @@ describe("summarize", () => {
 describe("rankEasiest — dashboard widget ordering", () => {
   it("fewest missing parts, then cheapest, then name; mastered excluded", () => {
     const rows = buildChecklist(DB, null, EMPTY_OVERRIDES);
-    // SKANA (0 parts, 15000) < ASH (3 parts, 15000) < ASH_PRIME (0 parts, 25000)?
-    // 0-part rows sort first by price: Skana then Ash Prime, then Ash.
-    expect(rankEasiest(rows, 10).map((r) => r.name)).toEqual(["Skana", "Ash Prime", "Ash"]);
-    expect(rankEasiest(rows, 2).map((r) => r.name)).toEqual(["Skana", "Ash Prime"]);
+    // ASH is the only multi-part row (3 missing, score 3); the single-part
+    // penalty drops Skana and Ash Prime (0 parts tracked, score 5) below it
+    // no matter how cheap they are — thin tracking usually hides a
+    // market/alert/quest/mechanic acquisition, not a farmable drop.
+    expect(rankEasiest(rows, 10).map((r) => r.name)).toEqual(["Ash", "Skana", "Ash Prime"]);
+    expect(rankEasiest(rows, 2).map((r) => r.name)).toEqual(["Ash", "Skana"]);
     expect(rankEasiest(rows, 0)).toEqual([]);
     expect(rankEasiest(rows, -3)).toEqual([]);
   });
 
+  it("progress inside a class still floats: a nearly-built frame leads", () => {
+    // Ash with one part owned (2 missing, score 2) still leads both
+    // single-part rows; the penalty never inverts within-class ordering.
+    const rows = buildChecklist(DB, inv({}, ["/part/ash chassis"]), EMPTY_OVERRIDES);
+    expect(rankEasiest(rows, 10).map((r) => r.name)).toEqual(["Ash", "Skana", "Ash Prime"]);
+  });
+
   it("mastered rows never show up", () => {
     const rows = buildChecklist(DB, inv({ "/w/skana": 30 }), EMPTY_OVERRIDES);
-    expect(rankEasiest(rows, 10).map((r) => r.name)).toEqual(["Ash Prime", "Ash"]);
+    expect(rankEasiest(rows, 10).map((r) => r.name)).toEqual(["Ash", "Ash Prime"]);
+  });
+
+  it("Kuva weapons stay hidden while any normal target remains", () => {
+    const db: ItemDb = { ...DB, entries: [...DB.entries, KUVA] };
+    const rows = buildChecklist(db, null, EMPTY_OVERRIDES);
+    // Kuva Zarr is 0-part and the cheapest row — the penalty alone would
+    // still float it; the mechanic-hide keeps it out entirely.
+    expect(rankEasiest(rows, 10).map((r) => r.name)).toEqual(["Ash", "Skana", "Ash Prime"]);
+  });
+
+  it("Kuva weapons surface only when they are the last ones left", () => {
+    const db: ItemDb = { ...DB, entries: [...DB.entries, KUVA] };
+    const i = inv({ "/wf/ash": 30, "/wf/ashprime": 30, "/w/skana": 30 });
+    const rows = buildChecklist(db, i, EMPTY_OVERRIDES);
+    expect(rankEasiest(rows, 10).map((r) => r.name)).toEqual(["Kuva Zarr"]);
   });
 
   it("full tie (same parts, no price) sorts by name", () => {

@@ -171,18 +171,47 @@ export function summarize(
 }
 
 /**
+ * Entries tracking at most one part (0 = the item *is* its blueprint, 1 = a
+ * single component) give no farmability signal — thin tracking usually means
+ * a market purchase, an alert, a quest, or an entire game mechanic, not a
+ * farmable drop. Rank them as if this many extra parts were missing; the
+ * value beats every multi-part entry's missing count in the bundled DB
+ * (Chroma tracks 4 parts), so genuinely farmable targets always come first.
+ */
+const SINGLE_PART_PENALTY = 5;
+
+/** Kuva weapons have no farmable blueprint — each one is the whole Kuva
+ *  Fortress / Lich reseed mechanic, and the DB tracks them as plain
+ *  blueprints. The name prefix is exact for the bundled DB: all 21 Kuva
+ *  weapons match, nothing else does. */
+function isKuvaWeapon(e: ChecklistEntry): boolean {
+  return e.name.startsWith("Kuva ");
+}
+
+/** Sort key: missing parts, plus the single-part penalty. */
+function easeScore(e: ChecklistEntry): number {
+  const missing = e.parts.filter((p) => !p.owned).length;
+  return (e.parts.length <= 1 ? SINGLE_PART_PENALTY : 0) + missing;
+}
+
+/**
  * "Next 10 easiest targets" (SPEC §6 dashboard): fewest missing craft parts
  * first, then cheapest craft price, then name. Mastered items never qualify.
+ *
+ * Two adjustments keep the list honest about real farmability:
+ * - single-part entries carry {@link SINGLE_PART_PENALTY} extra "missing"
+ *   parts (they usually hide a market/alert/quest/mechanic acquisition);
+ * - Kuva weapons are hidden entirely while any normal target remains, and
+ *   surface only when they are the last ones left.
  */
 export function rankEasiest(entries: ChecklistEntry[], limit: number): ChecklistEntry[] {
-  return entries
-    .filter((e) => e.stage !== "mastered")
+  const pool = entries.filter((e) => e.stage !== "mastered");
+  const normal = pool.filter((e) => !isKuvaWeapon(e));
+  return (normal.length > 0 ? normal : pool)
     .sort((a, b) => {
-      const ma = a.parts.filter((p) => !p.owned).length;
-      const mb = b.parts.filter((p) => !p.owned).length;
       const pa = a.buildPrice ?? Number.MAX_SAFE_INTEGER;
       const pb = b.buildPrice ?? Number.MAX_SAFE_INTEGER;
-      return ma - mb || pa - pb || a.name.localeCompare(b.name);
+      return easeScore(a) - easeScore(b) || pa - pb || a.name.localeCompare(b.name);
     })
     .slice(0, Math.max(0, limit));
 }

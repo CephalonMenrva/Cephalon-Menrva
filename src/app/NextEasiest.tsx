@@ -1,10 +1,11 @@
 // "Next easiest targets" dashboard grid (featuresToAdd.md, dashboard half):
-// the engine's easiest-ranked unmastered entries (fewest missing parts, then
-// cheapest build) as compact rows — item art + name on the left, and the
-// parts still needed beside it as an icon chip grid. Blueprint chips carry no
-// count (every part is exactly one); ingredient chips show the quantity left
-// to get (needed − have) on a badge. Clicking a row opens the item detail
-// popup, the same one the pinned cards use.
+// the engine's easiest-ranked unmastered entries as compact rows — item art
+// and name on the left, the parts still needed beside them as an icon chip
+// grid. Blueprint chips carry no count (every part is exactly one);
+// ingredient chips show the quantity left to get (needed − have) on a badge.
+// Clicking a row opens the item detail popup, the same one the pinned cards
+// use. The build price is deliberately not shown (2026-12-18 review): the
+// grid is about what is missing, not what it costs.
 
 import type { ChecklistEntry } from "../../shared/api";
 import { missingParts } from "./checklistFilters";
@@ -49,13 +50,8 @@ export default function NextEasiest({ entries, onSelect }: NextEasiestProps): Re
                     name={e.name}
                     letterTestId={`target-tile-${e.uniqueName}`}
                   />
-                  <span className="min-w-0">
-                    <span className="font-display block truncate text-sm text-primary">
-                      {e.name}
-                    </span>
-                    {e.buildPrice != null && (
-                      <span className="text-xs text-muted">{e.buildPrice.toLocaleString()} ‡</span>
-                    )}
+                  <span className="min-w-0 truncate font-display text-sm text-primary">
+                    {e.name}
                   </span>
                 </button>
                 {parts.length > 0 || shorts.length > 0 ? (

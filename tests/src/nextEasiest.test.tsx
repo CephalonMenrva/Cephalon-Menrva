@@ -31,12 +31,13 @@ function makeEntry(over: Partial<ChecklistEntry>): ChecklistEntry {
   };
 }
 
-const need = (
-  uniqueName: string,
-  name: string,
-  needed: number,
-  have: number,
-): CraftHaveNeed => ({ uniqueName, name, icon: null, needed, have });
+const need = (uniqueName: string, name: string, needed: number, have: number): CraftHaveNeed => ({
+  uniqueName,
+  name,
+  icon: null,
+  needed,
+  have,
+});
 
 describe("NextEasiest (dashboard grid)", () => {
   it("no targets -> the everything-mastered note", () => {
@@ -45,7 +46,7 @@ describe("NextEasiest (dashboard grid)", () => {
     expect(screen.queryByTestId("next-easiest-grid")).toBeNull();
   });
 
-  it("rows show art, price, missing parts and the quantity left on ingredients", () => {
+  it("rows show art, missing parts and the quantity left on ingredients", () => {
     const ash = makeEntry({
       uniqueName: "/wf/ashprime",
       name: "Ash Prime",
@@ -66,30 +67,33 @@ describe("NextEasiest (dashboard grid)", () => {
     const row = screen.getByTestId("target-/wf/ashprime");
     expect(within(row).getByText("Ash Prime").textContent).toBe("Ash Prime");
     expect(row.querySelector("img")?.getAttribute("src")).toContain("/Lotus/x/AshPrime.png");
-    expect(within(row).getByText("25,000 ‡")).toBeTruthy();
+    // The build price is deliberately not part of the grid (2026-12-18).
+    expect(row.textContent).not.toContain("25,000");
     // Two missing blueprints + one short ingredient; the stocked one stays out.
     const needs = within(row).getByTestId("target-needs-/wf/ashprime");
     expect(needs.querySelectorAll("li")).toHaveLength(3);
     expect(screen.getByTestId("target-short-/wf/ashprime-/res/gallium").textContent).toBe("×78");
     expect(screen.queryByTestId("target-short-/wf/ashprime-/res/ferrite")).toBeNull();
     // Tooltips carry the full story for icon-only chips.
-    expect(needs.querySelectorAll('li[title="Ash Prime Neuroptics — blueprint not owned"]')).toHaveLength(1);
     expect(
-      needs.querySelectorAll('li[title="Gallium — 12 of 90 owned"]'),
+      needs.querySelectorAll('li[title="Ash Prime Neuroptics — blueprint not owned"]'),
     ).toHaveLength(1);
+    expect(needs.querySelectorAll('li[title="Gallium — 12 of 90 owned"]')).toHaveLength(1);
   });
 
-  it("null build price -> no price chip; letter tile carries the name fallback", () => {
+  it("build price never renders; letter tile carries the name fallback", () => {
     const mag = makeEntry({
       uniqueName: "/wf/mag",
       name: "Mag",
       stage: "missing",
+      buildPrice: 15000,
       parts: [part("/p/mag-c", "Mag Chassis")],
     });
     render(<NextEasiest entries={[mag]} onSelect={() => undefined} />);
     const row = screen.getByTestId("target-/wf/mag");
     expect(screen.getByTestId("target-tile-/wf/mag").textContent).toBe("M");
     expect(row.textContent).not.toContain("‡");
+    expect(row.textContent).not.toContain("15,000");
   });
 
   it("row click asks the dashboard to open the detail popup", () => {

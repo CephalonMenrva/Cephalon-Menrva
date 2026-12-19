@@ -14,6 +14,12 @@ This project follows [Semantic Versioning](https://semver.org/).
   for unowned parts, ingredient chips with the quantity left to get
   (needed − have) on a badge — and rows open the item detail popup. The old
   text list and its `SHOW_NEXT_EASIEST` flag are gone.
+- **Honest "next easiest" ranking**: items that track only one part (a
+  market buy, an alert, a quest — no farmable blueprint behind them) are
+  weighted down so genuinely farmable targets lead the grid, and Kuva
+  weapons — the whole Kuva Fortress mechanic, not a farm list — stay hidden
+  unless they're the last unmastered targets left. Grid rows also drop the
+  build-price label.
 
 ## [0.5.2] - 2026-12-18
 
