@@ -1,6 +1,6 @@
 // Dashboard (SPEC M4.5): headline completion % with a progress bar,
 // warframes/weapons sub-bars, per-category progress, next-easiest targets
-// (hidden ahead of the first public build — see SHOW_NEXT_EASIEST), and
+// (grid of the next 5 — items + still-needed parts, see NextEasiest), and
 // pinned ("working on") items as full checklist cards (post-v0.3.0: tiles
 // replace the old text rows so a pin looks like the grid, with
 // click-through to the detail popup). M6.5d: one-time icon-download prompt.
@@ -13,19 +13,14 @@ import type { ViewName } from "../../shared/views";
 import ItemCard from "../app/ItemCard";
 import ItemDetail from "../app/ItemDetail";
 import Modal from "../app/Modal";
+import NextEasiest from "../app/NextEasiest";
 import { indexIngredientConsumers } from "../app/craftingUsage";
-import { groupStats, missingParts, WEAPON_CATEGORIES } from "../app/checklistFilters";
+import { groupStats, WEAPON_CATEGORIES } from "../app/checklistFilters";
 import { useCompletion } from "../app/useCompletion";
 
-// "Next easiest targets" is hidden ahead of the first public build: it is
-// being reworked into a dedicated side tab (plus a grid of the next 5
-// targets on the dashboard) — TODO in featuresToAdd.md. Flip back to true
-// to restore the old list until that feature ships.
-const SHOW_NEXT_EASIEST: boolean = false;
-
-function priceLabel(price: number | null): string {
-  return price == null ? "" : ` · ${price.toLocaleString()} ‡`;
-}
+// The engine ranks the ten easiest targets; the dashboard grid shows the
+// first five (featuresToAdd.md: "a grid of the next 5 easiest").
+const MAX_NEXT_EASIEST = 5;
 
 /** Which view (and weapon category) a dashboard category card drills into. */
 function drillFor(category: string): { view: ViewName; category?: string } | null {
@@ -42,7 +37,9 @@ interface DashboardViewProps {
 export default function DashboardView({ onDrill }: DashboardViewProps = {}): React.ReactElement {
   const { loading, summary, entries, usage, togglePin, toggleExclude } = useCompletion();
   const [settings, setSettings] = useState<AppSettings | null>(null);
-  const [selectedPinned, setSelectedPinned] = useState<string | null>(null);
+  // Detail-popup target: set by pinned cards AND next-easiest rows, so it is
+  // named for the popup rather than the pin.
+  const [selectedDetail, setSelectedDetail] = useState<string | null>(null);
 
   const showRings = settings?.gridRings ?? DEFAULT_SETTINGS.gridRings;
   const colorBlind = settings?.colorBlindRings ?? DEFAULT_SETTINGS.colorBlindRings;
@@ -118,7 +115,7 @@ export default function DashboardView({ onDrill }: DashboardViewProps = {}): Rea
   const consumers = useMemo(() => indexIngredientConsumers(usage, entries), [usage, entries]);
   // Detail popup target: looked up fresh from `entries` so a pin/unpin
   // toggled inside the popup re-renders against live data.
-  const selectedPinnedEntry = entries.find((e) => e.uniqueName === selectedPinned);
+  const selectedDetailEntry = entries.find((e) => e.uniqueName === selectedDetail);
 
   return (
     <section>
@@ -251,7 +248,7 @@ export default function DashboardView({ onDrill }: DashboardViewProps = {}): Rea
                         showRings={showRings}
                         colorBlind={colorBlind}
                         consumers={consumers.get(e.uniqueName)}
-                        onSelect={() => setSelectedPinned(e.uniqueName)}
+                        onSelect={() => setSelectedDetail(e.uniqueName)}
                         onPin={() => void togglePin(e.uniqueName)}
                       />
                     </li>
@@ -326,42 +323,24 @@ export default function DashboardView({ onDrill }: DashboardViewProps = {}): Rea
                 </ul>
               </div>
 
-              {SHOW_NEXT_EASIEST && (
-                <div className="mt-4 rounded-lg border border-bg-raised bg-bg-surface p-4">
-                  <h2 className="font-display text-sm tracking-wide text-accent">
-                    Next easiest targets
-                  </h2>
-                  <ol className="mt-2 list-decimal pl-5 text-sm">
-                    {summary.easiest.map((e) => (
-                      <li
-                        key={e.uniqueName}
-                        className="py-0.5"
-                        data-testid={`easiest-${e.uniqueName}`}
-                      >
-                        <span className="text-primary">{e.name}</span>
-                        <span className="text-muted">
-                          {e.parts.length > 0 && ` · ${missingParts(e).length} parts missing`}
-                          {priceLabel(e.buildPrice)}
-                        </span>
-                      </li>
-                    ))}
-                    {summary.easiest.length === 0 && (
-                      <li className="text-muted">Everything is mastered.</li>
-                    )}
-                  </ol>
-                </div>
-              )}
+              {/* Next-easiest grid (featuresToAdd.md): the five easiest
+                  unmastered targets with their still-needed parts beside
+                  the item art. Rows open the shared detail popup. */}
+              <NextEasiest
+                entries={summary.easiest.slice(0, MAX_NEXT_EASIEST)}
+                onSelect={(uniqueName) => setSelectedDetail(uniqueName)}
+              />
             </>
           )}
 
-          {selectedPinnedEntry && (
-            <Modal testId="pinned-modal" onClose={() => setSelectedPinned(null)}>
+          {selectedDetailEntry && (
+            <Modal testId="detail-modal" onClose={() => setSelectedDetail(null)}>
               <ItemDetail
-                entry={selectedPinnedEntry}
-                consumers={consumers.get(selectedPinnedEntry.uniqueName)}
-                onClose={() => setSelectedPinned(null)}
-                onPin={() => void togglePin(selectedPinnedEntry.uniqueName)}
-                onExclude={() => void toggleExclude(selectedPinnedEntry.uniqueName)}
+                entry={selectedDetailEntry}
+                consumers={consumers.get(selectedDetailEntry.uniqueName)}
+                onClose={() => setSelectedDetail(null)}
+                onPin={() => void togglePin(selectedDetailEntry.uniqueName)}
+                onExclude={() => void toggleExclude(selectedDetailEntry.uniqueName)}
               />
             </Modal>
           )}

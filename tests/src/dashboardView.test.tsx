@@ -10,7 +10,7 @@ afterEach(cleanup);
 describe("Dashboard (M4.5)", () => {
   beforeEach(() => installBridge(ENTRIES));
 
-  it("headline, category bars and pinned list (easiest list hidden)", async () => {
+  it("headline, category bars, pinned list and the next-easiest grid", async () => {
     render(<DashboardView />);
     expect((await screen.findByTestId("dashboard-percent")).textContent).toBe("20%");
     expect(screen.getByTestId("dashboard-bar-fill").style.width).toBe("20%");
@@ -22,9 +22,11 @@ describe("Dashboard (M4.5)", () => {
     expect(screen.getByTestId("dashboard-counts").textContent).toContain("of 5");
     expect(screen.getByTestId("category-warframe").textContent).toContain("33.3%");
     expect(screen.getByTestId("category-primary").textContent).toContain("0/2");
-    // "Next easiest targets" is hidden until the side-tab feature lands
-    // (featuresToAdd.md) — the old dashboard list must not render.
-    expect(screen.queryByTestId("easiest-/wf/ashprime")).toBeNull();
+    // "Next easiest targets" ships as the grid (featuresToAdd.md dashboard
+    // half): unmastered targets with their still-needed parts beside the art.
+    expect(screen.getByTestId("next-easiest-grid")).toBeTruthy();
+    expect(screen.getByTestId("target-/wf/ashprime")).toBeTruthy();
+    expect(screen.queryByTestId("target-/wf/ash")).toBeNull(); // mastered -> never ranked
     expect(screen.getByTestId("pinned-/wf/ashprime").textContent).toContain("Ash Prime");
   });
 
@@ -72,6 +74,12 @@ describe("Dashboard (M4.5)", () => {
     await waitFor(() => expect(screen.queryByTestId("item-detail-/wf/ash")).toBeNull());
   });
 
+  it("a next-easiest row opens the shared detail popup", async () => {
+    render(<DashboardView />);
+    fireEvent.click(await screen.findByTestId("target-open-/wf/ashprime"));
+    expect(screen.getByTestId("item-detail-/wf/ashprime")).toBeTruthy();
+  });
+
   it("no inventory loaded -> import prompt, no headline, no completion sections", async () => {
     const bridge = installBridge(ENTRIES);
     bridge.api.getCompletionSummary = async () => makeSummary(ENTRIES, false);
@@ -79,7 +87,7 @@ describe("Dashboard (M4.5)", () => {
     expect(await screen.findByTestId("dashboard-empty")).toBeTruthy();
     expect(screen.queryByTestId("dashboard-percent")).toBeNull();
     expect(screen.queryByTestId("category-warframe")).toBeNull();
-    expect(screen.queryByTestId("easiest-/wf/ashprime")).toBeNull();
+    expect(screen.queryByTestId("next-easiest-grid")).toBeNull();
   });
 
   // Regression (bug report 2026-12-04): a pin is a user override joined onto
@@ -99,10 +107,9 @@ describe("Dashboard (M4.5)", () => {
     expect(screen.getByTestId("dashboard-empty")).toBeTruthy();
   });
 
-  // The "Everything is mastered." note lives inside the hidden easiest
-  // list, so a fully-mastered account simply sees no section (the list is
-  // hidden pending the side-tab TODO).
-  it("everything mastered -> no easiest section (hidden)", async () => {
+  // A fully-mastered account keeps the section but sees the mastered note —
+  // the grid itself only renders when something is still unmastered.
+  it("everything mastered -> next-easiest shows the mastered note", async () => {
     const mastered = ENTRIES.map((e) => ({
       ...e,
       stage: "mastered" as const,
@@ -112,7 +119,8 @@ describe("Dashboard (M4.5)", () => {
     installBridge(mastered);
     render(<DashboardView />);
     await screen.findByTestId("dashboard-percent");
-    expect(screen.queryByText("Everything is mastered.")).toBeNull();
+    expect(screen.getByText("Everything is mastered.")).toBeTruthy();
+    expect(screen.queryByTestId("next-easiest-grid")).toBeNull();
     expect(screen.getByText(/Nothing pinned/)).toBeTruthy();
   });
 

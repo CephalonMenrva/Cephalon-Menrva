@@ -3,6 +3,18 @@
 All notable changes to Cephalon Menrva are documented here.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **"Next easiest targets" is back — as a grid**: the dashboard section
+  (hidden ahead of the first public build) returns reworked into a grid of
+  the next 5 easiest unmastered targets. Each row shows the item's art and
+  build price beside a chip grid of the parts still needed — blueprint chips
+  for unowned parts, ingredient chips with the quantity left to get
+  (needed − have) on a badge — and rows open the item detail popup. The old
+  text list and its `SHOW_NEXT_EASIEST` flag are gone.
+
 ## [0.5.2] - 2026-12-18
 
 ### Changed
