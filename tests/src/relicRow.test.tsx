@@ -24,6 +24,7 @@ const entry = (over: Partial<RelicEntry>): RelicEntry => ({
   },
   icon: null,
   helps,
+  pinnedRelated: false,
   rewards: helps.map((r) => ({ ...r, owned: false })),
   chanceSums: {},
   ...over,

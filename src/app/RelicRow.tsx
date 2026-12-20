@@ -31,12 +31,15 @@ export default function RelicRow({ entry }: RelicRowProps): React.ReactElement {
       >
         {entry.id}
       </span>
-      <span className="w-24 shrink-0 text-xs text-muted" data-testid={`relic-own-${entry.id}`}>
+      <span className="w-16 shrink-0 text-xs text-muted" data-testid={`relic-own-${entry.id}`}>
         {entry.own.anyOwned ? counts : "not owned"}
       </span>
       <span className="min-w-0 flex-1 truncate text-sm">
         {entry.helps.length > 0 ? (
-          <span data-testid={`relic-helps-${entry.id}`}>
+          <span
+            data-testid={`relic-helps-${entry.id}`}
+            title={entry.helps.map((h) => h.itemName).join(", ")} // full list on hover
+          >
             {shown.map((h) => h.itemName).join(", ")}
             {more > 0 && <span className="text-muted"> +{more} more</span>}
           </span>

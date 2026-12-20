@@ -29,6 +29,7 @@ function installApi() {
     scanConsent: false,
     refreshMinutes: 10,
     relicOverlay: true,
+    relicOverlayFilter: "all",
     iconPrefetchAsked: false,
     welcomeAsked: false,
     gridRings: true,
@@ -220,6 +221,19 @@ describe("SettingsView inventory controls (M3.3)", () => {
     fireEvent.click(toggle);
     await waitFor(() => expect(calls).toContain('set:{"relicOverlay":false}'));
     expect(screen.getByTestId("overlay-toggle").textContent).toBe("Off");
+  });
+
+  it("overlay filter radio persists the choice", async () => {
+    render(<SettingsView />);
+    const all = await screen.findByTestId("overlay-filter-all");
+    expect(all.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(screen.getByTestId("overlay-filter-pinned-first"));
+    await waitFor(() =>
+      expect(calls).toContain('set:{"relicOverlayFilter":"pinned-first"}'),
+    );
+    expect(screen.getByTestId("overlay-filter-pinned-first").getAttribute("aria-checked")).toBe(
+      "true",
+    );
   });
 
   it("status rings toggle flips the setting", async () => {

@@ -460,6 +460,7 @@ describe("settings IPC (M3.3)", () => {
       scanConsent: false,
       refreshMinutes: 10,
       relicOverlay: true,
+      relicOverlayFilter: "all",
       iconPrefetchAsked: false,
       welcomeAsked: false,
       gridRings: true,
@@ -472,6 +473,7 @@ describe("settings IPC (M3.3)", () => {
       scanConsent: true,
       refreshMinutes: 30,
       relicOverlay: false,
+      relicOverlayFilter: "pinned-first",
       iconPrefetchAsked: true,
       welcomeAsked: true,
       gridRings: false,
@@ -488,6 +490,7 @@ describe("settings IPC (M3.3)", () => {
       scanConsent: true,
       refreshMinutes: 30,
       relicOverlay: false,
+      relicOverlayFilter: "pinned-first",
       iconPrefetchAsked: true,
       welcomeAsked: true,
       gridRings: false,
@@ -505,6 +508,9 @@ describe("settings IPC (M3.3)", () => {
     });
     expect(await call(IPC.SETTINGS_SET, { relicOverlay: "on" })).toMatchObject({
       relicOverlay: true, // junk ignored: keeps current value
+    });
+    expect(await call(IPC.SETTINGS_SET, { relicOverlayFilter: "starred" })).toMatchObject({
+      relicOverlayFilter: "all", // junk sanitized to the default
     });
     expect(await call(IPC.SETTINGS_SET, { iconPrefetchAsked: "yes" })).toMatchObject({
       iconPrefetchAsked: false, // junk ignored: keeps current value
@@ -525,6 +531,7 @@ describe("settings IPC (M3.3)", () => {
       scanConsent: false,
       refreshMinutes: 5,
       relicOverlay: "yes",
+      relicOverlayFilter: "starred",
       iconPrefetchAsked: 7,
       welcomeAsked: 7,
       gridRings: "nope",
@@ -539,6 +546,7 @@ describe("settings IPC (M3.3)", () => {
     });
     expect(await call(IPC.SETTINGS_GET)).toMatchObject({
       relicOverlay: true,
+      relicOverlayFilter: "all",
       iconPrefetchAsked: false,
       welcomeAsked: false,
       gridRings: true,

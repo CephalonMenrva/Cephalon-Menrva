@@ -59,6 +59,14 @@ export type InventoryStatus =
 /** "off" or minutes; hard floor 5 (SPEC §4, refreshPolicy enforces). */
 export type RefreshMinutes = "off" | 5 | 10 | 30 | 60;
 
+/**
+ * Which relics the picker overlay lists (2026-12-20 overlay fixes):
+ * - "all": every owned relic that can still drop something needed;
+ * - "pinned": only relics tied to pinned ("working on") checklist items;
+ * - "pinned-first": pinned-related relics on top, the rest below.
+ */
+export type RelicOverlayFilter = "all" | "pinned" | "pinned-first";
+
 /** Result of the Settings "export snapshot" action (SPEC M5.1). */
 export type ExportResult =
   | { kind: "canceled" }
@@ -75,6 +83,8 @@ export interface AppSettings {
   refreshMinutes: RefreshMinutes;
   /** M6.3: show the "what do I still need" overlay when the in-game relic picker opens. */
   relicOverlay: boolean;
+  /** 2026-12-20: which relics the overlay lists (see RelicOverlayFilter). */
+  relicOverlayFilter: RelicOverlayFilter;
   /** M6.5d: first-run "download all icons?" prompt has been answered. */
   iconPrefetchAsked: boolean;
   /** First-run welcome popup (scan consent + color-blind palette) answered. */
@@ -89,6 +99,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   scanConsent: false,
   refreshMinutes: 10,
   relicOverlay: true,
+  relicOverlayFilter: "all",
   iconPrefetchAsked: false,
   welcomeAsked: false,
   gridRings: true,

@@ -37,6 +37,12 @@ export interface RelicEntry {
   /** rewards this relic can drop that the account still needs. */
   helps: RelicReward[];
   /**
+   * 2026-12-20: one of the still-needed rewards belongs to a pinned
+   * ("working on") checklist item — the overlay's pinned filters key on
+   * this. Pinned items that need nothing from relics never flag.
+   */
+  pinnedRelated: boolean;
+  /**
    * Every reward the table can drop — needed first, then alphabetical —
    * each flagged `owned` so the popup can show the full drop list with
    * "already dropped" indicators instead of only the remainder.
@@ -153,6 +159,14 @@ export function buildRelicView(
 ): RelicView {
   const need = neededRewardKeys(checklist);
   const have = ownedRewardKeys(checklist);
+  // Reward keys of pinned ("working on") items: item names plus every part,
+  // so a relic dropping any of them counts as related to the star list.
+  const pinnedKeys = new Set<string>();
+  for (const e of checklist) {
+    if (!e.pinned) continue;
+    pinnedKeys.add(resolveKey(e.name));
+    for (const p of e.parts) pinnedKeys.add(resolveKey(p.name));
+  }
   const entries: RelicEntry[] = tables.map((t) => {
     const own = relicOwnership(t, inv);
     const helps = t.rewards.filter((r) => need.has(resolveKey(r.itemName)));
@@ -168,6 +182,7 @@ export function buildRelicView(
       own,
       icon: relicArtIcon(t, own),
       helps,
+      pinnedRelated: helps.some((h) => pinnedKeys.has(resolveKey(h.itemName))),
       rewards,
       chanceSums: tableChanceSums(t),
     };

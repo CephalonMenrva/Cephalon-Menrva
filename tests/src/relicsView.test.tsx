@@ -49,6 +49,7 @@ const VIEW: RelicView = {
         reward("Braton Prime Stock"),
         { ...reward("Braton Prime Receiver", "Common", 15.25), owned: true },
       ],
+      pinnedRelated: false,
       chanceSums: {},
     },
     {
@@ -59,6 +60,7 @@ const VIEW: RelicView = {
       icon: null, // variant-less table: no art anywhere
       helps: [reward("Valkyr Prime Systems")],
       rewards: [reward("Valkyr Prime Systems")],
+      pinnedRelated: false,
       chanceSums: {},
     },
     {
@@ -69,6 +71,7 @@ const VIEW: RelicView = {
       icon: "/art/B2.png",
       helps: [],
       rewards: [{ ...reward("Braton Prime Stock", "Uncommon", 25), owned: true }],
+      pinnedRelated: false,
       chanceSums: {},
     },
     {
@@ -79,6 +82,7 @@ const VIEW: RelicView = {
       icon: null,
       helps: [],
       rewards: [], // no drop data at all -> popup shows its note
+      pinnedRelated: false,
       chanceSums: {},
     },
   ],

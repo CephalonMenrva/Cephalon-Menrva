@@ -182,6 +182,7 @@ describe("buildRelicView", () => {
     expect(view.entries[0].helps.map((h) => h.itemName)).toEqual(["Ash Prime Neuroptics"]);
     expect(view.entries[1].helps).toEqual([]);
     expect(view.entries[2].own.anyOwned).toBe(true); // Lith B2 owned but not needed
+    expect(view.entries.every((e) => e.pinnedRelated)).toBe(false); // nothing pinned
     // best-owned art: Axi A1 owns Intact+Exceptional -> Intact outranks it; Lith B2 -> its Intact art
     expect(view.entries[0].icon).toBe("/art/I.png");
     expect(view.entries[2].icon).toBe("/art/B2.png");
@@ -237,6 +238,21 @@ describe("buildRelicView", () => {
     // unowned tables show the standard Intact art; variant-less tables none
     expect(view.entries[0].icon).toBe("/art/I.png");
     expect(view.entries[1].icon).toBeNull();
+  });
+
+  it("flags relics that can still drop a pinned item's part", () => {
+    const pinned = checklist.map((e) => (e.name === "Ash Prime" ? { ...e, pinned: true } : e));
+    const view = buildRelicView(tables, inv, pinned);
+    // Axi A1 drops the still-needed Ash Prime Neuroptics of a pinned item.
+    expect(view.entries[0].pinnedRelated).toBe(true);
+    // Lith M1 needs nothing; Lith B2's only drop is already owned.
+    expect(view.entries[1].pinnedRelated).toBe(false);
+    expect(view.entries[2].pinnedRelated).toBe(false);
+    // A pinned item whose parts are all owned never flags anything.
+    const masteredPin = checklist.map((e) =>
+      e.name === "Braton Prime" ? { ...e, pinned: true } : e,
+    );
+    expect(buildRelicView(tables, inv, masteredPin).entries[0].pinnedRelated).toBe(false);
   });
 });
 

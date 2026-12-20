@@ -23,6 +23,7 @@ const entry = (over: Partial<RelicEntry>): RelicEntry => ({
   own: { states: {}, total: 0, anyOwned: false },
   icon: null,
   helps: [],
+  pinnedRelated: false,
   rewards: [],
   chanceSums: { Exceptional: 100, Intact: 100, Flawless: 100, Radiant: 100 },
   ...over,

@@ -7,6 +7,7 @@ import type {
   InventoryStatus,
   LogExportResult,
   RefreshMinutes,
+  RelicOverlayFilter,
   UpdateStatus,
 } from "../../shared/api";
 import { THEME_LABELS, THEME_NAMES, type ThemeName } from "../config/themes";
@@ -23,6 +24,12 @@ const REFRESH_UI: { value: RefreshMinutes; label: string }[] = [
   { value: 10, label: "10 min" },
   { value: 30, label: "30 min" },
   { value: 60, label: "60 min" },
+];
+
+const OVERLAY_FILTER_UI: { value: RelicOverlayFilter; label: string }[] = [
+  { value: "all", label: "All useful relics" },
+  { value: "pinned", label: "Pinned items only" },
+  { value: "pinned-first", label: "Pinned items first" },
 ];
 
 export default function SettingsView(): React.ReactElement {
@@ -373,8 +380,9 @@ export default function SettingsView(): React.ReactElement {
       <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
         <h2 className="font-display text-sm tracking-wide text-accent">Relic helper overlay</h2>
         <p className="mt-2 text-sm text-muted">
-          Shows a small always-on-top list of what the in-game relic picker can still yield for your
-          account. Uses the same EE.log game detection as auto-refresh.
+          Shows a small semi-transparent, always-on-top list of the relics <em>you own</em> that can
+          still drop something you need, while the in-game relic picker is open. Drag the panel to
+          move it — the position is remembered. Uses the same EE.log game detection as auto-refresh.
         </p>
         <button
           type="button"
@@ -391,6 +399,34 @@ export default function SettingsView(): React.ReactElement {
         >
           {settings?.relicOverlay ? "On" : "Off"}
         </button>
+        <div
+          className="mt-3 flex flex-wrap gap-2"
+          role="radiogroup"
+          aria-label="Overlay relic list"
+          data-testid="overlay-filter"
+        >
+          {OVERLAY_FILTER_UI.map((opt) => (
+            <button
+              key={opt.value}
+              role="radio"
+              aria-checked={settings?.relicOverlayFilter === opt.value}
+              data-testid={`overlay-filter-${opt.value}`}
+              disabled={!window.api || !settings}
+              onClick={() => void patchSettings({ relicOverlayFilter: opt.value })}
+              className={`rounded-lg border px-3 py-2 text-sm ${
+                settings?.relicOverlayFilter === opt.value
+                  ? "border-accent text-accent"
+                  : "border-bg-raised text-muted hover:text-primary"
+              } disabled:opacity-50`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-muted">
+          "Pinned" means items pinned as working-on in the dashboard; the overlay then lists only
+          relics that can still drop their parts (or lists those first).
+        </p>
       </div>
       <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
         <h2 className="font-display text-sm tracking-wide text-accent">Item status rings</h2>

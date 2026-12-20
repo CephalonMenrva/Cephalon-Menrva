@@ -86,20 +86,59 @@ export function registerOverlay(deps: OverlayDeps): OverlayAccess {
 /* v8 ignore start */ // Electron window glue (syscall boundary)
 const DEV_SERVER_URL = process.env.VITE_DEV_SERVER_URL;
 
+/** Debounce for persisting a dragged position (fires continuously). */
+const BOUNDS_SAVE_DEBOUNCE_MS = 300;
+
+/** Read the last dragged position; junk/missing -> null (use the default). */
+function readSavedBounds(file: string): { x: number; y: number } | null {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const raw = JSON.parse(require("node:fs").readFileSync(file, "utf8")) as {
+      x?: unknown;
+      y?: unknown;
+    };
+    if (
+      typeof raw?.x === "number" &&
+      Number.isFinite(raw.x) &&
+      typeof raw.y === "number" &&
+      Number.isFinite(raw.y)
+    ) {
+      return { x: raw.x, y: raw.y };
+    }
+  } catch {
+    // missing/corrupt file: fall through to the default position
+  }
+  return null;
+}
+
 export function makeOverlayWindow(): OverlayWin {
   // Lazy require keeps this module importable in unit tests without electron.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { BrowserWindow, screen } = require("electron") as typeof import("electron");
+  const { app, BrowserWindow, screen } = require("electron") as typeof import("electron");
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const fs = require("node:fs") as typeof import("node:fs");
   const wa = screen.getPrimaryDisplay().workArea;
-  const width = 340;
-  const height = 460;
+  const width = 420;
+  const height = 540;
+  // 2026-12-20: transparent frameless panel + a position the player can drag
+  // anywhere once (persisted), instead of a fixed top-right box. Keep at
+  // least ~120px on screen when the saved spot is stale (monitor reshuffle).
+  const clamp = (v: number, lo: number, hi: number): number => Math.min(Math.max(v, lo), hi);
+  const boundsPath = path.join(app.getPath("userData"), "overlay-bounds.json");
+  const saved = readSavedBounds(boundsPath);
+  const x = saved
+    ? clamp(saved.x, wa.x - width + 120, wa.x + wa.width - 120)
+    : wa.x + Math.round((wa.width - width) / 2); // default: top-centre
+  const y = saved ? clamp(saved.y, wa.y - 8, wa.y + wa.height - 80) : wa.y + 24;
   const win = new BrowserWindow({
     width,
     height,
-    x: wa.x + wa.width - width - 24,
-    y: wa.y + 48,
+    x,
+    y,
     frame: false,
     show: false,
+    transparent: true,
+    backgroundColor: "#00000000",
     alwaysOnTop: true,
     skipTaskbar: true,
     resizable: false,
@@ -115,6 +154,19 @@ export function makeOverlayWindow(): OverlayWin {
     },
   });
   win.setAlwaysOnTop(true, "screen-saver");
+  let saveTimer: ReturnType<typeof setTimeout> | null = null;
+  win.on("moved", () => {
+    if (saveTimer !== null) clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      saveTimer = null;
+      try {
+        const { x: mx, y: my } = win.getBounds();
+        fs.writeFileSync(boundsPath, JSON.stringify({ x: mx, y: my }), "utf8");
+      } catch {
+        // best effort only: the default position is fine on next start
+      }
+    }, BOUNDS_SAVE_DEBOUNCE_MS);
+  });
   // Buffer the first open event: the window is created and shown the moment
   // the picker line arrives, long before this page can subscribe.
   let ready = false;

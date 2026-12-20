@@ -39,6 +39,13 @@ body {
   font-family: var(--font-body), "Segoe UI", system-ui, sans-serif;
 }
 
+/* Overlay window (2026-12-20): transparent frameless panel — the page must
+   not paint an opaque background behind the semi-transparent root. */
+html.overlay-mode,
+html.overlay-mode body {
+  background: transparent;
+}
+
 h1,
 h2,
 h3,

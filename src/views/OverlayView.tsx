@@ -1,9 +1,11 @@
 // Relic-picker overlay panel (SPEC M6.3b): rendered in a small frameless
 // always-on-top window while the in-game relic picker is open. Ownership +
-// "still needed" only — no prices, no OCR (SPEC §9 M6.3 scope).
+// "still needed" only — no prices, no OCR (SPEC §9 M6.3 scope). 2026-12-20:
+// transparent, draggable panel; owned relics only; list follows the
+// relicOverlayFilter setting.
 
 import { useEffect, useState } from "react";
-import type { RelicView } from "../../shared/api";
+import type { RelicOverlayFilter, RelicView } from "../../shared/api";
 import RelicRow from "../app/RelicRow";
 import { overlayEntries, overlayHeader } from "../app/overlayLogic";
 
@@ -11,25 +13,29 @@ export default function OverlayView(): React.ReactElement {
   const [view, setView] = useState<RelicView | null>(null);
   const [tier, setTier] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<RelicOverlayFilter>("all");
 
   useEffect(() => {
     const api = window.api;
     if (!api) return;
+    void api.getSettings().then((s) => setFilter(s.relicOverlayFilter));
     void api.getRelicView().then(setView);
     return api.onOverlayEvent((ev) => {
       if (ev.kind !== "open") return; // hide is handled by the main process
       setTier(ev.tier);
       setQuery(""); // every picker session starts with a clean filter
       void api.getRelicView().then(setView); // inventory may have changed
+      void api.getSettings().then((s) => setFilter(s.relicOverlayFilter));
     });
   }, []);
 
-  const rows = overlayEntries(view, tier, query);
+  const rows = overlayEntries(view, tier, query, filter);
 
   return (
     <div
       data-testid="overlay-root"
-      className="flex h-screen flex-col overflow-hidden bg-bg-base p-3"
+      style={{ WebkitAppRegion: "drag" } as React.CSSProperties} // whole panel drags; the search box below opts out
+      className="flex h-screen flex-col overflow-hidden rounded-lg border border-bg-raised/60 bg-bg-base/85 p-3"
     >
       <h1 data-testid="overlay-tier" className="font-display text-base tracking-wide text-accent">
         {overlayHeader(tier)}
@@ -39,6 +45,7 @@ export default function OverlayView(): React.ReactElement {
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder="Filter relics or rewards…"
+        style={{ WebkitAppRegion: "no-drag" } as React.CSSProperties}
         className="mt-2 w-full rounded-lg border border-bg-raised bg-bg-deep px-2 py-1 text-sm text-primary placeholder:text-muted"
       />
       {view && !view.hasInventory && (
