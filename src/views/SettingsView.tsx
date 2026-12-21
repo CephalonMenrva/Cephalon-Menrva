@@ -380,9 +380,10 @@ export default function SettingsView(): React.ReactElement {
       <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
         <h2 className="font-display text-sm tracking-wide text-accent">Relic helper overlay</h2>
         <p className="mt-2 text-sm text-muted">
-          Shows a small semi-transparent, always-on-top list of the relics <em>you own</em> that can
-          still drop something you need, while the in-game relic picker is open. Drag the panel to
-          move it — the position is remembered. Uses the same EE.log game detection as auto-refresh.
+          Shows a small fully transparent, always-on-top list of the relics <em>you own</em> that
+          can still drop something you need, while the in-game relic picker is open. Drag the panel
+          to move it — the position is remembered. Uses the same EE.log game detection as
+          auto-refresh.
         </p>
         <button
           type="button"

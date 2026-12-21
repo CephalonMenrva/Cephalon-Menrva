@@ -35,7 +35,7 @@ export default function OverlayView(): React.ReactElement {
     <div
       data-testid="overlay-root"
       style={{ WebkitAppRegion: "drag" } as React.CSSProperties} // whole panel drags; the search box below opts out
-      className="flex h-screen flex-col overflow-hidden rounded-lg border border-bg-raised/60 bg-bg-base/85 p-3"
+      className="flex h-screen flex-col overflow-hidden rounded-lg border border-bg-raised/60 bg-transparent p-3"
     >
       <h1 data-testid="overlay-tier" className="font-display text-base tracking-wide text-accent">
         {overlayHeader(tier)}

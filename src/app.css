@@ -40,7 +40,7 @@ body {
 }
 
 /* Overlay window (2026-12-20): transparent frameless panel — the page must
-   not paint an opaque background behind the semi-transparent root. */
+   not paint an opaque background behind the fully transparent root. */
 html.overlay-mode,
 html.overlay-mode body {
   background: transparent;
