@@ -12,6 +12,11 @@ This project follows [Semantic Versioning](https://semver.org/).
   tag for it, so whenever auto-detection is silent the overlay shows small
   era chips (Auto / Lith / Meso / Neo / Axi / Requiem / Omnia); the choice
   persists, and an in-mission mission tag always overrides it.
+- **Overlay responsiveness**: the overlay window is now prewarmed (created
+  hidden) at startup, so the first picker open shows instantly instead of
+  paying window creation + page load; and a ✕ button hides it immediately —
+  EE.log carries no line when the relic screen is left back to the hub, so
+  automatic closing there waits for the next UI to load.
 - **Overlay list filter**: the relic helper overlay gained a setting for
   which relics it lists — every owned relic that can still drop something
   you need (default), only relics tied to pinned ("working on") items, or

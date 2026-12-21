@@ -86,6 +86,19 @@ describe("relic overlay service (M6.3b)", () => {
     expect(h.last().shown).toBe(2);
   });
 
+  it("prewarm builds the hidden window once; the first open shows it", () => {
+    const h = harness();
+    h.access.prewarm();
+    h.access.prewarm(); // idempotent
+    expect(h.made).toHaveLength(1);
+    expect(h.last().shown).toBe(0); // stays hidden until a picker opens
+    expect(h.last().events).toEqual([]);
+    h.access.onOpen("Lith");
+    expect(h.made).toHaveLength(1); // reuses the warmed window
+    expect(h.last().shown).toBe(1);
+    expect(h.last().events).toEqual([{ kind: "open", tier: "Lith" }]);
+  });
+
   it("close/stop with no window (or a destroyed one) are no-ops", () => {
     const h = harness();
     h.access.onClose(); // never opened

@@ -33,6 +33,12 @@ export interface OverlayAccess {
   onClose(): void;
   /** Settings toggle: false hides the window if it is currently visible. */
   setEnabled(on: boolean): void;
+  /**
+   * 2026-12-21: build the (hidden) window at startup so the first picker
+   * open shows instantly instead of paying window-creation + page-load.
+   * Idempotent; the lazy path in onOpen still covers a missed prewarm.
+   */
+  prewarm(): void;
   /** App shutdown. */
   stop(): void;
 }
@@ -80,7 +86,11 @@ export function registerOverlay(deps: OverlayDeps): OverlayAccess {
     win = null;
   };
 
-  return { onOpen, onClose, setEnabled, stop };
+  const prewarm = (): void => {
+    ensureWin();
+  };
+
+  return { onOpen, onClose, setEnabled, prewarm, stop };
 }
 
 /* v8 ignore start */ // Electron window glue (syscall boundary)

@@ -49,9 +49,22 @@ export default function OverlayView(): React.ReactElement {
       style={{ WebkitAppRegion: "drag" } as React.CSSProperties} // whole panel drags; the search box below opts out
       className="flex h-screen flex-col overflow-hidden rounded-lg border border-bg-raised/60 bg-transparent p-3"
     >
-      <h1 data-testid="overlay-tier" className="font-display text-base tracking-wide text-accent">
-        {overlayHeader(active, locked)}
-      </h1>
+      <div className="flex items-start justify-between gap-2">
+        <h1 data-testid="overlay-tier" className="font-display text-base tracking-wide text-accent">
+          {overlayHeader(active, locked)}
+        </h1>
+        {/* 2026-12-21: instant manual hide — EE.log gives no close signal
+            when the picker is left back to the hub (only the next UI logs). */}
+        <button
+          aria-label="Hide overlay"
+          data-testid="overlay-hide"
+          onClick={() => window.api?.hideOverlay()}
+          style={{ WebkitAppRegion: "no-drag" } as React.CSSProperties}
+          className="rounded-md border border-bg-raised px-1.5 text-sm leading-tight text-muted hover:border-accent hover:text-accent"
+        >
+          ✕
+        </button>
+      </div>
       {tier === null && (
         <div
           data-testid="overlay-era-chips"

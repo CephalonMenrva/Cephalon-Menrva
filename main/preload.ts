@@ -41,6 +41,7 @@ const api: WfcApi = {
     ipcRenderer.on(IPC.OVERLAY_EVENT, listener);
     return () => ipcRenderer.removeListener(IPC.OVERLAY_EVENT, listener);
   },
+  hideOverlay: () => ipcRenderer.send(IPC.OVERLAY_HIDE),
   prefetchIcons: () => ipcRenderer.invoke(IPC.ICONS_PREFETCH),
   clearIconCache: () => ipcRenderer.invoke(IPC.ICONS_CLEAR_CACHE),
   onIconPrefetchProgress: (cb) => {

@@ -186,6 +186,8 @@ export interface WfcApi {
   getRelicView(): Promise<RelicView>;
   /** Overlay window lifecycle pushes (SPEC M6.3); returns unsubscribe. */
   onOverlayEvent(cb: (ev: OverlayEvent) => void): () => void;
+  /** 2026-12-21: hide the overlay immediately (its ✕ button). */
+  hideOverlay(): void;
   /** M6.5d: queue a background download of the full icon set (progress via event). */
   prefetchIcons(): Promise<void>;
   /** M6.5d: delete the local icon cache; tiles fall back to on-demand fetch. */

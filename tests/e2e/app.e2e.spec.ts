@@ -1,7 +1,13 @@
 // End-to-end boot check (SPEC 9 M5.3): the built app launches, loads a
 // pre-seeded inventory snapshot, and renders the real completion checklist.
 
-import { _electron as electron, expect, test } from "@playwright/test";
+import {
+  _electron as electron,
+  expect,
+  test,
+  type ElectronApplication,
+  type Page,
+} from "@playwright/test";
 import { appendFileSync, cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -18,6 +24,26 @@ const ROOT = path.join(__dirname, "..", "..");
 // while the DB was loaded.
 const itemDb = JSON.parse(readFileSync(path.join(ROOT, "resources", "item-db.json"), "utf8"));
 const DB_ITEM_COUNT_TEXT = `${itemDb.entries.length} items`;
+
+/**
+ * The main app window. The overlay window is prewarmed (created hidden) at
+ * startup, so `firstWindow()` may return *it* instead — a race that broke
+ * every spec once the overlay existed before the main window finished
+ * loading. The overlay is the only page loaded with `?overlay=1`, which
+ * makes selecting the main window deterministic.
+ */
+async function mainPage(app: ElectronApplication): Promise<Page> {
+  const deadline = Date.now() + 15_000;
+  for (;;) {
+    const main = app
+      .context()
+      .pages()
+      .find((p) => p.url().includes("index.html") && !p.url().includes("overlay=1"));
+    if (main) return main;
+    if (Date.now() > deadline) throw new Error("main window never loaded");
+    await new Promise((r) => setTimeout(r, 50));
+  }
+}
 
 test("boot -> seeded inventory -> dashboard, warframes, settings", async () => {
   const userData = mkdtempSync(path.join(os.tmpdir(), "wfc-e2e-"));
@@ -46,7 +72,7 @@ test("boot -> seeded inventory -> dashboard, warframes, settings", async () => {
   });
   const pageErrors: string[] = [];
   try {
-    const page = await app.firstWindow();
+    const page = await mainPage(app);
     page.on("pageerror", (e) => pageErrors.push(e.message));
 
     // Shell mounted with the bridge alive.
@@ -290,7 +316,7 @@ test("fresh session (no inventory) -> pinned card shows on the dashboard", async
   });
   const pageErrors: string[] = [];
   try {
-    const page = await app.firstWindow();
+    const page = await mainPage(app);
     page.on("pageerror", (e) => pageErrors.push(e.message));
 
     // Empty state: import prompt, no completion numbers, truthful status bar
@@ -351,14 +377,14 @@ test("relic picker overlay opens/closes from EE.log lines (M6.3)", async () => {
   });
   const pageErrors: string[] = [];
   try {
-    const page = await app.firstWindow();
+    const page = await mainPage(app);
     page.on("pageerror", (e) => pageErrors.push(e.message));
     await expect(page.getByTestId("sidebar")).toBeVisible();
 
     appendFileSync(eeLog, 'missionInfo: activeMissionTag = "VOIDT4"\n');
     appendFileSync(eeLog, "ThemedProjectionManager.lua: LoadingCompleteEnd\n");
 
-    await expect.poll(() => app.context().pages().length, { timeout: 15_000 }).toBe(2); // overlay window created + shown
+    await expect.poll(() => app.context().pages().length, { timeout: 15_000 }).toBe(2); // overlay window (prewarmed hidden at startup, shown on open)
     const overlay = app
       .context()
       .pages()
@@ -397,6 +423,21 @@ test("relic picker overlay opens/closes from EE.log lines (M6.3)", async () => {
     await expect(overlay.getByTestId("relic-Axi A1")).toBeHidden();
     await overlay.getByTestId("overlay-era-auto").click();
     await expect(overlay.getByTestId("relic-Axi A1")).toBeVisible();
+
+    // 2026-12-21: the ✕ hides the overlay immediately, even while the picker
+    // screen is still open (EE.log has no signal for Esc -> hub).
+    await overlay.getByTestId("overlay-hide").click();
+    await expect
+      .poll(
+        () =>
+          app.evaluate(({ BrowserWindow }) =>
+            BrowserWindow.getAllWindows().every(
+              (w) => w.getTitle() !== "Cephalon Menrva relic helper" || !w.isVisible(),
+            ),
+          ),
+        { timeout: 15_000 },
+      )
+      .toBe(true);
   } finally {
     await app.close();
     rmSync(userData, { recursive: true, force: true });
@@ -422,7 +463,7 @@ test("first run: welcome gate asks consent + color-blind and persists the answer
   });
   const pageErrors: string[] = [];
   try {
-    const page = await app.firstWindow();
+    const page = await mainPage(app);
     page.on("pageerror", (e) => pageErrors.push(e.message));
 
     // No settings.json -> the gate covers the app before anything else.

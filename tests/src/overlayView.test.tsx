@@ -45,6 +45,7 @@ let push: (ev: OverlayEvent) => void = () => undefined;
 let view: RelicView;
 let overlayFilter: RelicOverlayFilter = "all";
 let overlayEra: OverlayEra = "auto";
+let hideCalls = 0;
 const setCalls: Partial<AppSettings>[] = [];
 
 function installApi() {
@@ -63,6 +64,7 @@ function installApi() {
   };
   overlayFilter = "all";
   overlayEra = "auto";
+  hideCalls = 0;
   setCalls.length = 0;
   const api: Partial<WfcApi> = {
     getRelicView: async () => view,
@@ -77,6 +79,9 @@ function installApi() {
     onOverlayEvent: (cb) => {
       push = cb;
       return () => undefined;
+    },
+    hideOverlay: () => {
+      hideCalls++;
     },
   };
   Object.defineProperty(window, "api", { value: api, configurable: true });
@@ -159,6 +164,14 @@ describe("relic overlay panel (M6.3b)", () => {
     expect(screen.getByTestId("overlay-era-chips")).toBeTruthy();
     act(() => push({ kind: "open", tier: "Lith" }));
     expect(screen.queryByTestId("overlay-era-chips")).toBeNull();
+  });
+
+  it("the ✕ button asks the main process to hide the overlay", async () => {
+    installApi();
+    render(<OverlayView />);
+    await screen.findByTestId("relic-Lith A1");
+    fireEvent.click(screen.getByTestId("overlay-hide"));
+    expect(hideCalls).toBe(1);
   });
 
   it("no inventory loaded -> import hint is shown", async () => {

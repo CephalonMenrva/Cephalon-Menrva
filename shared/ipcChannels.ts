@@ -46,6 +46,8 @@ export const IPC = {
 
   // Relic-picker overlay window (implemented in M6.3)
   OVERLAY_EVENT: "overlay:event",
+  /** 2026-12-21: overlay ✕ — hide now (EE.log has no signal for Esc->hub). */
+  OVERLAY_HIDE: "overlay:hide",
 
   // Item icons (implemented in M6.5)
   ICONS_PREFETCH: "icons:prefetch",

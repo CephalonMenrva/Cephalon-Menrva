@@ -171,10 +171,19 @@ app.whenReady().then(async () => {
   registerIconService(data); // protocol.handle + IPC (scheme registered above)
   registerUpdateIpc(); // auto-update (packaged builds only; SPEC M6.4)
   const overlay = registerOverlay({ createWindow: makeOverlayWindow });
+  // 2026-12-21: the overlay ✕ hides instantly — EE.log carries no line for
+  // Esc from the relic screen back to the hub (verified against a live log:
+  // a 13 s silent gap), so the close line only arrives with the next UI.
+  ipcMain.on(IPC.OVERLAY_HIDE, () => overlay.onClose());
   const inventory = registerInventoryIpc({
     onPickerOpen: (tier) => overlay.onOpen(tier),
     onPickerClose: () => overlay.onClose(),
-    onSettings: (s) => overlay.setEnabled(s.relicOverlay),
+    // onSettings fires at startup and on every change: keep the toggle in
+    // sync and prewarm the window (hidden) so the first picker open is instant.
+    onSettings: (s) => {
+      overlay.setEnabled(s.relicOverlay);
+      if (s.relicOverlay) overlay.prewarm();
+    },
   });
   const completion = registerCompletionIpc({
     getItemDb: data.getItemDb,
