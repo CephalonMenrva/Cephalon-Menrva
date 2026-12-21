@@ -5,31 +5,43 @@
 // relicOverlayFilter setting.
 
 import { useEffect, useState } from "react";
-import type { RelicOverlayFilter, RelicView } from "../../shared/api";
+import { OVERLAY_ERAS } from "../../main/util/overlayPolicy";
+import type { OverlayEra, RelicOverlayFilter, RelicView } from "../../shared/api";
 import RelicRow from "../app/RelicRow";
-import { overlayEntries, overlayHeader } from "../app/overlayLogic";
+import { effectiveTier, overlayEntries, overlayHeader } from "../app/overlayLogic";
 
 export default function OverlayView(): React.ReactElement {
   const [view, setView] = useState<RelicView | null>(null);
   const [tier, setTier] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<RelicOverlayFilter>("all");
+  const [era, setEra] = useState<OverlayEra>("auto");
 
   useEffect(() => {
     const api = window.api;
     if (!api) return;
-    void api.getSettings().then((s) => setFilter(s.relicOverlayFilter));
+    const readSettings = (): void => {
+      void api.getSettings().then((s) => {
+        setFilter(s.relicOverlayFilter);
+        setEra(s.relicOverlayEra);
+      });
+    };
+    readSettings();
     void api.getRelicView().then(setView);
     return api.onOverlayEvent((ev) => {
       if (ev.kind !== "open") return; // hide is handled by the main process
       setTier(ev.tier);
       setQuery(""); // every picker session starts with a clean filter
       void api.getRelicView().then(setView); // inventory may have changed
-      void api.getSettings().then((s) => setFilter(s.relicOverlayFilter));
+      readSettings();
     });
   }, []);
 
-  const rows = overlayEntries(view, tier, query, filter);
+  // 2026-12-21: pre-mission relic screens carry no mission tag in EE.log, so
+  // when auto-detection is silent the player locks the era with a chip.
+  const locked = tier === null && era !== "auto";
+  const active = effectiveTier(tier, era);
+  const rows = overlayEntries(view, active, query, filter);
 
   return (
     <div
@@ -38,8 +50,33 @@ export default function OverlayView(): React.ReactElement {
       className="flex h-screen flex-col overflow-hidden rounded-lg border border-bg-raised/60 bg-transparent p-3"
     >
       <h1 data-testid="overlay-tier" className="font-display text-base tracking-wide text-accent">
-        {overlayHeader(tier)}
+        {overlayHeader(active, locked)}
       </h1>
+      {tier === null && (
+        <div
+          data-testid="overlay-era-chips"
+          style={{ WebkitAppRegion: "no-drag" } as React.CSSProperties}
+          className="mt-2 flex flex-wrap gap-1"
+        >
+          {OVERLAY_ERAS.map((e) => (
+            <button
+              key={e}
+              role="radio"
+              aria-checked={era === e}
+              data-testid={`overlay-era-${e}`}
+              onClick={() => {
+                setEra(e); // instant feedback; the setting persists for next time
+                void window.api?.setSettings({ relicOverlayEra: e });
+              }}
+              className={`rounded-md border px-1.5 py-0.5 text-[10px] leading-tight ${
+                era === e ? "border-accent text-accent" : "border-bg-raised text-muted"
+              }`}
+            >
+              {e === "auto" ? "Auto" : e}
+            </button>
+          ))}
+        </div>
+      )}
       <input
         data-testid="overlay-search"
         value={query}

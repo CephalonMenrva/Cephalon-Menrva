@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { OMNIA_TIER } from "../../main/inventory/eeLogPicker";
-import { overlayEntries, overlayHeader } from "../../src/app/overlayLogic";
+import { effectiveTier, overlayEntries, overlayHeader } from "../../src/app/overlayLogic";
 import type { RelicEntry, RelicView } from "../../shared/api";
 
 function entry(
@@ -50,6 +50,14 @@ describe("overlay list logic (M6.3b)", () => {
     expect(overlayHeader(null)).toBe("Relic helper — tier unknown");
     expect(overlayHeader("Axi")).toBe("Relic helper — Axi fissure");
     expect(overlayHeader(OMNIA_TIER)).toBe("Relic helper — Omnia (any tier)");
+    expect(overlayHeader("Neo", true)).toBe("Relic helper — Neo fissure (set)");
+    expect(overlayHeader(null, true)).toBe("Relic helper — tier unknown");
+  });
+
+  it("effectiveTier: the mission tag wins, the manual lock fills the gap", () => {
+    expect(effectiveTier("Axi", "Neo")).toBe("Axi");
+    expect(effectiveTier(null, "auto")).toBeNull();
+    expect(effectiveTier(null, "Neo")).toBe("Neo");
   });
 
   it("no view -> no rows; owned + needed rows only", () => {

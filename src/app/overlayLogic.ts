@@ -2,13 +2,24 @@
 // for the current fissure tier + search query. Pure — full coverage.
 
 import { OMNIA_TIER } from "../../main/inventory/eeLogPicker";
-import type { RelicOverlayFilter } from "../../shared/api";
+import type { OverlayEra, RelicOverlayFilter } from "../../shared/api";
 import type { RelicEntry, RelicView } from "../../shared/api";
 
-export function overlayHeader(tier: string | null): string {
+/**
+ * The era the overlay filters by (2026-12-21): the in-mission tag from
+ * EE.log always wins; the manual chip lock only applies while the log is
+ * silent (pre-mission relic screens carry no tag at all).
+ */
+export function effectiveTier(autoTier: string | null, override: OverlayEra): string | null {
+  if (autoTier !== null) return autoTier;
+  return override === "auto" ? null : override;
+}
+
+export function overlayHeader(tier: string | null, manual = false): string {
   if (tier === null) return "Relic helper — tier unknown";
-  if (tier === OMNIA_TIER) return "Relic helper — Omnia (any tier)";
-  return `Relic helper — ${tier} fissure`;
+  const base =
+    tier === OMNIA_TIER ? "Relic helper — Omnia (any tier)" : `Relic helper — ${tier} fissure`;
+  return manual ? `${base} (set)` : base;
 }
 
 /**

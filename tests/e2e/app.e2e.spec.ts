@@ -383,6 +383,20 @@ test("relic picker overlay opens/closes from EE.log lines (M6.3)", async () => {
         { timeout: 15_000 },
       )
       .toBe(true);
+
+    // 2026-12-21: pre-mission relic screens carry no mission tag at all, so
+    // an open after a non-void tag clears the era and shows the manual era
+    // chips; locking one narrows the list, Auto releases it again. The open
+    // cooldown (3 s since the first burst) must elapse or no event fires.
+    await new Promise((r) => setTimeout(r, 3_100));
+    appendFileSync(eeLog, 'missionInfo: activeMissionTag = "EndOfMission"\n');
+    appendFileSync(eeLog, "ThemedProjectionManager.lua: LoadingCompleteEnd\n");
+    await expect(overlay.getByTestId("overlay-era-chips")).toBeVisible({ timeout: 15_000 });
+    await expect(overlay.getByTestId("relic-Axi A1")).toBeVisible();
+    await overlay.getByTestId("overlay-era-Neo").click();
+    await expect(overlay.getByTestId("relic-Axi A1")).toBeHidden();
+    await overlay.getByTestId("overlay-era-auto").click();
+    await expect(overlay.getByTestId("relic-Axi A1")).toBeVisible();
   } finally {
     await app.close();
     rmSync(userData, { recursive: true, force: true });

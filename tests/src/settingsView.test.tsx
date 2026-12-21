@@ -30,6 +30,7 @@ function installApi() {
     refreshMinutes: 10,
     relicOverlay: true,
     relicOverlayFilter: "all",
+    relicOverlayEra: "auto",
     iconPrefetchAsked: false,
     welcomeAsked: false,
     gridRings: true,

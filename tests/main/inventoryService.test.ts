@@ -461,6 +461,7 @@ describe("settings IPC (M3.3)", () => {
       refreshMinutes: 10,
       relicOverlay: true,
       relicOverlayFilter: "all",
+      relicOverlayEra: "auto",
       iconPrefetchAsked: false,
       welcomeAsked: false,
       gridRings: true,
@@ -474,6 +475,7 @@ describe("settings IPC (M3.3)", () => {
       refreshMinutes: 30,
       relicOverlay: false,
       relicOverlayFilter: "pinned-first",
+      relicOverlayEra: "Neo",
       iconPrefetchAsked: true,
       welcomeAsked: true,
       gridRings: false,
@@ -491,6 +493,7 @@ describe("settings IPC (M3.3)", () => {
       refreshMinutes: 30,
       relicOverlay: false,
       relicOverlayFilter: "pinned-first",
+      relicOverlayEra: "Neo",
       iconPrefetchAsked: true,
       welcomeAsked: true,
       gridRings: false,
@@ -512,6 +515,9 @@ describe("settings IPC (M3.3)", () => {
     expect(await call(IPC.SETTINGS_SET, { relicOverlayFilter: "starred" })).toMatchObject({
       relicOverlayFilter: "all", // junk sanitized to the default
     });
+    expect(await call(IPC.SETTINGS_SET, { relicOverlayEra: "gold" })).toMatchObject({
+      relicOverlayEra: "auto", // junk sanitized to the default
+    });
     expect(await call(IPC.SETTINGS_SET, { iconPrefetchAsked: "yes" })).toMatchObject({
       iconPrefetchAsked: false, // junk ignored: keeps current value
     });
@@ -532,6 +538,7 @@ describe("settings IPC (M3.3)", () => {
       refreshMinutes: 5,
       relicOverlay: "yes",
       relicOverlayFilter: "starred",
+      relicOverlayEra: "gold",
       iconPrefetchAsked: 7,
       welcomeAsked: 7,
       gridRings: "nope",
@@ -547,6 +554,7 @@ describe("settings IPC (M3.3)", () => {
     expect(await call(IPC.SETTINGS_GET)).toMatchObject({
       relicOverlay: true,
       relicOverlayFilter: "all",
+      relicOverlayEra: "auto",
       iconPrefetchAsked: false,
       welcomeAsked: false,
       gridRings: true,

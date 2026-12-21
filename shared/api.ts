@@ -67,6 +67,14 @@ export type RefreshMinutes = "off" | 5 | 10 | 30 | 60;
  */
 export type RelicOverlayFilter = "all" | "pinned" | "pinned-first";
 
+/**
+ * Manual era restriction for the overlay (2026-12-21): pre-mission relic
+ * screens show an era lock (e.g. "NEO ERA") that EE.log never tags, so the
+ * player sets it on the overlay when auto-detection comes up empty. The
+ * in-mission mission tag always wins over it. "auto" = trust the log only.
+ */
+export type OverlayEra = "auto" | "Lith" | "Meso" | "Neo" | "Axi" | "Requiem" | "Omnia";
+
 /** Result of the Settings "export snapshot" action (SPEC M5.1). */
 export type ExportResult =
   | { kind: "canceled" }
@@ -85,6 +93,8 @@ export interface AppSettings {
   relicOverlay: boolean;
   /** 2026-12-20: which relics the overlay lists (see RelicOverlayFilter). */
   relicOverlayFilter: RelicOverlayFilter;
+  /** 2026-12-21: manual era lock for the overlay (see OverlayEra). */
+  relicOverlayEra: OverlayEra;
   /** M6.5d: first-run "download all icons?" prompt has been answered. */
   iconPrefetchAsked: boolean;
   /** First-run welcome popup (scan consent + color-blind palette) answered. */
@@ -100,6 +110,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   refreshMinutes: 10,
   relicOverlay: true,
   relicOverlayFilter: "all",
+  relicOverlayEra: "auto",
   iconPrefetchAsked: false,
   welcomeAsked: false,
   gridRings: true,

@@ -7,6 +7,11 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Overlay era lock for pre-mission screens**: the game's pre-mission relic
+  screen restricts relics to an era (e.g. "NEO ERA") but EE.log carries no
+  tag for it, so whenever auto-detection is silent the overlay shows small
+  era chips (Auto / Lith / Meso / Neo / Axi / Requiem / Omnia); the choice
+  persists, and an in-mission mission tag always overrides it.
 - **Overlay list filter**: the relic helper overlay gained a setting for
   which relics it lists — every owned relic that can still drop something
   you need (default), only relics tied to pinned ("working on") items, or

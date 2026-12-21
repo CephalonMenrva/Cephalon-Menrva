@@ -23,7 +23,7 @@ import type { ScanBackend } from "../scan/platform/types";
 import { loadJson, saveJsonAtomic, type PersistenceFs } from "../persistence";
 import { logError, logInfo } from "../log";
 import { refreshIntervalMs, sanitizeRefreshMinutes } from "../util/refreshPolicy";
-import { sanitizeOverlayFilter } from "../util/overlayPolicy";
+import { sanitizeOverlayEra, sanitizeOverlayFilter } from "../util/overlayPolicy";
 import { startEeLogWatcher, type EeFs } from "./eeLog";
 import { resolveEeLogPath } from "./eeLogPath";
 import {
@@ -128,6 +128,7 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
               ? merged.relicOverlay
               : DEFAULT_SETTINGS.relicOverlay,
           relicOverlayFilter: sanitizeOverlayFilter(merged.relicOverlayFilter),
+          relicOverlayEra: sanitizeOverlayEra(merged.relicOverlayEra),
           iconPrefetchAsked:
             typeof merged.iconPrefetchAsked === "boolean"
               ? merged.iconPrefetchAsked
@@ -425,6 +426,7 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
       relicOverlayFilter: sanitizeOverlayFilter(
         patch.relicOverlayFilter ?? settings.relicOverlayFilter,
       ),
+      relicOverlayEra: sanitizeOverlayEra(patch.relicOverlayEra ?? settings.relicOverlayEra),
       iconPrefetchAsked:
         typeof patch.iconPrefetchAsked === "boolean"
           ? patch.iconPrefetchAsked
