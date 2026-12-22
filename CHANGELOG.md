@@ -39,6 +39,17 @@ This project follows [Semantic Versioning](https://semver.org/).
   there when I come back" lingering: telemetry showed show/hide itself was
   always fast; the panel was just sitting on top of everything while the
   game was unfocused.
+- **Overlay focus no longer waits on EE.log's flush timing** (Windows): the
+  game writes its focus lines to EE.log lazily — one session kept 37 s of
+  them buffered — so the overlay also asks Windows directly every 500 ms
+  which process owns the foreground window. Hiding is now near-instant
+  regardless of log flushes, the EE.log path stays as the fallback
+  (non-Windows), and a picker that opens while the game is _already_
+  unfocused steps aside too instead of floating over the desktop.
+- **Settings writes no longer disturb the EE.log watcher**: era-chip clicks,
+  filter changes and toggles used to restart it, and each restart re-seeded
+  the tail at end-of-file — silently skipping any picker/focus line written
+  in the gap. Only a scan-consent change re-arms it now.
 - **The troubleshooting log has its own Settings section**: "Show
   troubleshooting log" and "Export log…" moved out of the Inventory card
   into a dedicated card with an explanation of what the log contains.

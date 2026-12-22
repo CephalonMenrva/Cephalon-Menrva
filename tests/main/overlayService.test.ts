@@ -234,3 +234,55 @@ describe("focus-aware hide/re-show (WM_ACTIVATEAPP, 2026-12-21)", () => {
     expect(h.last().hidden).toBe(0); // destroyed before the grace hide fired
   });
 });
+
+describe("show-time focus check (OS foreground poll, 2026-12-21)", () => {
+  const harnessWith = (isGameFocusedNow: () => boolean | null) => {
+    const made: FakeWin[] = [];
+    const access = registerOverlay({
+      createWindow: () => {
+        const w = new FakeWin();
+        made.push(w);
+        return w;
+      },
+      isGameFocusedNow,
+    });
+    return { access, made, last: () => made[made.length - 1] };
+  };
+
+  it("a picker opened while the game is already unfocused steps aside after the grace", () => {
+    const h = harnessWith(() => false);
+    h.access.onOpen("Axi");
+    expect(h.last().shown).toBe(1);
+    expect(h.last().hidden).toBe(0); // grace: not an instant blink
+    vi.advanceTimersByTime(OVERLAY_UNFOCUS_GRACE_MS);
+    expect(h.last().hidden).toBe(1); // the panel never floated over the desktop
+    h.access.onGameFocus(true); // user returns to the game
+    vi.advanceTimersByTime(OVERLAY_REFOCUS_SETTLE_MS);
+    expect(h.last().shown).toBe(2); // ...and comes back if the picker is still open
+  });
+
+  it("a picker opened while the game is focused stays put", () => {
+    const h = harnessWith(() => true);
+    h.access.onOpen("Axi");
+    vi.advanceTimersByTime(OVERLAY_UNFOCUS_GRACE_MS + OVERLAY_REFOCUS_SETTLE_MS);
+    expect(h.last().shown).toBe(1);
+    expect(h.last().hidden).toBe(0);
+  });
+
+  it("an unknown answer (null) changes nothing", () => {
+    const h = harnessWith(() => null);
+    h.access.onOpen("Axi");
+    vi.advanceTimersByTime(OVERLAY_UNFOCUS_GRACE_MS + OVERLAY_REFOCUS_SETTLE_MS);
+    expect(h.last().shown).toBe(1);
+    expect(h.last().hidden).toBe(0);
+  });
+
+  it("a close during the grace window wins over the unfocus hide", () => {
+    const h = harnessWith(() => false);
+    h.access.onOpen("Axi");
+    vi.advanceTimersByTime(OVERLAY_UNFOCUS_GRACE_MS - 500);
+    h.access.onClose("log"); // the picker closed while unfocused
+    vi.advanceTimersByTime(OVERLAY_UNFOCUS_GRACE_MS + OVERLAY_REFOCUS_SETTLE_MS);
+    expect(h.last().hidden).toBe(1); // hidden once, by the close line
+  });
+});

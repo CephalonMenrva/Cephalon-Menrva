@@ -8,6 +8,8 @@ import { registerCompletionIpc } from "./completion/service";
 import { registerCraftingUsageIpc } from "./crafting/service";
 import { registerRelicIpc } from "./relics/service";
 import { makeOverlayWindow, registerOverlay } from "./overlay/service";
+import { startFocusPoller, type FocusPoller, type ForegroundProbe } from "./overlay/focusPoller";
+import { BUILTIN_PROFILE } from "./scan/profile";
 import { registerIconScheme, registerIconService } from "./icons/service";
 import { registerUpdateIpc } from "./update/service";
 import { copyLogTo, getLogPath, initMainLog, logInfo } from "./log";
@@ -114,6 +116,22 @@ function createWindow(): BrowserWindow {
   return win;
 }
 
+/**
+ * Windows-only OS foreground probe; every other platform gets a probe that
+ * never answers (the EE.log WM_ACTIVATEAPP path is the signal there). The
+ * real module calls koffi.load() at import time, so it is required lazily —
+ * same convention as scan/index.ts.
+ */
+function loadForegroundProbe(): ForegroundProbe {
+  if (process.platform !== "win32") return () => null;
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const mod: typeof import("./overlay/foregroundWin") = require("./overlay/foregroundWin");
+  // The builtin process list: a hot-fix profile could rename the game, but
+  // Warframe's exe name has never changed, and a miss just keeps the probe
+  // quiet (the EE.log path still covers focus).
+  return mod.createWindowsForegroundProbe(BUILTIN_PROFILE.processes.win, process.pid);
+}
+
 function registerIpcHandlers(): void {
   ipcMain.handle(IPC.APP_PING, () => ({
     name: app.getName(),
@@ -170,7 +188,16 @@ app.whenReady().then(async () => {
   const data = registerDataService();
   registerIconService(data); // protocol.handle + IPC (scheme registered above)
   registerUpdateIpc(); // auto-update (packaged builds only; SPEC M6.4)
-  const overlay = registerOverlay({ createWindow: makeOverlayWindow });
+  // 2026-12-21: OS foreground poll — EE.log's WM_ACTIVATEAPP lines flush
+  // lazily (37 s of backlog observed in one live session), so focus is read
+  // from the OS directly as well. Windows-only; elsewhere the probe has no
+  // opinion and the poller stays inert (the log path keeps working).
+  const foregroundProbe = loadForegroundProbe();
+  const overlay = registerOverlay({
+    createWindow: makeOverlayWindow,
+    isGameFocusedNow: foregroundProbe,
+  });
+  let focusPoller: FocusPoller | null = null;
   // 2026-12-21: the overlay ✕ (and Esc/h in the panel) hides instantly —
   // EE.log carries no line for Esc from the relic screen back to the hub
   // (verified against a live log: a 13 s silent gap), so the close line
@@ -190,7 +217,18 @@ app.whenReady().then(async () => {
     // sync and prewarm the window (hidden) so the first picker open is instant.
     onSettings: (s) => {
       overlay.setEnabled(s.relicOverlay);
-      if (s.relicOverlay) overlay.prewarm();
+      if (s.relicOverlay) {
+        overlay.prewarm();
+        // Idempotent while enabled: settings writes (era chips etc.) must not
+        // restart the poll and lose the focus baseline.
+        focusPoller ??= startFocusPoller({
+          probe: foregroundProbe,
+          onChange: (focused) => overlay.onGameFocus(focused),
+        });
+      } else {
+        focusPoller?.stop();
+        focusPoller = null;
+      }
     },
   });
   const completion = registerCompletionIpc({

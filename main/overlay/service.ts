@@ -39,6 +39,15 @@ export interface OverlayDeps {
   /** Lazily build the real overlay window (production glue, v8-ignored). */
   createWindow: () => OverlayWin;
   autoHideMs?: number;
+  /**
+   * 2026-12-21: current OS-level answer to "is the game the foreground
+   * app?" (true/false), or null when unknown. Consulted right after a show:
+   * a picker line that arrives while the game is *already* unfocused (EE.log
+   * flushes lazily, and the foreground poller only reports changes) must not
+   * leave the panel floating over the desktop — the same grace-hide as a
+   * fresh unfocus event then applies.
+   */
+  isGameFocusedNow?: () => boolean | null;
 }
 
 export interface OverlayAccess {
@@ -54,12 +63,13 @@ export interface OverlayAccess {
   /** Settings toggle: false hides the window if it is currently visible. */
   setEnabled(on: boolean): void;
   /**
-   * 2026-12-21: game-window focus flips (EE.log `WM_ACTIVATEAPP`). false =
-   * the game lost focus → step aside after a short grace period (the
-   * "overlay floated over my desktop while I was alt-tabbed away" fix);
-   * true = focus returned → re-show after a settle delay, but only if the
-   * overlay was visible when focus was lost — the close line lands during
-   * the settle window and cancels the re-show if the picker is gone.
+   * 2026-12-21: game-window focus flips (EE.log `WM_ACTIVATEAPP`, or the
+   * Windows foreground poll — both feed this, idempotently). false = the
+   * game lost focus → step aside after a short grace period (the "overlay
+   * floated over my desktop while I was alt-tabbed away" fix); true = focus
+   * returned → re-show after a settle delay, but only if the overlay was
+   * visible when focus was lost — the close line lands during the settle
+   * window and cancels the re-show if the picker is gone.
    */
   onGameFocus(focused: boolean): void;
   /**
@@ -139,6 +149,10 @@ export function registerOverlay(deps: OverlayDeps): OverlayAccess {
     visible = true;
     logInfo("overlay", `shown (picker open, tier: ${tier ?? "unknown"})`);
     scheduleAutoHide();
+    // Show-time focus check (2026-12-21): if the game was already unfocused
+    // when this open line arrived, run the same grace-hide a fresh unfocus
+    // event would — the poller alone would see no *change* to react to.
+    if (deps.isGameFocusedNow?.() === false) onGameFocus(false);
   };
 
   const onGameFocus = (focused: boolean): void => {
@@ -204,6 +218,9 @@ export function registerOverlay(deps: OverlayDeps): OverlayAccess {
   };
 
   const prewarm = (): void => {
+    // Every settings write re-arms this (era chips, filters, toggles): stay
+    // silent once the window exists — main.log used to fill with duplicates.
+    if (win !== null && !win.destroyed()) return;
     ensureWin();
     logInfo("overlay", "prewarmed (window created hidden)");
   };
