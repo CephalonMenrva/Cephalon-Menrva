@@ -28,13 +28,27 @@ export default function OverlayView(): React.ReactElement {
     };
     readSettings();
     void api.getRelicView().then(setView);
-    return api.onOverlayEvent((ev) => {
+    // 2026-12-21: Esc (or h) hides the overlay — the game logs nothing when
+    // the relic screen is left back to the hub, so the player needs a
+    // keystroke as fast as the ✕ button.
+    const onKey = (e: KeyboardEvent): void => {
+      // typing in the search box must never trigger the hotkeys
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      if (e.key === "Escape" || e.key.toLowerCase() === "h") api.hideOverlay();
+    };
+    window.addEventListener("keydown", onKey);
+    const unsubscribe = api.onOverlayEvent((ev) => {
       if (ev.kind !== "open") return; // hide is handled by the main process
       setTier(ev.tier);
       setQuery(""); // every picker session starts with a clean filter
       void api.getRelicView().then(setView); // inventory may have changed
       readSettings();
     });
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      unsubscribe();
+    };
   }, []);
 
   // 2026-12-21: pre-mission relic screens carry no mission tag in EE.log, so
@@ -69,8 +83,14 @@ export default function OverlayView(): React.ReactElement {
         <div
           data-testid="overlay-era-chips"
           style={{ WebkitAppRegion: "no-drag" } as React.CSSProperties}
-          className="mt-2 flex flex-wrap gap-1"
+          className="mt-2 flex flex-wrap items-center gap-1"
         >
+          {/* 2026-12-21: labelled + larger — this row is the only way to
+              limit the list on pre-mission screens (EE.log has no era
+              signal there), so it must not be easy to miss. */}
+          <span className="mr-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted">
+            Era
+          </span>
           {OVERLAY_ERAS.map((e) => (
             <button
               key={e}
@@ -81,7 +101,7 @@ export default function OverlayView(): React.ReactElement {
                 setEra(e); // instant feedback; the setting persists for next time
                 void window.api?.setSettings({ relicOverlayEra: e });
               }}
-              className={`rounded-md border px-1.5 py-0.5 text-[10px] leading-tight ${
+              className={`rounded-md border px-2 py-0.5 text-xs leading-tight ${
                 era === e ? "border-accent text-accent" : "border-bg-raised text-muted"
               }`}
             >

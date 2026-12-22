@@ -174,6 +174,18 @@ describe("relic overlay panel (M6.3b)", () => {
     expect(hideCalls).toBe(1);
   });
 
+  it("Esc and h hide the overlay; typing h in the search box does not", async () => {
+    installApi();
+    render(<OverlayView />);
+    await screen.findByTestId("relic-Lith A1");
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(hideCalls).toBe(1);
+    fireEvent.keyDown(window, { key: "H" });
+    expect(hideCalls).toBe(2);
+    fireEvent.keyDown(screen.getByTestId("overlay-search"), { key: "h" });
+    expect(hideCalls).toBe(2); // the search box keeps its letters
+  });
+
   it("no inventory loaded -> import hint is shown", async () => {
     installApi();
     view = { ...view, hasInventory: false };

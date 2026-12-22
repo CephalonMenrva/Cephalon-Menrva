@@ -14,9 +14,11 @@ This project follows [Semantic Versioning](https://semver.org/).
   persists, and an in-mission mission tag always overrides it.
 - **Overlay responsiveness**: the overlay window is now prewarmed (created
   hidden) at startup, so the first picker open shows instantly instead of
-  paying window creation + page load; and a ✕ button hides it immediately —
-  EE.log carries no line when the relic screen is left back to the hub, so
-  automatic closing there waits for the next UI to load.
+  paying window creation + page load; and a ✕ button (or Esc / h) hides it
+  immediately — EE.log carries no line when the relic screen is left back to
+  the hub, so automatic closing there waits for the next UI to load. Every
+  overlay step (prewarm, shown, hidden, manual hide, renderer load) is
+  written to `main.log` so timing complaints are diagnosable after the fact.
 - **Overlay list filter**: the relic helper overlay gained a setting for
   which relics it lists — every owned relic that can still drop something
   you need (default), only relics tied to pinned ("working on") items, or
@@ -28,6 +30,15 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **The overlay can no longer sit blank when its page load stalls**: a
+  failed renderer load (dev-server hiccup) used to leave the prewarmed
+  window invisible-but-"shown" with every open event buffered, so the panel
+  only appeared — minutes later — once the page finally loaded (and the ✕
+  couldn't be clicked on a blank panel). Failed loads are now retried and
+  logged.
+- **The era chips are labelled and larger**: they are the only way to limit
+  the list on pre-mission relic screens, so they no longer hide in plain
+  sight.
 - **The overlay is transparent again**: no background fill at all — just a
   thin outline over the game instead of an opaque box — and you can drag it
   anywhere; the position is remembered across restarts. The default sits

@@ -5,6 +5,7 @@
 // ignore boundary (same convention as the scan platform layer).
 
 import path from "node:path";
+import { logInfo } from "../log";
 import { IPC } from "../../shared/ipcChannels";
 import type { OverlayEvent } from "../../shared/api";
 
@@ -29,8 +30,13 @@ export interface OverlayDeps {
 export interface OverlayAccess {
   /** Relic picker opened (tier = void mission era or null when unknown). */
   onOpen(tier: string | null): void;
-  /** Relic picker closed. */
-  onClose(): void;
+  /**
+   * Relic picker closed. `reason` lands in main.log ("log" = the EE.log
+   * close line, "manual" = the overlay's own ✕/Esc, "autohide" = the
+   * safety net, "disabled" = the settings toggle) so a slow hide is
+   * diagnosable after the fact.
+   */
+  onClose(reason?: "log" | "manual" | "autohide" | "disabled"): void;
   /** Settings toggle: false hides the window if it is currently visible. */
   setEnabled(on: boolean): void;
   /**
@@ -53,9 +59,14 @@ export function registerOverlay(deps: OverlayDeps): OverlayAccess {
     hideTimer = null;
   };
 
-  const onClose = (): void => {
+  const onClose = (reason: "log" | "manual" | "autohide" | "disabled" = "log"): void => {
     clearHideTimer();
-    if (win !== null && !win.destroyed()) win.hide();
+    if (win !== null && !win.destroyed()) {
+      win.hide();
+      logInfo("overlay", `hidden (reason: ${reason})`);
+    } else {
+      logInfo("overlay", `close (${reason}): nothing to hide`);
+    }
   };
 
   const ensureWin = (): OverlayWin => {
@@ -66,28 +77,34 @@ export function registerOverlay(deps: OverlayDeps): OverlayAccess {
   };
 
   const onOpen = (tier: string | null): void => {
-    if (!enabled) return;
+    if (!enabled) {
+      logInfo("overlay", "picker open ignored (overlay disabled in settings)");
+      return;
+    }
     const w = ensureWin();
     w.send({ kind: "open", tier });
     w.show();
+    logInfo("overlay", `shown (picker open, tier: ${tier ?? "unknown"})`);
     clearHideTimer();
-    hideTimer = setTimeout(onClose, deps.autoHideMs ?? OVERLAY_AUTO_HIDE_MS);
+    hideTimer = setTimeout(() => onClose("autohide"), deps.autoHideMs ?? OVERLAY_AUTO_HIDE_MS);
     hideTimer.unref(); // never hold the event loop open
   };
 
   const setEnabled = (on: boolean): void => {
     enabled = on;
-    if (!on) onClose();
+    if (!on) onClose("disabled");
   };
 
   const stop = (): void => {
     clearHideTimer();
     if (win !== null && !win.destroyed()) win.destroy();
     win = null;
+    logInfo("overlay", "stopped");
   };
 
   const prewarm = (): void => {
     ensureWin();
+    logInfo("overlay", "prewarmed (window created hidden)");
   };
 
   return { onOpen, onClose, setEnabled, prewarm, stop };
@@ -168,6 +185,10 @@ export function makeOverlayWindow(): OverlayWin {
     },
   });
   win.setAlwaysOnTop(true, "screen-saver");
+  logInfo(
+    "overlay",
+    `window created at (${x}, ${y}) (${saved ? "saved position" : "default position"})`,
+  );
   let saveTimer: ReturnType<typeof setTimeout> | null = null;
   win.on("moved", () => {
     if (saveTimer !== null) clearTimeout(saveTimer);
@@ -187,18 +208,41 @@ export function makeOverlayWindow(): OverlayWin {
   let pending: OverlayEvent | null = null;
   win.webContents.on("did-finish-load", () => {
     ready = true;
+    logInfo("overlay", "renderer ready");
     if (pending !== null) {
+      logInfo("overlay", `replaying buffered event (${pending.kind})`);
       win.webContents.send(IPC.OVERLAY_EVENT, pending);
       pending = null;
     }
   });
-  if (DEV_SERVER_URL) {
-    void win.loadURL(`${DEV_SERVER_URL}?overlay=1`);
-  } else {
-    void win.loadFile(path.join(__dirname, "../../../renderer/index.html"), {
-      query: { overlay: "1" },
-    });
-  }
+  // 2026-12-21: a failed/stalled page load used to leave the prewarmed
+  // window blank forever (open events buffered, ✕ never clickable) — the
+  // "overlay takes a whole minute to appear" symptom. Log every failure and
+  // retry the load a few times before giving up.
+  const loadOverlayPage = (): void => {
+    if (DEV_SERVER_URL) {
+      void win.loadURL(`${DEV_SERVER_URL}?overlay=1`);
+    } else {
+      void win.loadFile(path.join(__dirname, "../../../renderer/index.html"), {
+        query: { overlay: "1" },
+      });
+    }
+  };
+  let loadRetries = 0;
+  win.webContents.on("did-fail-load", (_e, code, desc, _url, isMainFrame) => {
+    if (!isMainFrame || win.isDestroyed()) return;
+    logInfo("overlay", `renderer load failed (${code} ${desc})`);
+    if (loadRetries < 3) {
+      loadRetries++;
+      setTimeout(() => {
+        if (!win.isDestroyed()) loadOverlayPage();
+      }, 1_000);
+    }
+  });
+  win.webContents.on("render-process-gone", (_e, details) => {
+    logInfo("overlay", `renderer process gone (${details.reason})`);
+  });
+  loadOverlayPage();
   return {
     show: () => win.showInactive(), // never steal focus from the game
     hide: () => win.hide(),
@@ -206,7 +250,10 @@ export function makeOverlayWindow(): OverlayWin {
     destroy: () => win.destroy(),
     send: (ev) => {
       if (ready) win.webContents.send(IPC.OVERLAY_EVENT, ev);
-      else pending = ev; // replayed on did-finish-load
+      else {
+        pending = ev; // replayed on did-finish-load
+        logInfo("overlay", `event buffered, renderer not ready yet (${ev.kind})`);
+      }
     },
   };
 }

@@ -171,10 +171,14 @@ app.whenReady().then(async () => {
   registerIconService(data); // protocol.handle + IPC (scheme registered above)
   registerUpdateIpc(); // auto-update (packaged builds only; SPEC M6.4)
   const overlay = registerOverlay({ createWindow: makeOverlayWindow });
-  // 2026-12-21: the overlay ✕ hides instantly — EE.log carries no line for
-  // Esc from the relic screen back to the hub (verified against a live log:
-  // a 13 s silent gap), so the close line only arrives with the next UI.
-  ipcMain.on(IPC.OVERLAY_HIDE, () => overlay.onClose());
+  // 2026-12-21: the overlay ✕ (and Esc/h in the panel) hides instantly —
+  // EE.log carries no line for Esc from the relic screen back to the hub
+  // (verified against a live log: a 13 s silent gap), so the close line
+  // only arrives with the next UI. Logged so a manual hide is traceable.
+  ipcMain.on(IPC.OVERLAY_HIDE, () => {
+    logInfo("overlay", "manual hide requested (overlay ✕/Esc)");
+    overlay.onClose("manual");
+  });
   const inventory = registerInventoryIpc({
     onPickerOpen: (tier) => overlay.onOpen(tier),
     onPickerClose: () => overlay.onClose(),
