@@ -312,13 +312,14 @@ export function makeOverlayWindow(): OverlayWin {
   const boundsPath = path.join(app.getPath("userData"), "overlay-bounds.json");
   const saved = readSavedBounds(boundsPath);
   // Default (2026-12-21): back where the old v0.6.0 corner panel sat
-  // (right edge - 24px, top + 48px), nudged 5% of the work-area height down.
+  // (right edge - 24px, top + 48px), nudged down; 2026-12-22: 6% of the
+  // work-area height ("just 1% more" than the original 5%).
   const x = saved
     ? clamp(saved.x, wa.x - width + 120, wa.x + wa.width - 120)
     : wa.x + wa.width - width - 24;
   const y = saved
     ? clamp(saved.y, wa.y - 8, wa.y + wa.height - 80)
-    : wa.y + 48 + Math.round(wa.height * 0.05);
+    : wa.y + 48 + Math.round(wa.height * 0.06);
   const win = new BrowserWindow({
     width,
     height,

@@ -72,7 +72,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **The overlay is transparent again**: no background fill at all — just a
   thin outline over the game instead of an opaque box — and you can drag it
   anywhere; the position is remembered across restarts. The default sits
-  where the old top-right corner panel was, 5% of the screen height lower.
+  where the old top-right corner panel was, 6% of the screen height lower.
 - **The overlay only lists relics you own**: the in-game picker only offers
   relics from your inventory, so tables the account does not own were noise
   while picking. They are hidden now; each row shows the owned copies
