@@ -57,7 +57,15 @@ export default function VirtualGrid<T>({
   // resetKey change = a new list under the same grid (weapon sub-tab
   // drill-in): snap both the windowed state and the DOM scroll back to the
   // top so a deep scroll never carries into the next category.
+  // The first (mount) run is skipped: a fresh node is already at the top,
+  // and the delayed passive-effect flush could otherwise stomp a scroll
+  // applied between commit and effect (test flake captured 2026-12-22:
+  // MutationObserver resolves findByTestId as a microtask, ahead of
+  // React's scheduler macrotask, so the mount write landed ~4 ms late).
+  const lastResetKey = useRef(resetKey);
   useEffect(() => {
+    if (lastResetKey.current === resetKey) return;
+    lastResetKey.current = resetKey;
     setScrollTop(0);
     if (rootRef.current) rootRef.current.scrollTop = 0;
   }, [resetKey]);
