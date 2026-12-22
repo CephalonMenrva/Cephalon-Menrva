@@ -705,6 +705,34 @@ describe("EE.log login watcher (M6.2)", () => {
     access.stop();
   });
 
+  it("unrelated settings writes do not restart the watcher (2026-12-21 race)", async () => {
+    // Every watcher restart re-seeds the tail at EOF, silently skipping lines
+    // written in the gap — era-chip-class settings writes used to trigger one.
+    const ee = "";
+    let reads = 0;
+    const sd = makeScanDeps();
+    const access = registerInventoryIpc({
+      ...sd.deps,
+      eePath: () => "EE.log",
+      eeFs: {
+        read: () => {
+          reads++;
+          return ee;
+        },
+      },
+      eeIntervalMs: 5_000, // no poll inside the test: only the seed reads count
+    } as never);
+    await call(IPC.SETTINGS_SET, { scanConsent: true, refreshMinutes: "off" });
+    expect(reads).toBe(1); // the EOF seed of the armed watcher
+    await call(IPC.SETTINGS_SET, { relicOverlayFilter: "pinned-first" });
+    await call(IPC.SETTINGS_SET, { gridRings: false });
+    expect(reads).toBe(1); // no re-arm -> no re-seed -> no lines skipped
+    await call(IPC.SETTINGS_SET, { scanConsent: false, refreshMinutes: "off" });
+    await call(IPC.SETTINGS_SET, { scanConsent: true, refreshMinutes: "off" });
+    expect(reads).toBe(2); // a real consent toggle still re-arms
+    access.stop();
+  });
+
   it("picker open/close events pass through to the overlay hooks (M6.3)", async () => {
     let ee = "";
     const opens: Array<string | null> = [];

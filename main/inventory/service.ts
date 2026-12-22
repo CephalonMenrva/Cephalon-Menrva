@@ -395,7 +395,17 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
   // Login watcher (SPEC M6.2): EE.log tail -> refresh on game login. Same
   // consent gate as every other memory-scan path; re-armed with settings.
   let stopWatcher: (() => void) | null = null;
+  /**
+   * Consent the running watcher was armed with. Unrelated settings writes
+   * (era chips, filters, toggles) must NOT restart it: every restart re-seeds
+   * the tail at EOF and silently skips lines written in the gap (2026-12-21
+   * race, flagged during overlay-focus forensics). A real consent change
+   * still re-arms — a fresh tail is the correct semantics there.
+   */
+  let watcherConsent: boolean | null = null;
   const armLoginWatcher = (): void => {
+    if (watcherConsent === settings.scanConsent) return;
+    watcherConsent = settings.scanConsent;
     if (stopWatcher !== null) {
       stopWatcher();
       stopWatcher = null;
