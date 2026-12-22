@@ -351,7 +351,8 @@ export default function SettingsView(): React.ReactElement {
           Shows a small fully transparent, always-on-top list of the relics <em>you own</em> that
           can still drop something you need, while the in-game relic picker is open. Drag the panel
           to move it — the position is remembered. Uses the same EE.log game detection as
-          auto-refresh.
+          auto-refresh. If detection lags, press <strong>Ctrl+Shift+Space</strong> to show or hide
+          the panel instantly.
         </p>
         <button
           type="button"

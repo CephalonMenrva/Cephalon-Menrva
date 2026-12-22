@@ -7,6 +7,13 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Overlay hotkey toggle (Ctrl+Shift+Space)**: EE.log flushes its picker
+  lines lazily (20+ s of lag observed in a live session), so the automatic
+  overlay can appear long after the relic screen is open. One press of
+  Ctrl+Shift+Space now shows or hides the prewarmed panel instantly (~100 ms,
+  without stealing focus from the game); the automatic EE.log detection stays
+  as the no-hands layer, and a manual show re-uses the last known tier (or
+  falls back to the era chips).
 - **Overlay era lock for pre-mission screens**: the game's pre-mission relic
   screen restricts relics to an era (e.g. "NEO ERA") but EE.log carries no
   tag for it, so whenever auto-detection is silent the overlay shows small

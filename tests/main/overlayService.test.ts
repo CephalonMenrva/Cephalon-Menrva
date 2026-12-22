@@ -42,6 +42,19 @@ function harness() {
   return { access, made, last: () => made[made.length - 1] };
 }
 
+function harnessWith(isGameFocusedNow: () => boolean | null) {
+  const made: FakeWin[] = [];
+  const access = registerOverlay({
+    createWindow: () => {
+      const w = new FakeWin();
+      made.push(w);
+      return w;
+    },
+    isGameFocusedNow,
+  });
+  return { access, made, last: () => made[made.length - 1] };
+}
+
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
@@ -236,19 +249,6 @@ describe("focus-aware hide/re-show (WM_ACTIVATEAPP, 2026-12-21)", () => {
 });
 
 describe("show-time focus check (OS foreground poll, 2026-12-21)", () => {
-  const harnessWith = (isGameFocusedNow: () => boolean | null) => {
-    const made: FakeWin[] = [];
-    const access = registerOverlay({
-      createWindow: () => {
-        const w = new FakeWin();
-        made.push(w);
-        return w;
-      },
-      isGameFocusedNow,
-    });
-    return { access, made, last: () => made[made.length - 1] };
-  };
-
   it("a picker opened while the game is already unfocused steps aside after the grace", () => {
     const h = harnessWith(() => false);
     h.access.onOpen("Axi");
@@ -284,5 +284,77 @@ describe("show-time focus check (OS foreground poll, 2026-12-21)", () => {
     h.access.onClose("log"); // the picker closed while unfocused
     vi.advanceTimersByTime(OVERLAY_UNFOCUS_GRACE_MS + OVERLAY_REFOCUS_SETTLE_MS);
     expect(h.last().hidden).toBe(1); // hidden once, by the close line
+  });
+});
+
+describe("hotkey toggle (Ctrl+Shift+Space, 2026-12-22)", () => {
+  it("shows the prewarmed panel instantly with the last known tier", () => {
+    const h = harness();
+    h.access.prewarm();
+    h.access.onOpen("Axi");
+    h.access.onClose("log"); // picker closed; the next visit's line has not flushed
+    h.access.toggleManual();
+    expect(h.made).toHaveLength(1); // reuses the prewarmed window
+    expect(h.last().shown).toBe(2);
+    expect(h.last().events).toEqual([
+      { kind: "open", tier: "Axi" },
+      { kind: "open", tier: "Axi" },
+    ]);
+    vi.advanceTimersByTime(OVERLAY_AUTO_HIDE_MS);
+    expect(h.last().hidden).toBe(2); // safety net re-arms after a manual show
+  });
+
+  it("hides a visible panel; the next press brings it back", () => {
+    const h = harness();
+    h.access.prewarm();
+    h.access.onOpen("Lith");
+    h.access.toggleManual();
+    expect(h.last().hidden).toBe(1);
+    h.access.toggleManual();
+    expect(h.last().shown).toBe(2);
+    expect(h.last().events.at(-1)).toEqual({ kind: "open", tier: "Lith" });
+  });
+
+  it("before any picker open the panel comes up tier-less (era chips)", () => {
+    const h = harness();
+    h.access.toggleManual(); // no prewarm either: lazily built
+    expect(h.made).toHaveLength(1);
+    expect(h.last().shown).toBe(1);
+    expect(h.last().events).toEqual([{ kind: "open", tier: null }]);
+  });
+
+  it("is a no-op while the overlay is disabled in settings", () => {
+    const h = harness();
+    h.access.setEnabled(false);
+    h.access.toggleManual();
+    expect(h.made).toHaveLength(0); // no window, no show
+    h.access.onOpen("Axi"); // ignored too (pre-existing rule)
+    h.access.toggleManual();
+    expect(h.made).toHaveLength(0);
+  });
+
+  it("supersedes a pending re-show and does not double-show on refocus", () => {
+    const h = harness();
+    h.access.onOpen("Axi");
+    h.access.onGameFocus(false);
+    vi.advanceTimersByTime(OVERLAY_UNFOCUS_GRACE_MS);
+    expect(h.last().hidden).toBe(1);
+    h.access.onGameFocus(true); // settle scheduled...
+    vi.advanceTimersByTime(1_000);
+    h.access.toggleManual(); // ...but the player asks for the panel now
+    expect(h.last().shown).toBe(2); // instant: no waiting for the settle
+    h.access.onGameFocus(true); // duplicate gain line
+    vi.advanceTimersByTime(OVERLAY_REFOCUS_SETTLE_MS + OVERLAY_UNFOCUS_GRACE_MS);
+    expect(h.last().shown).toBe(2); // the toggle cleared the pending reaction
+    expect(h.last().hidden).toBe(1);
+  });
+
+  it("while the game is unfocused steps aside after the grace", () => {
+    const h = harnessWith(() => false);
+    h.access.toggleManual();
+    expect(h.last().shown).toBe(1);
+    expect(h.last().hidden).toBe(0); // grace: not an instant blink
+    vi.advanceTimersByTime(OVERLAY_UNFOCUS_GRACE_MS);
+    expect(h.last().hidden).toBe(1); // never floats over the desktop
   });
 });

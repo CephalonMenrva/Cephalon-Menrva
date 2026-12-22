@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, shell } from "electron";
+import { app, BrowserWindow, dialog, globalShortcut, ipcMain, shell } from "electron";
 import { copyFileSync, cpSync, existsSync, mkdirSync } from "node:fs";
 import { readFile as fsRead, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -206,6 +206,21 @@ app.whenReady().then(async () => {
     logInfo("overlay", "manual hide requested (overlay ✕/Esc)");
     overlay.onClose("manual");
   });
+  // 2026-12-22: Ctrl+Shift+Space toggles the overlay instantly. EE.log's
+  // flush lag (20+ s observed live) makes the automatic picker-open line too
+  // slow for "show it now"; the hotkey shows the prewarmed panel in ~100 ms
+  // (showInactive — the game keeps focus) and hides it again on the next
+  // press. Rare combo on purpose: it fires system-wide, so it must not steal
+  // a binding any browser/app uses (Ctrl+R & co. are out). The automatic
+  // EE.log path stays as the no-hands layer. Registered unconditionally —
+  // the service no-ops (with a log line) while the setting is off.
+  const OVERLAY_HOTKEY = "CommandOrControl+Shift+Space";
+  if (globalShortcut.register(OVERLAY_HOTKEY, () => overlay.toggleManual())) {
+    logInfo("overlay", `hotkey registered: ${OVERLAY_HOTKEY} toggles the overlay`);
+  } else {
+    logInfo("overlay", `hotkey ${OVERLAY_HOTKEY} registration failed (combo taken)`);
+  }
+  app.on("will-quit", () => globalShortcut.unregisterAll());
   const inventory = registerInventoryIpc({
     onPickerOpen: (tier) => overlay.onOpen(tier),
     onPickerClose: () => overlay.onClose(),

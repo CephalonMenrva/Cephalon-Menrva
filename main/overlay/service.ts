@@ -78,6 +78,15 @@ export interface OverlayAccess {
    * the lazy path in onOpen still covers a missed prewarm.
    */
   prewarm(): void;
+  /**
+   * 2026-12-22: global-hotkey toggle (Ctrl+Shift+Space). EE.log's flush lag
+   * (20+ s observed live) makes the automatic picker-open signal too slow
+   * for "show it now", so one keystroke shows/hides the prewarmed panel
+   * instantly while the game keeps focus. Manual intent always wins over
+   * the automatic focus reactions pending at that moment. No-op (logged)
+   * while the overlay is disabled in settings.
+   */
+  toggleManual(): void;
   /** App shutdown. */
   stop(): void;
 }
@@ -95,6 +104,13 @@ export function registerOverlay(deps: OverlayDeps): OverlayAccess {
    * for a re-show when focus returns (cancelled by any onClose in between).
    */
   let hiddenByFocus = false;
+  /**
+   * 2026-12-22: tier from the most recent picker-open line, remembered so a
+   * manual (hotkey) show can list it right away — the EE.log line for the
+   * current visit may not have flushed yet. Null until the first open line
+   * (the renderer then falls back to the era chips).
+   */
+  let lastTier: string | null = null;
 
   const clearHideTimer = (): void => {
     if (hideTimer !== null) clearTimeout(hideTimer);
@@ -136,23 +152,47 @@ export function registerOverlay(deps: OverlayDeps): OverlayAccess {
     return win;
   };
 
-  const onOpen = (tier: string | null): void => {
-    if (!enabled) {
-      logInfo("overlay", "picker open ignored (overlay disabled in settings)");
-      return;
-    }
-    clearFocusTimers(); // a fresh open supersedes any pending focus reaction
+  /**
+   * The one way the panel comes on screen (picker-open line or hotkey):
+   * send the open event, show without stealing focus, restart the safety
+   * net, and supersede any pending automatic focus reaction — a manual show
+   * is explicit intent.
+   */
+  const showOverlay = (tier: string | null, source: string): void => {
+    clearFocusTimers();
     hiddenByFocus = false;
     const w = ensureWin();
     w.send({ kind: "open", tier });
     w.show();
     visible = true;
-    logInfo("overlay", `shown (picker open, tier: ${tier ?? "unknown"})`);
+    logInfo("overlay", `shown (${source}, tier: ${tier ?? "unknown"})`);
     scheduleAutoHide();
     // Show-time focus check (2026-12-21): if the game was already unfocused
-    // when this open line arrived, run the same grace-hide a fresh unfocus
-    // event would — the poller alone would see no *change* to react to.
+    // when this arrived, run the same grace-hide a fresh unfocus event would
+    // — the poller alone would see no *change* to react to.
     if (deps.isGameFocusedNow?.() === false) onGameFocus(false);
+  };
+
+  const onOpen = (tier: string | null): void => {
+    if (!enabled) {
+      logInfo("overlay", "picker open ignored (overlay disabled in settings)");
+      return;
+    }
+    lastTier = tier; // authoritative for this visit, even when it is unknown
+    showOverlay(tier, "picker open");
+  };
+
+  const toggleManual = (): void => {
+    if (!enabled) {
+      logInfo("overlay", "hotkey toggle ignored (overlay disabled in settings)");
+      return;
+    }
+    if (visible) {
+      logInfo("overlay", "hotkey toggle: hiding");
+      onClose("manual");
+    } else {
+      showOverlay(lastTier, "hotkey toggle");
+    }
   };
 
   const onGameFocus = (focused: boolean): void => {
@@ -225,7 +265,7 @@ export function registerOverlay(deps: OverlayDeps): OverlayAccess {
     logInfo("overlay", "prewarmed (window created hidden)");
   };
 
-  return { onOpen, onClose, setEnabled, onGameFocus, prewarm, stop };
+  return { onOpen, onClose, setEnabled, onGameFocus, prewarm, toggleManual, stop };
 }
 
 /* v8 ignore start */ // Electron window glue (syscall boundary)
