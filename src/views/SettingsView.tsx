@@ -260,38 +260,6 @@ export default function SettingsView(): React.ReactElement {
           Warframe process. “Clear cache” deletes the stored snapshot so you can start from a blank
           slate (settings and consent are kept).
         </p>
-        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-          <button
-            type="button"
-            data-testid="inventory-show-log"
-            disabled={!window.api}
-            onClick={() => void window.api?.showLog()}
-            title="Reveal the log file in your file manager"
-            className="text-xs text-muted underline decoration-dotted hover:text-primary disabled:opacity-50"
-          >
-            Show troubleshooting log
-          </button>
-          <button
-            type="button"
-            data-testid="inventory-export-log"
-            disabled={exportingLog || !window.api}
-            onClick={async () => {
-              if (!window.api) return;
-              setExportingLog(true);
-              setLogExportResult(await window.api.exportLog());
-              setExportingLog(false);
-            }}
-            title="Save a copy of the log to a file you choose — attach it to bug reports"
-            className="text-xs text-muted underline decoration-dotted hover:text-primary disabled:opacity-50"
-          >
-            {exportingLog ? "Exporting…" : "Export log…"}
-          </button>
-        </div>
-        {logExportResult && (
-          <p className="mt-2 text-xs text-muted" data-testid="log-export-result">
-            {logExportResultLine(logExportResult)}
-          </p>
-        )}
         {exportResult && (
           <p className="mt-2 text-xs text-muted" data-testid="export-result">
             {exportResultLine(exportResult)}
@@ -553,6 +521,46 @@ export default function SettingsView(): React.ReactElement {
         <p className="mt-2 text-xs text-muted" data-testid="data-status">
           {dataStatusLine(db, appVersion)}
         </p>
+      </div>
+      <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
+        <h2 className="font-display text-sm tracking-wide text-accent">Troubleshooting logs</h2>
+        <p className="mt-2 text-sm text-muted">
+          Cephalon Menrva records game detection, inventory refreshes and overlay events to a local
+          log file. Open it to see what the app is doing right now, or export a copy to attach to a
+          bug report.
+        </p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button
+            type="button"
+            data-testid="inventory-show-log"
+            disabled={!window.api}
+            onClick={() => void window.api?.showLog()}
+            title="Reveal the log file in your file manager"
+            className="rounded-lg border border-bg-raised px-3 py-2 text-sm text-primary hover:bg-bg-raised disabled:opacity-50"
+          >
+            Show troubleshooting log
+          </button>
+          <button
+            type="button"
+            data-testid="inventory-export-log"
+            disabled={exportingLog || !window.api}
+            onClick={async () => {
+              if (!window.api) return;
+              setExportingLog(true);
+              setLogExportResult(await window.api.exportLog());
+              setExportingLog(false);
+            }}
+            title="Save a copy of the log to a file you choose — attach it to bug reports"
+            className="rounded-lg border border-bg-raised px-3 py-2 text-sm text-primary hover:bg-bg-raised disabled:opacity-50"
+          >
+            {exportingLog ? "Exporting…" : "Export log…"}
+          </button>
+        </div>
+        {logExportResult && (
+          <p className="mt-2 text-xs text-muted" data-testid="log-export-result">
+            {logExportResultLine(logExportResult)}
+          </p>
+        )}
       </div>
       {/* About moved out of Settings into its own dialog (ⓘ beside the
           settings cog) — see src/app/AboutDialog.tsx. */}

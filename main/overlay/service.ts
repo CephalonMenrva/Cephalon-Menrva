@@ -12,6 +12,20 @@ import type { OverlayEvent } from "../../shared/api";
 /** Safety net: if the EE.log close line is missed, hide after this long. */
 export const OVERLAY_AUTO_HIDE_MS = 120_000;
 
+/**
+ * 2026-12-21: brief unfocus (quick alt-tab check) should not blink the
+ * overlay away — hide only if the game is still unfocused after this.
+ */
+export const OVERLAY_UNFOCUS_GRACE_MS = 2_000;
+
+/**
+ * EE.log flushes the picker's close line shortly *after* the game regains
+ * focus (live forensics: +2.4 s). Wait this long on re-focus so a picker
+ * closed while we were away hides for good instead of flashing a stale
+ * panel back on screen.
+ */
+export const OVERLAY_REFOCUS_SETTLE_MS = 2_500;
+
 /** What the service drives; the real implementation is a BrowserWindow. */
 export interface OverlayWin {
   show(): void;
@@ -33,16 +47,25 @@ export interface OverlayAccess {
   /**
    * Relic picker closed. `reason` lands in main.log ("log" = the EE.log
    * close line, "manual" = the overlay's own ✕/Esc, "autohide" = the
-   * safety net, "disabled" = the settings toggle) so a slow hide is
-   * diagnosable after the fact.
+   * safety net, "unfocused" = the game lost focus, "disabled" = the
+   * settings toggle) so a slow hide is diagnosable after the fact.
    */
-  onClose(reason?: "log" | "manual" | "autohide" | "disabled"): void;
+  onClose(reason?: "log" | "manual" | "autohide" | "unfocused" | "disabled"): void;
   /** Settings toggle: false hides the window if it is currently visible. */
   setEnabled(on: boolean): void;
   /**
-   * 2026-12-21: build the (hidden) window at startup so the first picker
-   * open shows instantly instead of paying window-creation + page-load.
-   * Idempotent; the lazy path in onOpen still covers a missed prewarm.
+   * 2026-12-21: game-window focus flips (EE.log `WM_ACTIVATEAPP`). false =
+   * the game lost focus → step aside after a short grace period (the
+   * "overlay floated over my desktop while I was alt-tabbed away" fix);
+   * true = focus returned → re-show after a settle delay, but only if the
+   * overlay was visible when focus was lost — the close line lands during
+   * the settle window and cancels the re-show if the picker is gone.
+   */
+  onGameFocus(focused: boolean): void;
+  /**
+   * Build the (hidden) window at startup so the first picker open shows
+   * instantly instead of paying window-creation + page-load. Idempotent;
+   * the lazy path in onOpen still covers a missed prewarm.
    */
   prewarm(): void;
   /** App shutdown. */
@@ -52,15 +75,42 @@ export interface OverlayAccess {
 export function registerOverlay(deps: OverlayDeps): OverlayAccess {
   let win: OverlayWin | null = null;
   let enabled = true;
+  /** We believe the window is on screen (show()/hide() bookkeeping). */
+  let visible = false;
   let hideTimer: ReturnType<typeof setTimeout> | null = null;
+  let unfocusTimer: ReturnType<typeof setTimeout> | null = null;
+  let refocusTimer: ReturnType<typeof setTimeout> | null = null;
+  /**
+   * Hidden because the game lost focus while the picker was open: candidate
+   * for a re-show when focus returns (cancelled by any onClose in between).
+   */
+  let hiddenByFocus = false;
 
   const clearHideTimer = (): void => {
     if (hideTimer !== null) clearTimeout(hideTimer);
     hideTimer = null;
   };
 
-  const onClose = (reason: "log" | "manual" | "autohide" | "disabled" = "log"): void => {
+  const clearFocusTimers = (): void => {
+    if (unfocusTimer !== null) clearTimeout(unfocusTimer);
+    unfocusTimer = null;
+    if (refocusTimer !== null) clearTimeout(refocusTimer);
+    refocusTimer = null;
+  };
+
+  const scheduleAutoHide = (): void => {
     clearHideTimer();
+    hideTimer = setTimeout(() => onClose("autohide"), deps.autoHideMs ?? OVERLAY_AUTO_HIDE_MS);
+    hideTimer.unref(); // never hold the event loop open
+  };
+
+  const onClose = (
+    reason: "log" | "manual" | "autohide" | "unfocused" | "disabled" = "log",
+  ): void => {
+    clearHideTimer();
+    clearFocusTimers(); // a closed picker must not re-show on refocus
+    hiddenByFocus = false;
+    visible = false;
     if (win !== null && !win.destroyed()) {
       win.hide();
       logInfo("overlay", `hidden (reason: ${reason})`);
@@ -81,13 +131,61 @@ export function registerOverlay(deps: OverlayDeps): OverlayAccess {
       logInfo("overlay", "picker open ignored (overlay disabled in settings)");
       return;
     }
+    clearFocusTimers(); // a fresh open supersedes any pending focus reaction
+    hiddenByFocus = false;
     const w = ensureWin();
     w.send({ kind: "open", tier });
     w.show();
+    visible = true;
     logInfo("overlay", `shown (picker open, tier: ${tier ?? "unknown"})`);
-    clearHideTimer();
-    hideTimer = setTimeout(() => onClose("autohide"), deps.autoHideMs ?? OVERLAY_AUTO_HIDE_MS);
-    hideTimer.unref(); // never hold the event loop open
+    scheduleAutoHide();
+  };
+
+  const onGameFocus = (focused: boolean): void => {
+    if (focused) {
+      if (unfocusTimer !== null) {
+        // Returned within the grace period: nothing was hidden, nothing to do.
+        clearTimeout(unfocusTimer);
+        unfocusTimer = null;
+        return;
+      }
+      if (!hiddenByFocus || win === null || win.destroyed() || !enabled) {
+        hiddenByFocus = false;
+        return;
+      }
+      if (refocusTimer !== null) clearTimeout(refocusTimer);
+      logInfo(
+        "overlay",
+        `focus returned; re-show in ${OVERLAY_REFOCUS_SETTLE_MS}ms if the picker is still open`,
+      );
+      refocusTimer = setTimeout(() => {
+        refocusTimer = null;
+        if (!hiddenByFocus || win === null || win.destroyed() || !enabled) return;
+        hiddenByFocus = false;
+        visible = true;
+        win.show(); // renderer kept the list; just bring the panel back
+        logInfo("overlay", "re-shown (game refocused, picker still open)");
+        scheduleAutoHide(); // safety net in case the close line was missed
+      }, OVERLAY_REFOCUS_SETTLE_MS);
+      refocusTimer.unref();
+      return;
+    }
+    // Game lost focus: cancel any pending re-show, then step aside.
+    if (refocusTimer !== null) {
+      clearTimeout(refocusTimer);
+      refocusTimer = null;
+    }
+    if (!visible || unfocusTimer !== null) return; // nothing on screen / queued
+    logInfo(
+      "overlay",
+      `game lost focus; hiding in ${OVERLAY_UNFOCUS_GRACE_MS}ms unless it returns`,
+    );
+    unfocusTimer = setTimeout(() => {
+      unfocusTimer = null;
+      onClose("unfocused");
+      hiddenByFocus = true; // set after: onClose clears it for every other reason
+    }, OVERLAY_UNFOCUS_GRACE_MS);
+    unfocusTimer.unref();
   };
 
   const setEnabled = (on: boolean): void => {
@@ -97,6 +195,9 @@ export function registerOverlay(deps: OverlayDeps): OverlayAccess {
 
   const stop = (): void => {
     clearHideTimer();
+    clearFocusTimers();
+    hiddenByFocus = false;
+    visible = false;
     if (win !== null && !win.destroyed()) win.destroy();
     win = null;
     logInfo("overlay", "stopped");
@@ -107,7 +208,7 @@ export function registerOverlay(deps: OverlayDeps): OverlayAccess {
     logInfo("overlay", "prewarmed (window created hidden)");
   };
 
-  return { onOpen, onClose, setEnabled, prewarm, stop };
+  return { onOpen, onClose, setEnabled, onGameFocus, prewarm, stop };
 }
 
 /* v8 ignore start */ // Electron window glue (syscall boundary)

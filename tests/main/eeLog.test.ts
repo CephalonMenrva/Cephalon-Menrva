@@ -86,6 +86,42 @@ describe("EE.log tail poll (M6.2)", () => {
     expect(logins).toBe(0);
     expect(state.offset).toBe(0);
   });
+
+  it("dispatches WM_ACTIVATEAPP focus flips when the hook is present", () => {
+    const fs = fakeFs("7.012 Sys [Info]: WM_ACTIVATEAPP 1\n" + NOISE + "\n");
+    const state = freshTailState();
+    const focus: boolean[] = [];
+    pollEeLog(
+      state,
+      "EE.log",
+      fs,
+      () => {},
+      1_000,
+      undefined,
+      (f) => focus.push(f),
+    );
+    expect(focus).toEqual([true]);
+    fs.append("43.570 Sys [Info]: WM_ACTIVATEAPP 0\r\n");
+    pollEeLog(
+      state,
+      "EE.log",
+      fs,
+      () => {},
+      2_000,
+      undefined,
+      (f) => focus.push(f),
+    );
+    expect(focus).toEqual([true, false]);
+  });
+
+  it("without the hook, focus lines are just noise", () => {
+    const fs = fakeFs("7.012 Sys [Info]: WM_ACTIVATEAPP 1\n");
+    const state = freshTailState();
+    let logins = 0;
+    pollEeLog(state, "EE.log", fs, () => logins++, 1_000);
+    expect(logins).toBe(0);
+    expect(state.offset).toBe(fs.text().length);
+  });
 });
 
 describe("EE.log watcher (M6.2)", () => {
@@ -140,6 +176,26 @@ describe("EE.log watcher (M6.2)", () => {
     ee += "InitMapping for all devices with bindings\n";
     await sleep(20);
     expect(closes).toBe(1);
+    stop();
+  });
+
+  it("focus flips pass through to the overlay hook (M6.3b)", async () => {
+    const fs = fakeFs();
+    const focus: boolean[] = [];
+    let logins = 0;
+    const stop = startEeLogWatcher({
+      eeLogPath: "EE.log",
+      fs,
+      intervalMs: 1,
+      onLogin: () => logins++,
+      onGameFocus: (f) => focus.push(f),
+    });
+    await sleep(20);
+    fs.append("126.651 Sys [Info]: WM_ACTIVATEAPP 1\n");
+    fs.append("165.419 Sys [Info]: WM_ACTIVATEAPP 0\n");
+    await sleep(20);
+    expect(focus).toEqual([true, false]);
+    expect(logins).toBe(0); // focus lines are not logins
     stop();
   });
 

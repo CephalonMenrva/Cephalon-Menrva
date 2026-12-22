@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { OVERLAY_AUTO_HIDE_MS, registerOverlay, type OverlayWin } from "../../main/overlay/service";
+import {
+  OVERLAY_AUTO_HIDE_MS,
+  OVERLAY_REFOCUS_SETTLE_MS,
+  OVERLAY_UNFOCUS_GRACE_MS,
+  registerOverlay,
+  type OverlayWin,
+} from "../../main/overlay/service";
 import type { OverlayEvent } from "../../shared/api";
 
 class FakeWin implements OverlayWin {
@@ -119,5 +125,112 @@ describe("relic overlay service (M6.3b)", () => {
     expect(h.last().dead).toBe(true);
     h.access.onOpen("Requiem");
     expect(h.made).toHaveLength(2);
+  });
+});
+
+describe("focus-aware hide/re-show (WM_ACTIVATEAPP, 2026-12-21)", () => {
+  it("hides after the grace period when the game loses focus", () => {
+    const h = harness();
+    h.access.onOpen("Axi");
+    h.access.onGameFocus(false);
+    h.access.onGameFocus(false); // duplicate loss line: queued only once
+    expect(h.last().hidden).toBe(0); // grace: a quick alt-tab must not blink
+    vi.advanceTimersByTime(OVERLAY_UNFOCUS_GRACE_MS - 1);
+    expect(h.last().hidden).toBe(0);
+    vi.advanceTimersByTime(1);
+    expect(h.last().hidden).toBe(1);
+  });
+
+  it("focus returning within the grace period cancels the hide", () => {
+    const h = harness();
+    h.access.onOpen("Axi");
+    h.access.onGameFocus(false);
+    vi.advanceTimersByTime(OVERLAY_UNFOCUS_GRACE_MS - 500);
+    h.access.onGameFocus(true);
+    vi.advanceTimersByTime(OVERLAY_UNFOCUS_GRACE_MS + OVERLAY_REFOCUS_SETTLE_MS);
+    expect(h.last().hidden).toBe(0); // never hidden
+    expect(h.last().shown).toBe(1); // and nothing to re-show
+  });
+
+  it("re-shows after the settle delay when focus returns (picker still open)", () => {
+    const h = harness();
+    h.access.onOpen("Axi");
+    h.access.onGameFocus(false);
+    vi.advanceTimersByTime(OVERLAY_UNFOCUS_GRACE_MS);
+    expect(h.last().hidden).toBe(1);
+    h.access.onGameFocus(true);
+    vi.advanceTimersByTime(1_000);
+    h.access.onGameFocus(true); // duplicate gain line: reschedules, no double-show
+    vi.advanceTimersByTime(OVERLAY_REFOCUS_SETTLE_MS - 1);
+    expect(h.last().shown).toBe(1);
+    vi.advanceTimersByTime(1);
+    expect(h.last().shown).toBe(2); // panel is back; renderer kept the list
+  });
+
+  it("a close line during the settle window cancels the re-show (self-heal)", () => {
+    const h = harness();
+    h.access.onOpen("Axi");
+    h.access.onGameFocus(false);
+    vi.advanceTimersByTime(OVERLAY_UNFOCUS_GRACE_MS);
+    h.access.onGameFocus(true);
+    vi.advanceTimersByTime(1_000); // the picker's close line flushes after refocus
+    h.access.onClose("log");
+    vi.advanceTimersByTime(OVERLAY_REFOCUS_SETTLE_MS + OVERLAY_UNFOCUS_GRACE_MS);
+    expect(h.last().shown).toBe(1); // no stale panel flash
+    expect(h.last().hidden).toBe(2); // hidden by unfocus + closed by log
+  });
+
+  it("tabbing away again during the settle window keeps the overlay hidden", () => {
+    const h = harness();
+    h.access.onOpen("Axi");
+    h.access.onGameFocus(false);
+    vi.advanceTimersByTime(OVERLAY_UNFOCUS_GRACE_MS);
+    h.access.onGameFocus(true); // re-show scheduled...
+    vi.advanceTimersByTime(500);
+    h.access.onGameFocus(false); // ...but away again before it fires
+    vi.advanceTimersByTime(OVERLAY_REFOCUS_SETTLE_MS + OVERLAY_UNFOCUS_GRACE_MS);
+    expect(h.last().shown).toBe(1);
+    expect(h.last().hidden).toBe(1);
+  });
+
+  it("a window destroyed during the settle window skips the re-show", () => {
+    const h = harness();
+    h.access.onOpen("Axi");
+    h.access.onGameFocus(false);
+    vi.advanceTimersByTime(OVERLAY_UNFOCUS_GRACE_MS);
+    h.access.onGameFocus(true);
+    h.last().dead = true; // window dies while the settle timer runs
+    vi.advanceTimersByTime(OVERLAY_REFOCUS_SETTLE_MS);
+    expect(h.last().shown).toBe(1);
+  });
+
+  it("focus lines with nothing shown never create a window", () => {
+    const h = harness();
+    h.access.onGameFocus(false); // never opened
+    h.access.onGameFocus(true); // startup WM_ACTIVATEAPP 1: silent no-op
+    vi.advanceTimersByTime(OVERLAY_UNFOCUS_GRACE_MS + OVERLAY_REFOCUS_SETTLE_MS);
+    expect(h.made).toHaveLength(0);
+  });
+
+  it("a re-shown overlay restarts the auto-hide safety net", () => {
+    const h = harness();
+    h.access.onOpen("Axi");
+    h.access.onGameFocus(false);
+    vi.advanceTimersByTime(OVERLAY_UNFOCUS_GRACE_MS);
+    h.access.onGameFocus(true);
+    vi.advanceTimersByTime(OVERLAY_REFOCUS_SETTLE_MS);
+    expect(h.last().shown).toBe(2);
+    vi.advanceTimersByTime(OVERLAY_AUTO_HIDE_MS);
+    expect(h.last().hidden).toBe(2); // safety net fires again after re-show
+  });
+
+  it("stop() while a focus timer is pending leaves nothing behind", () => {
+    const h = harness();
+    h.access.onOpen("Axi");
+    h.access.onGameFocus(false);
+    h.access.stop();
+    vi.advanceTimersByTime(OVERLAY_UNFOCUS_GRACE_MS + OVERLAY_REFOCUS_SETTLE_MS);
+    expect(h.last().dead).toBe(true);
+    expect(h.last().hidden).toBe(0); // destroyed before the grace hide fired
   });
 });

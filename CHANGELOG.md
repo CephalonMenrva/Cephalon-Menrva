@@ -30,6 +30,18 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **The overlay no longer floats over your desktop when you alt-tab away**:
+  it now watches the game's focus line in EE.log (`WM_ACTIVATEAPP`). The
+  panel steps aside 2 s after the game loses focus (quick alt-tabs don't
+  blink it) and comes back on refocus — but only if the relic picker is
+  still open, with a short settle delay so a picker you closed while away
+  doesn't flash a stale panel back. This was the "overlay is slow / still
+  there when I come back" lingering: telemetry showed show/hide itself was
+  always fast; the panel was just sitting on top of everything while the
+  game was unfocused.
+- **The troubleshooting log has its own Settings section**: "Show
+  troubleshooting log" and "Export log…" moved out of the Inventory card
+  into a dedicated card with an explanation of what the log contains.
 - **The overlay can no longer sit blank when its page load stalls**: a
   failed renderer load (dev-server hiccup) used to leave the prewarmed
   window invisible-but-"shown" with every open event buffered, so the panel

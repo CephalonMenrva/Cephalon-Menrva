@@ -8,6 +8,7 @@ import {
   isMissionTagLine,
   isRelicPickerCloseLine,
   isRelicPickerOpenLine,
+  parseGameFocus,
   parseMissionTier,
 } from "../../main/inventory/eeLogPicker";
 
@@ -113,5 +114,19 @@ describe("picker session state machine (M6.3a)", () => {
     h.feed(CLOSE, 1_500);
     h.feed(OPEN, 1_000 + PICKER_OPEN_COOLDOWN_MS);
     expect(h.opens).toHaveLength(2);
+  });
+});
+
+describe("game focus lines (WM_ACTIVATEAPP, 2026-12-21)", () => {
+  it("reads the focus flag from real EE.log lines", () => {
+    expect(parseGameFocus("7.012 Sys [Info]: WM_ACTIVATEAPP 1")).toBe(true);
+    expect(parseGameFocus("43.570 Sys [Info]: WM_ACTIVATEAPP 0")).toBe(false);
+  });
+
+  it("everything else is not a focus line", () => {
+    expect(parseGameFocus(NOISE)).toBeNull();
+    expect(parseGameFocus("Sys [Info]: WM_ACTIVATEAPPX 1")).toBeNull();
+    expect(parseGameFocus("Sys [Info]: WM_ACTIVATEAPP 2")).toBeNull();
+    expect(parseGameFocus(TAG)).toBeNull();
   });
 });

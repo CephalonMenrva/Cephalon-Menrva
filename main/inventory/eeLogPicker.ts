@@ -11,6 +11,14 @@ export const PICKER_OPEN_PATTERN =
 /** Input-map rebind: fires entering AND leaving full-screen UI (hence guards). */
 export const PICKER_CLOSE_PATTERN = /\bInitMapping for all devices with bindings\b/i;
 
+/**
+ * 2026-12-21: game-window focus flips (Sys thread): "WM_ACTIVATEAPP 1" when
+ * Warframe takes focus, "0" when it loses it (alt-tab, minimize). Live
+ * forensics: the overlay floated over the desktop through an 83 s alt-tab
+ * because nothing watched this line.
+ */
+export const GAME_FOCUS_PATTERN = /\bWM_ACTIVATEAPP\s+([01])\b/;
+
 /** Mission context line; void-fissure tags tell us the relic tier in play. */
 export const MISSION_TAG_PATTERN = /(?:^|["\s])activeMissionTag["\s]*[=:]\s*"?([A-Za-z0-9_]+)/;
 
@@ -51,6 +59,16 @@ export function parseMissionTier(line: string): string | null {
 /** A non-void mission tag (EndOfMission, hub...) ends the current tier. */
 export function isMissionTagLine(line: string): boolean {
   return MISSION_TAG_PATTERN.test(line);
+}
+
+/**
+ * Game-window focus from a WM_ACTIVATEAPP line: true = Warframe has focus,
+ * false = it lost it (alt-tab, minimize, shutdown). null = not a focus line.
+ */
+export function parseGameFocus(line: string): boolean | null {
+  if (!line.includes("WM_ACTIVATEAPP")) return null;
+  const m = GAME_FOCUS_PATTERN.exec(line);
+  return m === null ? null : m[1] === "1";
 }
 
 export interface PickerSessionState {

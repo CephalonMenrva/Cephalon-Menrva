@@ -182,6 +182,10 @@ app.whenReady().then(async () => {
   const inventory = registerInventoryIpc({
     onPickerOpen: (tier) => overlay.onOpen(tier),
     onPickerClose: () => overlay.onClose(),
+    // 2026-12-21: WM_ACTIVATEAPP — step aside when the game is unfocused so
+    // the overlay never floats over the desktop; re-show on return if the
+    // picker was still open (settle delay lets a late close line cancel it).
+    onGameFocus: (focused) => overlay.onGameFocus(focused),
     // onSettings fires at startup and on every change: keep the toggle in
     // sync and prewarm the window (hidden) so the first picker open is instant.
     onSettings: (s) => {

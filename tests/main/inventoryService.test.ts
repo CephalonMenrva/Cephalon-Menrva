@@ -709,6 +709,7 @@ describe("EE.log login watcher (M6.2)", () => {
     let ee = "";
     const opens: Array<string | null> = [];
     let closes = 0;
+    const focus: boolean[] = [];
     const settingsSeen: AppSettings[] = [];
     const sd = makeScanDeps();
     const access = registerInventoryIpc({
@@ -718,6 +719,7 @@ describe("EE.log login watcher (M6.2)", () => {
       eeIntervalMs: 1,
       onPickerOpen: (t) => opens.push(t),
       onPickerClose: () => closes++,
+      onGameFocus: (f) => focus.push(f),
       onSettings: (s) => settingsSeen.push(s),
     } as never);
     await call(IPC.SETTINGS_SET, { scanConsent: true, refreshMinutes: "off" });
@@ -728,6 +730,9 @@ describe("EE.log login watcher (M6.2)", () => {
     ee += "InitMapping for all devices with bindings\n"; // inside the real-clock entry window
     await sleep(30);
     expect(closes).toBe(0); // entry echo suppressed (guards unit-tested in eeLogPicker)
+    ee += "43.570 Sys [Info]: WM_ACTIVATEAPP 0\n"; // game loses focus (2026-12-21)
+    await sleep(30);
+    expect(focus).toEqual([false]);
     expect(settingsSeen.at(-1)).toMatchObject({
       scanConsent: true,
       refreshMinutes: "off",

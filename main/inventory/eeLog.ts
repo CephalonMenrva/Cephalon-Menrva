@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import {
   freshPickerSession,
   handlePickerLine,
+  parseGameFocus,
   type PickerEvents,
   type PickerSessionState,
 } from "./eeLogPicker";
@@ -63,6 +64,7 @@ export function pollEeLog(
   onLogin: () => void,
   now: number,
   picker?: { session: PickerSessionState; events: PickerEvents },
+  onGameFocus?: (focused: boolean) => void,
 ): void {
   const text = fs.read(filePath);
   if (text === null) return; // game not running yet (or log vanished)
@@ -77,6 +79,10 @@ export function pollEeLog(
   state.offset = text.length;
   for (const raw of lines) {
     const line = raw.endsWith("\r") ? raw.slice(0, -1) : raw;
+    if (onGameFocus !== undefined) {
+      const focused = parseGameFocus(line);
+      if (focused !== null) onGameFocus(focused);
+    }
     if (picker) handlePickerLine(picker.session, line, now, picker.events);
     if (!isLoginCompleteLine(line)) continue;
     if (now - state.lastLoginAt < LOGIN_DEDUPE_MS) continue;
@@ -91,6 +97,12 @@ export interface WatcherOptions {
   /** M6.3: relic picker open/close events (tier = active void mission tag). */
   onPickerOpen?: (tier: string | null) => void;
   onPickerClose?: () => void;
+  /**
+   * 2026-12-21: game-window focus flips (WM_ACTIVATEAPP). The overlay hides
+   * when the game loses focus and re-shows on return if it was open — the
+   * "overlay sat on top of my desktop while I was away" fix.
+   */
+  onGameFocus?: (focused: boolean) => void;
   fs?: EeFs;
   now?: () => number;
   intervalMs?: number;
@@ -118,7 +130,7 @@ export function startEeLogWatcher(opts: WatcherOptions): () => void {
         }
       : undefined;
   const id = setInterval(
-    () => pollEeLog(state, p, fs, opts.onLogin, now(), picker),
+    () => pollEeLog(state, p, fs, opts.onLogin, now(), picker, opts.onGameFocus),
     opts.intervalMs ?? POLL_INTERVAL_MS,
   );
   id.unref(); // never hold the event loop open

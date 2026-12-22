@@ -48,6 +48,8 @@ export interface ScanDeps {
   /** M6.3 relic picker events observed on the same EE.log tail (overlay hook). */
   onPickerOpen?: (tier: string | null) => void;
   onPickerClose?: () => void;
+  /** 2026-12-21: game-window focus flips (WM_ACTIVATEAPP) — overlay hide/re-show. */
+  onGameFocus?: (focused: boolean) => void;
   /** M6.3: fired after startup load and after every SETTINGS_SET (overlay toggle). */
   onSettings?: (settings: AppSettings) => void;
 }
@@ -406,6 +408,7 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
       onLogin: () => void startRefresh("login"),
       onPickerOpen: deps.onPickerOpen,
       onPickerClose: deps.onPickerClose,
+      onGameFocus: deps.onGameFocus,
     });
   };
 
