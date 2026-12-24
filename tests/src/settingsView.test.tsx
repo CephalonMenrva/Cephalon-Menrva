@@ -45,7 +45,9 @@ function installApi() {
   dbStatus = {
     itemDb: { ready: true, builtAt: "2026-12-01T00:00:00Z", entries: 704 },
     drops: { ready: true, rows: 33853 },
-    relics: { ready: true, tables: 800 },
+    // Distinct from the item-DB stamp so the per-source lines can be
+    // told apart (featuresToAdd.md #4/#7).
+    relics: { ready: true, builtAt: "2026-12-02T00:00:00Z", tables: 800 },
     error: null,
   };
   const api: Partial<WfcApi> = {
@@ -342,18 +344,28 @@ describe("SettingsView export + data (M5.1)", () => {
 
   it("bundled data stamp is visible", async () => {
     render(<SettingsView />);
-    const line = await screen.findByTestId("data-status");
-    expect(line.textContent).toContain("App v0.1.0");
-    expect(line.textContent).toContain("704 items");
-    expect(line.textContent).toContain("33853");
-    expect(line.textContent).toContain("Relic tables: 800");
+    const box = await screen.findByTestId("data-status");
+    expect(box.textContent).toContain("App v0.1.0");
+    expect(box.textContent).toContain("704 items");
+    expect(box.textContent).toContain("33853");
+    expect(box.textContent).toContain("Relic tables: 800");
+    // featuresToAdd.md #4: one line per source; #7: each line that has a
+    // recorded build stamp names it (drop rows carry no stamp).
+    const lines = Array.from(box.querySelectorAll("p")).map((p) => p.textContent);
+    expect(lines).toContainEqual(
+      `Item database: 704 items — built ${new Date("2026-12-01T00:00:00Z").toLocaleDateString()}.`,
+    );
+    expect(lines).toContainEqual("Drop rows: 33853.");
+    expect(lines).toContainEqual(
+      `Relic tables: 800 — built ${new Date("2026-12-02T00:00:00Z").toLocaleDateString()}.`,
+    );
   });
 
   it("data load failure and not-ready states are shown", async () => {
     dbStatus = {
       itemDb: { ready: false, builtAt: null, entries: 0 },
       drops: { ready: false, rows: 0 },
-      relics: { ready: false, tables: 0 },
+      relics: { ready: false, builtAt: null, tables: 0 },
       error: "ENOENT item-db.json",
     };
     render(<SettingsView />);
@@ -364,7 +376,7 @@ describe("SettingsView export + data (M5.1)", () => {
     dbStatus = {
       itemDb: { ready: false, builtAt: null, entries: 0 },
       drops: { ready: false, rows: 0 },
-      relics: { ready: false, tables: 0 },
+      relics: { ready: false, builtAt: null, tables: 0 },
       error: null,
     };
     render(<SettingsView />);

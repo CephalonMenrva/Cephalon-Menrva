@@ -33,6 +33,9 @@ describe("Dashboard (M4.5)", () => {
   it("prime counts on the headline and category rows (P2)", async () => {
     render(<DashboardView />);
     expect((await screen.findByTestId("dashboard-prime")).textContent).toContain("0/1 mastered");
+    // featuresToAdd.md #8: the rollup carries a bar like the sub-bars
+    // (0/1 mastered -> 0%).
+    expect(screen.getByTestId("dashboard-prime-fill").style.width).toBe("0%");
     expect(screen.getByTestId("category-prime-warframe").textContent).toContain("prime 0/1");
     // Categories without any prime rows get no prime annotation.
     expect(screen.queryByTestId("category-prime-primary")).toBeNull();

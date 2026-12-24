@@ -120,7 +120,9 @@ describe("data service IPC (M4.1)", () => {
     expect(await call(IPC.DB_STATUS)).toEqual({
       itemDb: { ready: true, builtAt: "2026-12-01T00:00:00Z", entries: 0 },
       drops: { ready: true, rows: 1 },
-      relics: { ready: true, tables: 0 },
+      // relics.json records its own build stamp — surfaced verbatim
+      // (featuresToAdd.md #7).
+      relics: { ready: true, builtAt: "x", tables: 0 },
       error: null,
     });
     // second call reuses the memoized relic promise
@@ -131,10 +133,10 @@ describe("data service IPC (M4.1)", () => {
     state.files.delete("A://res/relics.json");
     registerDataService(deps);
     const status = (await call(IPC.DB_STATUS)) as {
-      relics: { ready: boolean; tables: number };
+      relics: { ready: boolean; builtAt: string | null; tables: number };
       error: string | null;
     };
-    expect(status.relics).toEqual({ ready: false, tables: 0 });
+    expect(status.relics).toEqual({ ready: false, builtAt: null, tables: 0 });
     expect(status.error).toBeNull();
   });
 

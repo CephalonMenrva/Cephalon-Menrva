@@ -13,6 +13,21 @@ This project follows [Semantic Versioning](https://semver.org/).
   button shows the percent while it runs), and once the update is staged a
   click restarts the app to apply it. The Settings updates card stays as
   the full control surface.
+- **Prime variants bar on the dashboard**: the "Prime variants: X/Y mastered"
+  rollup gains a progress bar in the same style as the Warframes/Weapons
+  sub-bars, with the same 1-decimal rounding so every dashboard bar agrees.
+- **Last-updated stamps**: the status bar's inventory segment names the
+  import date ("inventory: 8 items · 12/22/2026"), and the Bundled-data card
+  lists the item-database and relic-table build dates each bundle records
+  (drop-rows.json carries no stamp of its own).
+
+### Changed
+
+- **Bundled data, one line per source**: the status bar's single "data:"
+  segment splits into items / drops / relics segments, each mirroring its
+  own readiness — a corrupt item DB no longer hides healthy drop or relic
+  data — and the Settings "Bundled data" card lists every source on its own
+  line instead of one merged sentence.
 
 ## [0.7.0] - 2026-12-22
 

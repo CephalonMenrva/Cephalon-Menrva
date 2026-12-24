@@ -139,11 +139,15 @@ export type UpdateStatus =
   | { kind: "downloaded"; version: string }
   | { kind: "error"; message: string };
 
-/** Bundled-data readiness for the status bar (SPEC §6 "data:" segment). */
+/** Bundled-data readiness for the status bar (SPEC §6 "data:" segment).
+ *  featuresToAdd.md #4/#7 (2026-12-24): every source reports on its own
+ *  line, and wherever the bundle records a build stamp (item DB, relic
+ *  tables) it is surfaced so the UI can name the data's age. drop-rows.json
+ *  carries no stamp of its own — only its row count. */
 export interface DatabaseStatus {
   itemDb: { ready: boolean; builtAt: string | null; entries: number };
   drops: { ready: boolean; rows: number };
-  relics: { ready: boolean; tables: number };
+  relics: { ready: boolean; builtAt: string | null; tables: number };
   error: string | null;
 }
 

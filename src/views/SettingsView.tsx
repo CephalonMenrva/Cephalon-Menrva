@@ -10,6 +10,7 @@ import type {
   RelicOverlayFilter,
   UpdateStatus,
 } from "../../shared/api";
+import { whenLabel } from "../app/whenLabel";
 import { THEME_LABELS, THEME_NAMES, type ThemeName } from "../config/themes";
 import { applyTheme, getStoredTheme, saveTheme } from "../lib/theme";
 
@@ -519,9 +520,14 @@ export default function SettingsView(): React.ReactElement {
       </div>
       <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
         <h2 className="font-display text-sm tracking-wide text-accent">Bundled data</h2>
-        <p className="mt-2 text-xs text-muted" data-testid="data-status">
-          {dataStatusLine(db, appVersion)}
-        </p>
+        {/* featuresToAdd.md #4: one line per bundled source instead of a
+            single merged sentence; #7 adds the build dates the bundles
+            record (drop-rows.json carries no stamp of its own). */}
+        <div className="mt-2 text-xs text-muted" data-testid="data-status">
+          {dataStatusLines(db, appVersion).map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </div>
       </div>
       <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
         <h2 className="font-display text-sm tracking-wide text-accent">Troubleshooting logs</h2>
@@ -618,13 +624,21 @@ function updateStatusLine(s: UpdateStatus | null): string {
   }
 }
 
-function dataStatusLine(db: DatabaseStatus | null, appVersion: string | null): string {
-  const ver = appVersion === null ? "" : `App v${appVersion}. `;
-  if (db === null) return `${ver}Data status unavailable.`;
-  if (db.error !== null) return `${ver}Data load failed: ${db.error}`;
-  if (!db.itemDb.ready) return `${ver}Item database missing — drop lookups disabled.`;
-  return (
-    `${ver}Item database: ${db.itemDb.entries} items, built ${new Date(db.itemDb.builtAt ?? 0).toLocaleDateString()}. ` +
-    `Drop rows: ${db.drops.rows}. Relic tables: ${db.relics.tables}.`
-  );
+// featuresToAdd.md #4/#7: one line per bundled source, each naming the
+// build date the bundle records. The app-version stamp leads when known.
+function dataStatusLines(db: DatabaseStatus | null, appVersion: string | null): string[] {
+  const ver = appVersion === null ? [] : [`App v${appVersion}.`];
+  if (db === null) return [...ver, "Data status unavailable."];
+  if (db.error !== null) return [...ver, `Data load failed: ${db.error}`];
+  if (!db.itemDb.ready) return [...ver, "Item database missing — drop lookups disabled."];
+  const built = (iso: string | null): string => {
+    const when = whenLabel(iso);
+    return when === null ? "build date unknown" : `built ${when}`;
+  };
+  return [
+    ...ver,
+    `Item database: ${db.itemDb.entries} items — ${built(db.itemDb.builtAt)}.`,
+    `Drop rows: ${db.drops.rows}.`,
+    `Relic tables: ${db.relics.tables} — ${built(db.relics.builtAt)}.`,
+  ];
 }

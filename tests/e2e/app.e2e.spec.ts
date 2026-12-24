@@ -81,7 +81,9 @@ test("boot -> seeded inventory -> dashboard, warframes, settings", async () => {
 
     // Status bar reports the real bundled-DB state (regression: the "data:"
     // segment used to be hardcoded "not loaded" while the DB was loaded).
-    await expect(page.getByTestId("status-data")).toContainText(DB_ITEM_COUNT_TEXT);
+    // featuresToAdd.md #4: the segment split into per-source lines — the
+    // items segment carries the count.
+    await expect(page.getByTestId("status-items")).toContainText(String(itemDb.entries.length));
 
     // Seeded snapshot -> dashboard headline.
     await expect(page.getByTestId("dashboard-percent")).toBeVisible();
@@ -89,7 +91,11 @@ test("boot -> seeded inventory -> dashboard, warframes, settings", async () => {
     await expect(page.getByTestId("subbar-warframes")).toContainText("Warframes");
     await expect(page.getByTestId("subbar-weapons")).toContainText("Weapons");
     // P2: headline prime rollup + per-category prime annotation.
+    // featuresToAdd.md #8: the rollup carries a bar (attached, not
+    // "visible": the fixture is 0/1 mastered, so the fill is 0% wide —
+    // the width math is unit-tested in dashboardView.test.tsx).
     await expect(page.getByTestId("dashboard-prime")).toContainText("mastered");
+    await expect(page.getByTestId("dashboard-prime-fill")).toBeAttached();
     await expect(page.getByTestId("category-prime-warframe")).toContainText("prime ");
 
     // Real checklist card for the fixture warframe, mastered (M6.5 grid).
@@ -323,7 +329,7 @@ test("fresh session (no inventory) -> pinned card shows on the dashboard", async
     // (the bundled DB is up even without an inventory).
     await expect(page.getByTestId("dashboard-empty")).toBeVisible();
     await expect(page.getByTestId("dashboard-percent")).toHaveCount(0);
-    await expect(page.getByTestId("status-data")).toContainText(DB_ITEM_COUNT_TEXT);
+    await expect(page.getByTestId("status-items")).toContainText(String(itemDb.entries.length));
     await expect(page.getByTestId("status-inventory")).toContainText("not connected");
 
     // The grids work without an inventory (all stages "missing"): pin a

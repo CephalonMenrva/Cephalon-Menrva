@@ -78,15 +78,22 @@ export default function DashboardView({ onDrill }: DashboardViewProps = {}): Rea
   );
 
   // P2: overall prime breakdown rolled up from the per-category rows.
+  // featuresToAdd.md #8: the rollup carries a bar like the sub-bars, so
+  // the percent uses the exact groupStats rounding (1 decimal) to keep
+  // every dashboard bar in agreement.
   const primeTotals = useMemo(() => {
-    if (!summary) return { total: 0, mastered: 0 };
+    if (!summary) return { total: 0, mastered: 0, percent: 0 };
     let total = 0;
     let mastered = 0;
     for (const c of summary.byCategory) {
       total += c.prime.total;
       mastered += c.prime.mastered;
     }
-    return { total, mastered };
+    return {
+      total,
+      mastered,
+      percent: total === 0 ? 0 : Math.round((mastered / total) * 1000) / 10,
+    };
   }, [summary]);
 
   const pinnedGroups = useMemo(() => {
@@ -196,9 +203,21 @@ export default function DashboardView({ onDrill }: DashboardViewProps = {}): Rea
                 {summary.counts.partial} parts · {summary.counts.missing} missing of {summary.total}
               </p>
               {primeTotals.total > 0 && (
-                <p className="mt-1 text-sm text-muted" data-testid="dashboard-prime">
-                  Prime variants: {primeTotals.mastered}/{primeTotals.total} mastered
-                </p>
+                <div className="mt-2" data-testid="dashboard-prime">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-primary">Prime variants</span>
+                    <span className="text-muted" data-testid="dashboard-prime-count">
+                      {primeTotals.mastered}/{primeTotals.total} mastered
+                    </span>
+                  </div>
+                  <div className="mt-1 h-2 overflow-hidden rounded bg-bg-raised">
+                    <div
+                      className="h-2 rounded bg-accent"
+                      data-testid="dashboard-prime-fill"
+                      style={{ width: `${primeTotals.percent}%` }}
+                    />
+                  </div>
+                </div>
               )}
               <ul className="mt-4 grid gap-3 sm:grid-cols-2">
                 {subBars.map((b) => (

@@ -91,7 +91,7 @@ export function registerDataService(deps: Partial<DataServiceDeps> = {}): DataSe
     const status = {
       itemDb: { ready: false, builtAt: null as string | null, entries: 0 },
       drops: { ready: false, rows: 0 },
-      relics: { ready: false, tables: 0 },
+      relics: { ready: false, builtAt: null as string | null, tables: 0 },
       error: null as string | null,
     };
     try {
@@ -106,7 +106,10 @@ export function registerDataService(deps: Partial<DataServiceDeps> = {}): DataSe
       // drop data optional: item DB failing already sets the error
     }
     try {
-      status.relics = { ready: true, tables: (await getRelicDb()).tables.length };
+      // relics.json records its own build stamp — surfaced for the
+      // last-updated display (featuresToAdd.md #7).
+      const relicDb = await getRelicDb();
+      status.relics = { ready: true, builtAt: relicDb.builtAt, tables: relicDb.tables.length };
     } catch {
       // relic data optional too (older bundles without relics.json)
     }
