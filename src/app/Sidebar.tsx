@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ViewName } from "../../shared/views";
 import { WEAPON_CATEGORY_ORDER } from "./checklistFilters";
 import { clampWidth, labelFor, type SidebarState } from "./sidebarState";
+import { useUpdateStatus } from "./useUpdateStatus";
 
 interface Props {
   current: ViewName;
@@ -51,6 +52,32 @@ export default function Sidebar({
   };
 
   const width = state.collapsed ? 56 : state.width;
+
+  // Update arrow beside the settings cog (user request, post-0.7.0): visible
+  // only while the updater has something staged. Hover names the version; the
+  // click walks the same flow as the Settings card — download, then restart
+  // once it is downloaded. Downloading shows the percent and waits it out.
+  const update = useUpdateStatus();
+  const arrow =
+    update?.kind === "available"
+      ? {
+          label: `New update available: ${update.version}`,
+          run: () => void window.api?.downloadUpdate(),
+          disabled: false,
+        }
+      : update?.kind === "downloading"
+        ? {
+            label: `Downloading update… ${Math.round(update.percent)}%`,
+            run: undefined,
+            disabled: true,
+          }
+        : update?.kind === "downloaded"
+          ? {
+              label: `Update ${update.version} ready — click to restart and install`,
+              run: () => window.api?.installUpdate(),
+              disabled: false,
+            }
+          : null;
 
   return (
     <nav
@@ -177,6 +204,19 @@ export default function Sidebar({
           </span>
           {!state.collapsed && <span className="truncate">Settings</span>}
         </button>
+        {arrow && (
+          <button
+            type="button"
+            data-testid="nav-update"
+            title={arrow.label}
+            aria-label={arrow.label}
+            disabled={arrow.disabled}
+            onClick={arrow.run}
+            className="rounded px-1 text-sm text-accent hover:bg-bg-surface disabled:opacity-50"
+          >
+            ↓
+          </button>
+        )}
       </div>
 
       <div

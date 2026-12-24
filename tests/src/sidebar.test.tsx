@@ -1,9 +1,10 @@
 /** @vitest-environment jsdom */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import Sidebar from "../../src/app/Sidebar";
 import type { SidebarState } from "../../src/app/sidebarState";
 import type { ViewName } from "../../shared/views";
+import { clearBridge, installBridge } from "./completionFixtures";
 
 afterEach(cleanup);
 
@@ -153,5 +154,57 @@ describe("Sidebar", () => {
     fireEvent.mouseUp(window);
     fireEvent.mouseMove(window, { clientX: 200 });
     expect(onStateChange).toHaveBeenCalledTimes(2); // detached after mouseup
+  });
+
+  describe("update arrow beside the settings cog", () => {
+    // The arrow only exists while the updater has something to say: hover
+    // names the version, the click walks the Settings-card flow (download,
+    // then restart once downloaded).
+    it("stays hidden with no bridge and while the updater is idle", async () => {
+      clearBridge();
+      renderSidebar();
+      expect(screen.queryByTestId("nav-update")).toBeNull();
+
+      cleanup();
+      installBridge([]); // bridge present, status idle
+      renderSidebar();
+      await act(async () => {}); // let the mount-time getUpdateStatus settle
+      expect(screen.queryByTestId("nav-update")).toBeNull();
+    });
+
+    it("names the new version on hover and downloads on click", async () => {
+      const bridge = installBridge([]);
+      renderSidebar();
+      await act(async () => {}); // mount fetch settles (idle)
+      act(() => {
+        bridge.pushUpdate({ kind: "available", version: "0.8.0", releaseNotes: null });
+      });
+      const arrow = screen.getByTestId("nav-update");
+      expect(arrow.getAttribute("title")).toBe("New update available: 0.8.0");
+      expect(arrow.getAttribute("aria-label")).toBe("New update available: 0.8.0");
+      fireEvent.click(arrow);
+      await waitFor(() => expect(bridge.calls).toContain("update-download"));
+    });
+
+    it("waits out the download with the percent, then restarts on click", async () => {
+      const bridge = installBridge([]);
+      renderSidebar();
+      await act(async () => {});
+      act(() => {
+        bridge.pushUpdate({ kind: "downloading", version: "0.8.0", percent: 41.6 });
+      });
+      const busy = screen.getByTestId("nav-update");
+      expect(busy.getAttribute("title")).toBe("Downloading update… 42%");
+      expect((busy as HTMLButtonElement).disabled).toBe(true);
+
+      act(() => {
+        bridge.pushUpdate({ kind: "downloaded", version: "0.8.0" });
+      });
+      const ready = screen.getByTestId("nav-update");
+      expect(ready.getAttribute("title")).toBe("Update 0.8.0 ready — click to restart and install");
+      expect((ready as HTMLButtonElement).disabled).toBe(false);
+      fireEvent.click(ready);
+      await waitFor(() => expect(bridge.calls).toContain("update-install"));
+    });
   });
 });

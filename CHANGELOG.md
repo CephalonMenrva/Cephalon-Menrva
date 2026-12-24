@@ -3,6 +3,17 @@
 All notable changes to Cephalon Menrva are documented here.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Update arrow beside the settings cog**: when the updater has a new
+  version, a ↓ button appears right of Settings — hovering it says "New
+  update available" with the version, clicking starts the download (the
+  button shows the percent while it runs), and once the update is staged a
+  click restarts the app to apply it. The Settings updates card stays as
+  the full control surface.
+
 ## [0.7.0] - 2026-12-22
 
 ### Added
