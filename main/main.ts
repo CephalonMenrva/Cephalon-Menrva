@@ -8,11 +8,12 @@ import { registerCompletionIpc } from "./completion/service";
 import { registerCraftingUsageIpc } from "./crafting/service";
 import { registerRelicIpc } from "./relics/service";
 import { makeOverlayWindow, registerOverlay } from "./overlay/service";
+import { createHotkeyManager } from "./overlay/hotkey";
 import { startFocusPoller, type FocusPoller, type ForegroundProbe } from "./overlay/focusPoller";
 import { BUILTIN_PROFILE } from "./scan/profile";
 import { registerIconScheme, registerIconService } from "./icons/service";
 import { registerUpdateIpc } from "./update/service";
-import { copyLogTo, getLogPath, initMainLog, logInfo } from "./log";
+import { copyLogTo, getLogPath, initMainLog, logError, logInfo } from "./log";
 import type { LogExportResult } from "../shared/api";
 import { IPC } from "../shared/ipcChannels";
 
@@ -206,20 +207,26 @@ app.whenReady().then(async () => {
     logInfo("overlay", "manual hide requested (overlay ✕/Esc)");
     overlay.onClose("manual");
   });
-  // 2026-12-22: Ctrl+Shift+Space toggles the overlay instantly. EE.log's
-  // flush lag (20+ s observed live) makes the automatic picker-open line too
-  // slow for "show it now"; the hotkey shows the prewarmed panel in ~100 ms
-  // (showInactive — the game keeps focus) and hides it again on the next
-  // press. Rare combo on purpose: it fires system-wide, so it must not steal
-  // a binding any browser/app uses (Ctrl+R & co. are out). The automatic
-  // EE.log path stays as the no-hands layer. Registered unconditionally —
-  // the service no-ops (with a log line) while the setting is off.
-  const OVERLAY_HOTKEY = "CommandOrControl+Shift+Space";
-  if (globalShortcut.register(OVERLAY_HOTKEY, () => overlay.toggleManual())) {
-    logInfo("overlay", `hotkey registered: ${OVERLAY_HOTKEY} toggles the overlay`);
-  } else {
-    logInfo("overlay", `hotkey ${OVERLAY_HOTKEY} registration failed (combo taken)`);
-  }
+  // 2026-12-25: the toggle hotkey is user-configurable (Settings -> Relic
+  // helper overlay); the old fixed Ctrl+Shift+Space clashed with Warframe's
+  // own keybinds, so the default is now Ctrl+Alt+Space. The manager keeps
+  // exactly one combo registered, re-registers on every settings change,
+  // and rejects a combo another app already owns (the previous one stays
+  // live). Registration rides the settings stream: onSettings fires at
+  // startup and after every patch, and hotkeys.set is a no-op when the
+  // combo did not change.
+  const hotkeys = createHotkeyManager({
+    // electron's globalShortcut.unregister returns void; the driver
+    // interface wants a boolean.
+    shortcut: {
+      register: (accel, handler) => globalShortcut.register(accel, handler),
+      unregister: (accel) => {
+        globalShortcut.unregister(accel);
+        return true;
+      },
+    },
+    onToggle: () => overlay.toggleManual(),
+  });
   app.on("will-quit", () => globalShortcut.unregisterAll());
   const inventory = registerInventoryIpc({
     onPickerOpen: (tier) => overlay.onOpen(tier),
@@ -232,6 +239,7 @@ app.whenReady().then(async () => {
     // sync and prewarm the window (hidden) so the first picker open is instant.
     onSettings: (s) => {
       overlay.setEnabled(s.relicOverlay);
+      hotkeys.set(s.overlayHotkey);
       if (s.relicOverlay) {
         overlay.prewarm();
         // Idempotent while enabled: settings writes (era chips etc.) must not
@@ -245,6 +253,22 @@ app.whenReady().then(async () => {
         focusPoller = null;
       }
     },
+  });
+  // 2026-12-25: Settings -> overlay hotkey picker. Register first, persist
+  // second: a combo another app owns (or an invalid one) is reported back
+  // without touching the stored settings, so the UI can say why and the
+  // previous hotkey stays live. Persist failures (disk) keep the hotkey
+  // running for this session and only log.
+  ipcMain.handle(IPC.OVERLAY_HOTKEY_SET, async (_e, combo: unknown) => {
+    const result = hotkeys.set(typeof combo === "string" ? combo : "");
+    if (result.ok) {
+      try {
+        await inventory.setSettings({ overlayHotkey: result.hotkey });
+      } catch (err) {
+        logError("overlay", "hotkey registered but could not be persisted", err);
+      }
+    }
+    return result;
   });
   const completion = registerCompletionIpc({
     getItemDb: data.getItemDb,

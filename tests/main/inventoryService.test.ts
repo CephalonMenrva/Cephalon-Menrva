@@ -462,6 +462,7 @@ describe("settings IPC (M3.3)", () => {
       relicOverlay: true,
       relicOverlayFilter: "all",
       relicOverlayEra: "auto",
+      overlayHotkey: "CommandOrControl+Alt+Space",
       iconPrefetchAsked: false,
       welcomeAsked: false,
       gridRings: true,
@@ -476,6 +477,7 @@ describe("settings IPC (M3.3)", () => {
       relicOverlay: false,
       relicOverlayFilter: "pinned-first",
       relicOverlayEra: "Neo",
+      overlayHotkey: "CommandOrControl+Alt+K",
       iconPrefetchAsked: true,
       welcomeAsked: true,
       gridRings: false,
@@ -494,6 +496,7 @@ describe("settings IPC (M3.3)", () => {
       relicOverlay: false,
       relicOverlayFilter: "pinned-first",
       relicOverlayEra: "Neo",
+      overlayHotkey: "CommandOrControl+Alt+K",
       iconPrefetchAsked: true,
       welcomeAsked: true,
       gridRings: false,
@@ -517,6 +520,12 @@ describe("settings IPC (M3.3)", () => {
     });
     expect(await call(IPC.SETTINGS_SET, { relicOverlayEra: "gold" })).toMatchObject({
       relicOverlayEra: "auto", // junk sanitized to the default
+    });
+    expect(await call(IPC.SETTINGS_SET, { overlayHotkey: "Ctrl+Shift+Space" })).toMatchObject({
+      overlayHotkey: "CommandOrControl+Alt+Space", // not a token: default
+    });
+    expect(await call(IPC.SETTINGS_SET, { overlayHotkey: 42 })).toMatchObject({
+      overlayHotkey: "CommandOrControl+Alt+Space", // junk sanitized to the default
     });
     expect(await call(IPC.SETTINGS_SET, { iconPrefetchAsked: "yes" })).toMatchObject({
       iconPrefetchAsked: false, // junk ignored: keeps current value

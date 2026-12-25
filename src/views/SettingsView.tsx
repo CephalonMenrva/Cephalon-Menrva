@@ -11,6 +11,12 @@ import type {
   UpdateStatus,
 } from "../../shared/api";
 import { whenLabel } from "../app/whenLabel";
+import HotkeyPicker from "../app/HotkeyPicker";
+import {
+  DEFAULT_OVERLAY_HOTKEY,
+  describeHotkey,
+  type OverlayHotkeyResult,
+} from "../../shared/hotkey";
 import { THEME_LABELS, THEME_NAMES, type ThemeName } from "../config/themes";
 import { applyTheme, getStoredTheme, saveTheme } from "../lib/theme";
 
@@ -79,6 +85,16 @@ export default function SettingsView(): React.ReactElement {
   const patchSettings = async (patch: Partial<AppSettings>): Promise<void> => {
     if (!window.api) return;
     setSettings(await window.api.setSettings(patch));
+  };
+
+  // Overlay toggle hotkey (2026-12-25): main validates + registers before
+  // persisting, so the picker only sees ok once the combo is actually live;
+  // the re-fetch syncs the stored value into the view.
+  const setOverlayHotkey = async (combo: string): Promise<OverlayHotkeyResult> => {
+    if (!window.api) return { ok: false, reason: "invalid" };
+    const result = await window.api.setOverlayHotkey(combo);
+    if (result.ok) setSettings(await window.api.getSettings());
+    return result;
   };
 
   const doRefresh = async (from: "inventory" | "auto"): Promise<void> => {
@@ -352,8 +368,9 @@ export default function SettingsView(): React.ReactElement {
           Shows a small fully transparent, always-on-top list of the relics <em>you own</em> that
           can still drop something you need, while the in-game relic picker is open. Drag the panel
           to move it — the position is remembered. Uses the same EE.log game detection as
-          auto-refresh. If detection lags, press <strong>Ctrl+Shift+Space</strong> to show or hide
-          the panel instantly.
+          auto-refresh. If detection lags, press{" "}
+          <strong>{describeHotkey(settings?.overlayHotkey ?? DEFAULT_OVERLAY_HOTKEY)}</strong> to
+          show or hide the panel instantly.
         </p>
         <button
           type="button"
@@ -370,6 +387,11 @@ export default function SettingsView(): React.ReactElement {
         >
           {settings?.relicOverlay ? "On" : "Off"}
         </button>
+        <HotkeyPicker
+          value={settings?.overlayHotkey ?? DEFAULT_OVERLAY_HOTKEY}
+          disabled={!window.api || !settings}
+          onSet={setOverlayHotkey}
+        />
         <div
           className="mt-3 flex flex-wrap gap-2"
           role="radiogroup"

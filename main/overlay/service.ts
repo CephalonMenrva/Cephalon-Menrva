@@ -79,7 +79,9 @@ export interface OverlayAccess {
    */
   prewarm(): void;
   /**
-   * 2026-12-22: global-hotkey toggle (Ctrl+Shift+Space). EE.log's flush lag
+   * 2026-12-22: global-hotkey toggle (2026-12-25: user-configurable,
+   * default Ctrl+Alt+Space — the old Ctrl+Shift+Space clashed with
+   * Warframe's keybinds). EE.log's flush lag
    * (20+ s observed live) makes the automatic picker-open signal too slow
    * for "show it now", so one keystroke shows/hides the prewarmed panel
    * instantly while the game keeps focus. Manual intent always wins over

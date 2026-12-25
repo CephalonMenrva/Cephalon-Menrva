@@ -23,7 +23,11 @@ import type { ScanBackend } from "../scan/platform/types";
 import { loadJson, saveJsonAtomic, type PersistenceFs } from "../persistence";
 import { logError, logInfo } from "../log";
 import { refreshIntervalMs, sanitizeRefreshMinutes } from "../util/refreshPolicy";
-import { sanitizeOverlayEra, sanitizeOverlayFilter } from "../util/overlayPolicy";
+import {
+  sanitizeOverlayEra,
+  sanitizeOverlayFilter,
+  sanitizeOverlayHotkey,
+} from "../util/overlayPolicy";
 import { startEeLogWatcher, type EeFs } from "./eeLog";
 import { resolveEeLogPath } from "./eeLogPath";
 import {
@@ -78,6 +82,12 @@ export interface InventoryAccess {
   getInventory: () => NormalizedInventory | null;
   /** Eagerly restore the stored snapshot at startup (idempotent). */
   restore: () => Promise<void>;
+  /**
+   * 2026-12-25: apply a settings patch (sanitize + persist + broadcast),
+   * the same path as the SETTINGS_SET IPC. Exposed so main.ts can persist
+   * the overlay hotkey only after its registration succeeded.
+   */
+  setSettings: (patch: Partial<AppSettings>) => Promise<AppSettings>;
   /** Stop the auto-refresh timer and EE.log watcher (shutdown/tests). */
   stop: () => void;
 }
@@ -131,6 +141,7 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
               : DEFAULT_SETTINGS.relicOverlay,
           relicOverlayFilter: sanitizeOverlayFilter(merged.relicOverlayFilter),
           relicOverlayEra: sanitizeOverlayEra(merged.relicOverlayEra),
+          overlayHotkey: sanitizeOverlayHotkey(merged.overlayHotkey),
           iconPrefetchAsked:
             typeof merged.iconPrefetchAsked === "boolean"
               ? merged.iconPrefetchAsked
@@ -427,7 +438,9 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
     return settings;
   });
 
-  ipcMain.handle(IPC.SETTINGS_SET, async (_e, next: Partial<AppSettings>) => {
+  // Shared by the SETTINGS_SET IPC and the exposed setSettings (main.ts
+  // persists the overlay hotkey through it once registration succeeded).
+  const applySettingsPatch = async (next: Partial<AppSettings>): Promise<AppSettings> => {
     await loadSettings();
     const patch = typeof next === "object" && next !== null ? next : {};
     settings = {
@@ -440,6 +453,7 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
         patch.relicOverlayFilter ?? settings.relicOverlayFilter,
       ),
       relicOverlayEra: sanitizeOverlayEra(patch.relicOverlayEra ?? settings.relicOverlayEra),
+      overlayHotkey: sanitizeOverlayHotkey(patch.overlayHotkey ?? settings.overlayHotkey),
       iconPrefetchAsked:
         typeof patch.iconPrefetchAsked === "boolean"
           ? patch.iconPrefetchAsked
@@ -457,7 +471,9 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
     armLoginWatcher();
     deps.onSettings?.(settings);
     return settings;
-  });
+  };
+
+  ipcMain.handle(IPC.SETTINGS_SET, (_e, next: Partial<AppSettings>) => applySettingsPatch(next));
 
   // Bug report 2026-12-05 ("restarting the app while Warframe was open did
   // not load inventory on open"): the login watcher only reacts to NEW login
@@ -496,5 +512,10 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
     }
   };
 
-  return { getInventory: () => current, restore: ensureLoaded, stop };
+  return {
+    getInventory: () => current,
+    restore: ensureLoaded,
+    stop,
+    setSettings: applySettingsPatch,
+  };
 }

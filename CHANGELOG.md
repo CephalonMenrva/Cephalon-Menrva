@@ -7,6 +7,14 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **User-configurable overlay toggle hotkey**: the Relic helper overlay
+  card in Settings gains a hotkey picker — a Ctrl+Alt+Space preset button
+  plus a custom-combo recorder (letters, numbers, F1–F12, Space, Enter,
+  arrows, Home/End/Page; Esc cancels). Combos another app already owns, or
+  ones without Ctrl/Alt/Win, are rejected with an explanation and the old
+  hotkey stays live. The fixed Ctrl+Shift+Space is retired: it clashed with
+  Warframe's own keybinds, so the default is now Ctrl+Alt+Space — existing
+  installs pick it up automatically.
 - **Update arrow beside the settings cog**: when the updater has a new
   version, a ↓ button appears right of Settings — hovering it says "New
   update available" with the version, clicking starts the download (the

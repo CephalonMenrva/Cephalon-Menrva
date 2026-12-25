@@ -35,6 +35,9 @@ export type {
   RelicView,
 };
 export type { RelicReward, RelicState };
+import { DEFAULT_OVERLAY_HOTKEY, type OverlayHotkeyResult } from "./hotkey";
+
+export type { OverlayHotkeyResult } from "./hotkey";
 
 export interface AppInfo {
   name: string;
@@ -95,6 +98,12 @@ export interface AppSettings {
   relicOverlayFilter: RelicOverlayFilter;
   /** 2026-12-21: manual era lock for the overlay (see OverlayEra). */
   relicOverlayEra: OverlayEra;
+  /**
+   * 2026-12-25: overlay toggle accelerator (Electron format, see
+   * shared/hotkey.ts). Default Ctrl+Alt+Space — the old Ctrl+Shift+Space
+   * clashed with Warframe's own keybinds.
+   */
+  overlayHotkey: string;
   /** M6.5d: first-run "download all icons?" prompt has been answered. */
   iconPrefetchAsked: boolean;
   /** First-run welcome popup (scan consent + color-blind palette) answered. */
@@ -111,6 +120,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   relicOverlay: true,
   relicOverlayFilter: "all",
   relicOverlayEra: "auto",
+  overlayHotkey: DEFAULT_OVERLAY_HOTKEY,
   iconPrefetchAsked: false,
   welcomeAsked: false,
   gridRings: true,
@@ -172,6 +182,12 @@ export interface WfcApi {
   clearInventory(): Promise<InventoryStatus>;
   getSettings(): Promise<AppSettings>;
   setSettings(next: Partial<AppSettings>): Promise<AppSettings>;
+  /**
+   * 2026-12-25: validate + register the overlay toggle hotkey (Settings ->
+   * Relic helper overlay). Persisted only when registration succeeds; a
+   * combo another app owns comes back as { ok: false, reason: "taken" }.
+   */
+  setOverlayHotkey(combo: string): Promise<OverlayHotkeyResult>;
   /** Subscribe to main-process status pushes; returns unsubscribe. */
   onInventoryStatus(cb: (status: InventoryStatus) => void): () => void;
   getItemDatabase(): Promise<ItemDb>;

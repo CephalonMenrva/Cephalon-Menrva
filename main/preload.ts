@@ -19,6 +19,7 @@ const api: WfcApi = {
   clearInventory: () => ipcRenderer.invoke(IPC.INVENTORY_CLEAR),
   getSettings: () => ipcRenderer.invoke(IPC.SETTINGS_GET),
   setSettings: (next) => ipcRenderer.invoke(IPC.SETTINGS_SET, next),
+  setOverlayHotkey: (combo) => ipcRenderer.invoke(IPC.OVERLAY_HOTKEY_SET, combo),
   getItemDatabase: () => ipcRenderer.invoke(IPC.DB_GET_ITEM_DATABASE),
   getDropSources: (name, limit) => ipcRenderer.invoke(IPC.DB_GET_DROP_SOURCES, name, limit),
   getDatabaseStatus: () => ipcRenderer.invoke(IPC.DB_STATUS),

@@ -31,6 +31,7 @@ function installApi() {
     relicOverlay: true,
     relicOverlayFilter: "all",
     relicOverlayEra: "auto",
+    overlayHotkey: "CommandOrControl+Alt+Space",
     iconPrefetchAsked: false,
     welcomeAsked: false,
     gridRings: true,
@@ -65,6 +66,11 @@ function installApi() {
       calls.push(`set:${JSON.stringify(patch)}`);
       settings = { ...settings, ...patch };
       return settings;
+    },
+    setOverlayHotkey: async (combo) => {
+      calls.push(`hotkey:${combo}`);
+      settings = { ...settings, overlayHotkey: combo };
+      return { ok: true, hotkey: combo };
     },
     refreshInventory: async () => refreshQueue.shift() ?? { kind: "none" },
     showLog: async () => {
@@ -231,12 +237,23 @@ describe("SettingsView inventory controls (M3.3)", () => {
     const all = await screen.findByTestId("overlay-filter-all");
     expect(all.getAttribute("aria-checked")).toBe("true");
     fireEvent.click(screen.getByTestId("overlay-filter-pinned-first"));
-    await waitFor(() =>
-      expect(calls).toContain('set:{"relicOverlayFilter":"pinned-first"}'),
-    );
+    await waitFor(() => expect(calls).toContain('set:{"relicOverlayFilter":"pinned-first"}'));
     expect(screen.getByTestId("overlay-filter-pinned-first").getAttribute("aria-checked")).toBe(
       "true",
     );
+  });
+
+  it("the hotkey picker records a custom combo and re-syncs settings", async () => {
+    settings.overlayHotkey = "CommandOrControl+Alt+Space";
+    render(<SettingsView />);
+    const custom = await screen.findByTestId("overlay-hotkey-custom");
+    fireEvent.click(custom); // start recording
+    await screen.findByText("Press keys… (Esc cancels)");
+    fireEvent.keyDown(custom, { key: "j", ctrlKey: true, altKey: true });
+    await waitFor(() => expect(calls).toContain("hotkey:CommandOrControl+Alt+j"));
+    // The card's hint line re-renders with the new combo.
+    await waitFor(() => expect(document.body.textContent).toContain("Press Ctrl+Alt+J in game"));
+    settings.overlayHotkey = "CommandOrControl+Alt+Space";
   });
 
   it("status rings toggle flips the setting", async () => {

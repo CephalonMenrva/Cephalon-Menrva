@@ -48,6 +48,8 @@ export const IPC = {
   OVERLAY_EVENT: "overlay:event",
   /** 2026-12-21: overlay ✕ — hide now (EE.log has no signal for Esc->hub). */
   OVERLAY_HIDE: "overlay:hide",
+  /** 2026-12-25: validate + register the user-chosen toggle hotkey. */
+  OVERLAY_HOTKEY_SET: "overlay:hotkey-set",
 
   // Item icons (implemented in M6.5)
   ICONS_PREFETCH: "icons:prefetch",

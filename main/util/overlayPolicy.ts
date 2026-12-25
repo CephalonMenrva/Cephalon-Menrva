@@ -3,6 +3,7 @@
 // service like the refresh policy.
 
 import type { OverlayEra, RelicOverlayFilter } from "../../shared/api";
+import { DEFAULT_OVERLAY_HOTKEY, isValidHotkey } from "../../shared/hotkey";
 
 export const OVERLAY_FILTER_CHOICES = ["all", "pinned", "pinned-first"] as const;
 
@@ -41,4 +42,13 @@ export function sanitizeOverlayEra(input: unknown): OverlayEra {
   return typeof input === "string" && VALID_ERAS.has(input)
     ? (input as OverlayEra)
     : DEFAULT_OVERLAY_ERA;
+}
+
+/**
+ * 2026-12-25: overlay toggle accelerator (user-configurable; the fixed
+ * Ctrl+Shift+Space clashed with Warframe's keybinds). Same fallback
+ * contract: anything that is not a valid combo becomes the default.
+ */
+export function sanitizeOverlayHotkey(input: unknown): string {
+  return isValidHotkey(input) ? input : DEFAULT_OVERLAY_HOTKEY;
 }
