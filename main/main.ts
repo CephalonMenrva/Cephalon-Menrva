@@ -228,6 +228,17 @@ app.whenReady().then(async () => {
     onToggle: () => overlay.toggleManual(),
   });
   app.on("will-quit", () => globalShortcut.unregisterAll());
+  // 2026-12-26: the hidden prewarmed overlay window used to keep the whole
+  // process alive after the app window was closed — the EE.log watcher and
+  // the global hotkey then ran "invisibly" (the overlay could still pop up
+  // over the game while Cephalon Menrva appeared to be off). Closing the
+  // app window now exits the app unless the user opted into
+  // settings.backgroundOverlay; quitting explicitly (task manager / tray)
+  // is the way to keep it running. Declared before registerInventoryIpc:
+  // onSettings can fire as soon as the async settings load settles.
+  let mainWindow: BrowserWindow | null = null;
+  let backgroundOverlay = false; // default off; synced from onSettings below
+  let overlayEnabled = true;
   const inventory = registerInventoryIpc({
     onPickerOpen: (tier) => overlay.onOpen(tier),
     onPickerClose: () => overlay.onClose(),
@@ -240,6 +251,10 @@ app.whenReady().then(async () => {
     onSettings: (s) => {
       overlay.setEnabled(s.relicOverlay);
       hotkeys.set(s.overlayHotkey);
+      // 2026-12-26: the main-window close handler reads these (off by
+      // default: closing the app window exits the app, overlay included).
+      backgroundOverlay = s.backgroundOverlay;
+      overlayEnabled = s.relicOverlay;
       if (s.relicOverlay) {
         overlay.prewarm();
         // Idempotent while enabled: settings writes (era chips etc.) must not
@@ -303,10 +318,27 @@ app.whenReady().then(async () => {
   // Restore the stored snapshot BEFORE the window exists, so the first
   // completion query on boot already sees the saved inventory.
   await inventory.restore();
-  createWindow();
+  // 2026-12-26: closing the app window exits the app unless background mode
+  // is on (see the declarations above registerInventoryIpc).
+  const attachMainWindow = (win: BrowserWindow): void => {
+    mainWindow = win;
+    win.on("closed", () => {
+      mainWindow = null;
+      if (!backgroundOverlay) {
+        // Take the overlay window down too, so window-all-closed fires and
+        // the app really exits (instead of lingering as a hidden window).
+        logInfo("app", "main window closed; stopping overlay (background mode off)");
+        overlay.stop();
+      }
+    });
+  };
+  attachMainWindow(createWindow());
 
   app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    // macOS: clicking the dock icon with no windows. Recreate the main
+    // window (and the overlay it may have stopped) as needed.
+    if (mainWindow === null || mainWindow.isDestroyed()) attachMainWindow(createWindow());
+    if (overlayEnabled) overlay.prewarm();
   });
 });
 

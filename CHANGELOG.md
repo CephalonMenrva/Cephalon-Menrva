@@ -3,6 +3,18 @@
 All notable changes to Cephalon Menrva are documented here.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **"Run in background" toggle for the overlay** (Settings → Relic helper
+  overlay): the prewarmed overlay window used to keep the app process alive
+  after the app window was closed — the EE.log watcher and toggle hotkey
+  then ran invisibly, and the panel could pop up over the game while
+  Cephalon Menrva appeared to be off. Closing the app window now exits the
+  app (overlay included) by default; enabling the toggle restores the old
+  keep-running behavior for players who want the overlay without the app.
+
 ## [0.7.1] - 2026-12-26
 
 ### Added

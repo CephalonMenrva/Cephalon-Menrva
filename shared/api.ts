@@ -104,6 +104,14 @@ export interface AppSettings {
    * clashed with Warframe's own keybinds.
    */
   overlayHotkey: string;
+  /**
+   * 2026-12-26: keep the overlay alive after the app window is closed (the
+   * hidden prewarmed overlay window would otherwise keep the process — and
+   * the EE.log watcher + hotkey — running invisibly). Off by default:
+   * closing the app window exits the app; on = overlay keeps working in
+   * the background until the app is quit from the tray/task manager.
+   */
+  backgroundOverlay: boolean;
   /** M6.5d: first-run "download all icons?" prompt has been answered. */
   iconPrefetchAsked: boolean;
   /** First-run welcome popup (scan consent + color-blind palette) answered. */
@@ -121,6 +129,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   relicOverlayFilter: "all",
   relicOverlayEra: "auto",
   overlayHotkey: DEFAULT_OVERLAY_HOTKEY,
+  backgroundOverlay: false,
   iconPrefetchAsked: false,
   welcomeAsked: false,
   gridRings: true,

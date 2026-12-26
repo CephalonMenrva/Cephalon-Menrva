@@ -392,6 +392,30 @@ export default function SettingsView(): React.ReactElement {
           disabled={!window.api || !settings}
           onSet={setOverlayHotkey}
         />
+        <div className="mt-3">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={settings?.backgroundOverlay ?? false}
+            data-testid="overlay-background-toggle"
+            disabled={!window.api || !settings}
+            onClick={() =>
+              void patchSettings({ backgroundOverlay: !(settings?.backgroundOverlay ?? false) })
+            }
+            className={`rounded-lg border px-3 py-2 text-sm ${
+              settings?.backgroundOverlay
+                ? "border-accent text-accent"
+                : "border-bg-raised text-muted hover:text-primary"
+            } disabled:opacity-50`}
+          >
+            Run in background: {settings?.backgroundOverlay ? "On" : "Off"}
+          </button>
+          <p className="mt-1 text-xs text-muted">
+            When off (default), closing the app window closes the overlay and exits the app. When
+            on, the overlay keeps watching for the relic picker even after the window is closed —
+            end "Cephalon Menrva" in the task manager to stop it.
+          </p>
+        </div>
         <div
           className="mt-3 flex flex-wrap gap-2"
           role="radiogroup"

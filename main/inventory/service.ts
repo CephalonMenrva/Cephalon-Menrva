@@ -142,6 +142,10 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
           relicOverlayFilter: sanitizeOverlayFilter(merged.relicOverlayFilter),
           relicOverlayEra: sanitizeOverlayEra(merged.relicOverlayEra),
           overlayHotkey: sanitizeOverlayHotkey(merged.overlayHotkey),
+          backgroundOverlay:
+            typeof merged.backgroundOverlay === "boolean"
+              ? merged.backgroundOverlay
+              : DEFAULT_SETTINGS.backgroundOverlay,
           iconPrefetchAsked:
             typeof merged.iconPrefetchAsked === "boolean"
               ? merged.iconPrefetchAsked
@@ -454,6 +458,10 @@ export function registerInventoryIpc(scan: Partial<ScanDeps> = {}): InventoryAcc
       ),
       relicOverlayEra: sanitizeOverlayEra(patch.relicOverlayEra ?? settings.relicOverlayEra),
       overlayHotkey: sanitizeOverlayHotkey(patch.overlayHotkey ?? settings.overlayHotkey),
+      backgroundOverlay:
+        typeof patch.backgroundOverlay === "boolean"
+          ? patch.backgroundOverlay
+          : settings.backgroundOverlay,
       iconPrefetchAsked:
         typeof patch.iconPrefetchAsked === "boolean"
           ? patch.iconPrefetchAsked

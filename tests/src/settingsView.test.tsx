@@ -32,6 +32,7 @@ function installApi() {
     relicOverlayFilter: "all",
     relicOverlayEra: "auto",
     overlayHotkey: "CommandOrControl+Alt+Space",
+    backgroundOverlay: false,
     iconPrefetchAsked: false,
     welcomeAsked: false,
     gridRings: true,
@@ -254,6 +255,18 @@ describe("SettingsView inventory controls (M3.3)", () => {
     // The card's hint line re-renders with the new combo.
     await waitFor(() => expect(document.body.textContent).toContain("Press Ctrl+Alt+J in game"));
     settings.overlayHotkey = "CommandOrControl+Alt+Space";
+  });
+
+  it("the background toggle flips backgroundOverlay (default off)", async () => {
+    render(<SettingsView />);
+    const toggle = await screen.findByTestId("overlay-background-toggle");
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    expect(toggle.textContent).toContain("Off");
+    fireEvent.click(toggle);
+    await waitFor(() => expect(calls).toContain('set:{"backgroundOverlay":true}'));
+    expect(screen.getByTestId("overlay-background-toggle").getAttribute("aria-checked")).toBe(
+      "true",
+    );
   });
 
   it("status rings toggle flips the setting", async () => {
