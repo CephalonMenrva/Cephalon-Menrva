@@ -8,6 +8,7 @@ import { DEFAULT_SETTINGS, type ChecklistEntry } from "../../shared/api";
 import ItemCard from "../app/ItemCard";
 import ItemDetail from "../app/ItemDetail";
 import Modal from "../app/Modal";
+import RingLegend from "../app/RingLegend";
 import VirtualGrid from "../app/VirtualGrid";
 import { useCompletion } from "../app/useCompletion";
 import { useSettings } from "../app/useSettings";
@@ -33,6 +34,13 @@ export default function ExcludedView(): React.ReactElement {
         <p className="mt-1 shrink-0 text-sm text-muted" data-testid="excluded-count">
           {countLine}
         </p>
+      )}
+      {showRings && (
+        <RingLegend
+          colorBlind={colorBlind}
+          testId="excluded-ring-legend"
+          className="mt-2 shrink-0"
+        />
       )}
       {loading && !summary ? (
         <p className="mt-4 text-sm text-muted">Loading…</p>

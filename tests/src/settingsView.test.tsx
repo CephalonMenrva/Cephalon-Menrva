@@ -298,6 +298,16 @@ describe("SettingsView inventory controls (M3.3)", () => {
       expect(screen.getByTestId("colorblind-toggle").hasAttribute("disabled")).toBe(false),
     );
   });
+
+  it("the rings card explains both palettes with swatch legends", async () => {
+    render(<SettingsView />);
+    const normal = await screen.findByTestId("ring-legend-normal");
+    expect(normal.innerHTML).toContain("ring-success");
+    expect(normal.innerHTML).toContain("ring-danger");
+    const colorBlind = screen.getByTestId("ring-legend-colorblind");
+    expect(colorBlind.innerHTML).toContain("ring-info");
+    expect(colorBlind.innerHTML).toContain("ring-orange");
+  });
 });
 
 describe("SettingsView auto-refresh consent flow (2026-12-05 bug)", () => {

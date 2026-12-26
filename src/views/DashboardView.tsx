@@ -14,6 +14,7 @@ import ItemCard from "../app/ItemCard";
 import ItemDetail from "../app/ItemDetail";
 import Modal from "../app/Modal";
 import NextEasiest from "../app/NextEasiest";
+import RingLegend from "../app/RingLegend";
 import { indexIngredientConsumers } from "../app/craftingUsage";
 import { groupStats, WEAPON_CATEGORIES } from "../app/checklistFilters";
 import { useCompletion } from "../app/useCompletion";
@@ -254,6 +255,9 @@ export default function DashboardView({ onDrill }: DashboardViewProps = {}): Rea
             <h2 className="font-display text-sm tracking-wide text-accent">
               Pinned targets — what you are working on
             </h2>
+            {showRings && (
+              <RingLegend colorBlind={colorBlind} testId="pinned-ring-legend" className="mt-2" />
+            )}
             {pinnedGroups.map((g) => (
               <div key={g.key} data-testid={`pinned-group-${g.key}`}>
                 <h3 className="mt-3 font-display text-xs tracking-wide text-muted">{g.label}</h3>

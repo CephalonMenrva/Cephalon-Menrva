@@ -11,6 +11,7 @@ import ItemCard from "../app/ItemCard";
 import ChecklistToolbar from "../app/ChecklistToolbar";
 import ItemDetail from "../app/ItemDetail";
 import Modal from "../app/Modal";
+import RingLegend from "../app/RingLegend";
 import VirtualGrid from "../app/VirtualGrid";
 import {
   applyFilters,
@@ -84,6 +85,13 @@ export default function WeaponsView({ weaponCategory }: Props): React.ReactEleme
         counts={counts}
         primeCounts={primes}
       />
+      {showRings && (
+        <RingLegend
+          colorBlind={colorBlind}
+          testId="weapons-ring-legend"
+          className="mt-2 shrink-0"
+        />
+      )}
       <div className="relative mt-3 min-h-0 flex-1">
         {loading && !summary ? (
           <p className="mt-4 text-sm text-muted">Loading checklist…</p>

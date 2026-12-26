@@ -12,6 +12,8 @@ import type {
 } from "../../shared/api";
 import { whenLabel } from "../app/whenLabel";
 import HotkeyPicker from "../app/HotkeyPicker";
+import RingLegend from "../app/RingLegend";
+import ToggleSwitch from "../app/ToggleSwitch";
 import {
   DEFAULT_OVERLAY_HOTKEY,
   describeHotkey,
@@ -372,50 +374,36 @@ export default function SettingsView(): React.ReactElement {
           <strong>{describeHotkey(settings?.overlayHotkey ?? DEFAULT_OVERLAY_HOTKEY)}</strong> to
           show or hide the panel instantly.
         </p>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={settings?.relicOverlay ?? false}
-          data-testid="overlay-toggle"
-          disabled={!window.api || !settings}
-          onClick={() => void patchSettings({ relicOverlay: !(settings?.relicOverlay ?? false) })}
-          className={`mt-2 rounded-lg border px-3 py-2 text-sm ${
-            settings?.relicOverlay
-              ? "border-accent text-accent"
-              : "border-bg-raised text-muted hover:text-primary"
-          } disabled:opacity-50`}
-        >
-          {settings?.relicOverlay ? "On" : "Off"}
-        </button>
+        <div className="mt-2 flex items-center gap-2">
+          <span className="text-sm text-primary">Relic overlay</span>
+          <ToggleSwitch
+            testId="overlay-toggle"
+            label="Relic overlay"
+            checked={settings?.relicOverlay ?? false}
+            disabled={!window.api || !settings}
+            onChange={(next) => void patchSettings({ relicOverlay: next })}
+          />
+        </div>
         <HotkeyPicker
           value={settings?.overlayHotkey ?? DEFAULT_OVERLAY_HOTKEY}
           disabled={!window.api || !settings}
           onSet={setOverlayHotkey}
         />
-        <div className="mt-3">
-          <button
-            type="button"
-            role="switch"
-            aria-checked={settings?.backgroundOverlay ?? false}
-            data-testid="overlay-background-toggle"
+        <div className="mt-3 flex items-center gap-2">
+          <span className="text-sm text-primary">Run in background</span>
+          <ToggleSwitch
+            testId="overlay-background-toggle"
+            label="Run in background"
+            checked={settings?.backgroundOverlay ?? false}
             disabled={!window.api || !settings}
-            onClick={() =>
-              void patchSettings({ backgroundOverlay: !(settings?.backgroundOverlay ?? false) })
-            }
-            className={`rounded-lg border px-3 py-2 text-sm ${
-              settings?.backgroundOverlay
-                ? "border-accent text-accent"
-                : "border-bg-raised text-muted hover:text-primary"
-            } disabled:opacity-50`}
-          >
-            Run in background: {settings?.backgroundOverlay ? "On" : "Off"}
-          </button>
-          <p className="mt-1 text-xs text-muted">
-            When off (default), closing the app window closes the overlay and exits the app. When
-            on, the overlay keeps watching for the relic picker even after the window is closed —
-            end "Cephalon Menrva" in the task manager to stop it.
-          </p>
+            onChange={(next) => void patchSettings({ backgroundOverlay: next })}
+          />
         </div>
+        <p className="mt-1 text-xs text-muted">
+          When off (default), closing the app window closes the overlay and exits the app. When on,
+          the overlay keeps watching for the relic picker even after the window is closed — end
+          "Cephalon Menrva" in the task manager to stop it.
+        </p>
         <div
           className="mt-3 flex flex-wrap gap-2"
           role="radiogroup"
@@ -448,50 +436,37 @@ export default function SettingsView(): React.ReactElement {
       <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
         <h2 className="font-display text-sm tracking-wide text-accent">Item status rings</h2>
         <p className="mt-2 text-sm text-muted">
-          Draws a colored ring around every Warframe/Weapon card:{" "}
-          <span className="text-success">green = mastered</span>,{" "}
-          <span className="text-warning">yellow = blueprint or parts owned but not finished</span>,{" "}
-          <span className="text-danger">red = blueprint still missing</span>.
+          Draws a colored ring around every Warframe/Weapon card. What the colors mean:
         </p>
-        <div className="mt-2 flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            role="switch"
-            aria-checked={settings?.gridRings ?? false}
-            data-testid="rings-toggle"
-            disabled={!window.api || !settings}
-            onClick={() => void patchSettings({ gridRings: !(settings?.gridRings ?? false) })}
-            className={`rounded-lg border px-3 py-2 text-sm ${
-              settings?.gridRings
-                ? "border-accent text-accent"
-                : "border-bg-raised text-muted hover:text-primary"
-            } disabled:opacity-50`}
-          >
-            {settings?.gridRings ? "On" : "Off"}
-          </button>
+        <div className="mt-2 space-y-1.5">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="w-24 shrink-0 text-xs text-muted">Normal</span>
+            <RingLegend colorBlind={false} testId="ring-legend-normal" />
+          </div>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="w-24 shrink-0 text-xs text-muted">Color-blind</span>
+            <RingLegend colorBlind testId="ring-legend-colorblind" />
+          </div>
         </div>
-        <p className="mt-4 text-sm text-muted">
-          Color-blind palette: <span className="text-info">blue = mastered</span>,{" "}
-          <span className="text-orange">orange = blueprint still missing</span> (yellow stays).
-        </p>
-        <div className="mt-2 flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            role="switch"
-            aria-checked={settings?.colorBlindRings ?? false}
-            data-testid="colorblind-toggle"
+        <div className="mt-3 flex items-center gap-2">
+          <span className="text-sm text-primary">Show rings</span>
+          <ToggleSwitch
+            testId="rings-toggle"
+            label="Show status rings"
+            checked={settings?.gridRings ?? false}
+            disabled={!window.api || !settings}
+            onChange={(next) => void patchSettings({ gridRings: next })}
+          />
+        </div>
+        <div className="mt-2 flex items-center gap-2">
+          <span className="text-sm text-primary">Color-blind palette</span>
+          <ToggleSwitch
+            testId="colorblind-toggle"
+            label="Color-blind ring palette"
+            checked={settings?.colorBlindRings ?? false}
             disabled={!window.api || !settings || !(settings?.gridRings ?? true)}
-            onClick={() =>
-              void patchSettings({ colorBlindRings: !(settings?.colorBlindRings ?? false) })
-            }
-            className={`rounded-lg border px-3 py-2 text-sm ${
-              settings?.colorBlindRings
-                ? "border-accent text-accent"
-                : "border-bg-raised text-muted hover:text-primary"
-            } disabled:opacity-50`}
-          >
-            {settings?.colorBlindRings ? "On" : "Off"}
-          </button>
+            onChange={(next) => void patchSettings({ colorBlindRings: next })}
+          />
         </div>
       </div>
       <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">

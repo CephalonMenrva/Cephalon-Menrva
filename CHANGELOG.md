@@ -14,6 +14,18 @@ This project follows [Semantic Versioning](https://semver.org/).
   Cephalon Menrva appeared to be off. Closing the app window now exits the
   app (overlay included) by default; enabling the toggle restores the old
   keep-running behavior for players who want the overlay without the app.
+- **Color-ring guide**: the Settings "Item status rings" card now shows a
+  swatch legend for both palettes (normal + color-blind), and a compact
+  legend row appears on the Warframes, Weapons, Excluded and Dashboard
+  pinned-targets grids whenever rings are on — the swatches reuse the real
+  card ring classes, so the guide can never drift from what cards draw.
+
+### Changed
+
+- **Settings on/off buttons are real toggle switches**: the Relic overlay,
+  Run in background, Show rings and Color-blind palette controls became
+  sliding switch controls (role="switch" + visible On/Off state) instead of
+  bordered text buttons.
 
 ## [0.7.1] - 2026-12-26
 
