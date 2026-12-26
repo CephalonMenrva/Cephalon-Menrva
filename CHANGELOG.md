@@ -22,6 +22,16 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Dependency refresh** (npm-check-updates, 2026-12-26): Electron 45.7 →
+  45.8, Vite 8.4.3 → 8.4.6, Playwright 1.65 → 1.66, ESLint 10.16 → 10.17,
+  typescript-eslint 8.74 → 8.77, jsdom 31.0 → 31.3, koffi 3.4 → 3.5.1
+  (the native memory-scan library), prettier/tsx/@types/node patch bumps,
+  and the TypeScript 7 native-preview alias to 7.1.2. The WF data
+  packages moved too — @wfcd/items 1.1276.58 → 1.1276.74 and
+  warframe-public-export-plus 0.6.14 → 0.6.15 — and the bundled data was
+  rebuilt per docs/wfDataBump.md: entry contents are unchanged (768 items,
+  stamp-only diff; PEP normalized some SMG omega-attenuation values and
+  @wfcd/items widened its damage arrays), golden fixtures regenerated.
 - **Settings is now five tabs**: the long single scroll split into
   **General** (theme, updates, bundled data), **Inventory** (inventory +
   auto-refresh), **Overlay** (relic helper overlay, hotkey, background
