@@ -558,6 +558,10 @@ describe("SettingsView tabs (2026-12-26 redesign)", () => {
 
     openTab("overlay");
     expect(await screen.findByTestId("overlay-toggle")).toBeTruthy();
+    // The relic-helper card is two groupings: behavior + contents.
+    expect(screen.getByText("Overlay behavior")).toBeTruthy();
+    expect(screen.getByText("Overlay contents")).toBeTruthy();
+    expect(screen.getByTestId("overlay-filter")).toBeTruthy();
     expect(screen.queryByTestId("inventory-refresh")).toBeNull();
 
     openTab("items");

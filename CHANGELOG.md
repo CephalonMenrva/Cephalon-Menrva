@@ -27,7 +27,9 @@ This project follows [Semantic Versioning](https://semver.org/).
   auto-refresh), **Overlay** (relic helper overlay, hotkey, background
   mode), **Items** (status rings + icon cache) and **Support**
   (troubleshooting logs). The cog always opens on General; tabs are proper
-  ARIA tabs with arrow-key navigation.
+  ARIA tabs with arrow-key navigation. The old one-card relic helper section
+  split into **Overlay behavior** (on/off, hotkey, run-in-background) and
+  **Overlay contents** (which relics the overlay lists).
 - **Settings on/off buttons are real toggle switches**: the Relic overlay,
   Run in background, Show rings and Color-blind palette controls became
   sliding switch controls (role="switch" + visible On/Off state) instead of

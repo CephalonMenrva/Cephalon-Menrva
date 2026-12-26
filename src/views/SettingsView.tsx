@@ -483,7 +483,7 @@ export default function SettingsView(): React.ReactElement {
       {tab === "overlay" && (
         <div role="tabpanel" id="settings-panel-overlay" aria-labelledby="settings-tab-overlay">
           <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
-            <h2 className="font-display text-sm tracking-wide text-accent">Relic helper overlay</h2>
+            <h2 className="font-display text-sm tracking-wide text-accent">Overlay behavior</h2>
             <p className="mt-2 text-sm text-muted">
               Shows a small fully transparent, always-on-top list of the relics <em>you own</em>{" "}
               that can still drop something you need, while the in-game relic picker is open. Drag
@@ -522,8 +522,14 @@ export default function SettingsView(): React.ReactElement {
               on, the overlay keeps watching for the relic picker even after the window is closed —
               end "Cephalon Menrva" in the task manager to stop it.
             </p>
+          </div>
+          {/* 2026-12-26: the one relic-helper card split into two groupings —
+              behavior (above) vs. what the overlay lists (below). */}
+          <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
+            <h2 className="font-display text-sm tracking-wide text-accent">Overlay contents</h2>
+            <p className="mt-2 text-sm text-muted">Which relics the overlay lists:</p>
             <div
-              className="mt-3 flex flex-wrap gap-2"
+              className="mt-2 flex flex-wrap gap-2"
               role="radiogroup"
               aria-label="Overlay relic list"
               data-testid="overlay-filter"
