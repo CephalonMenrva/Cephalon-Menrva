@@ -12,6 +12,7 @@ import type {
 } from "../../shared/api";
 import { whenLabel } from "../app/whenLabel";
 import HotkeyPicker from "../app/HotkeyPicker";
+import InfoHint from "../app/InfoHint";
 import RingLegend from "../app/RingLegend";
 import ToggleSwitch from "../app/ToggleSwitch";
 import {
@@ -483,12 +484,20 @@ export default function SettingsView(): React.ReactElement {
       {tab === "overlay" && (
         <div role="tabpanel" id="settings-panel-overlay" aria-labelledby="settings-tab-overlay">
           <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
-            <h2 className="font-display text-sm tracking-wide text-accent">Overlay behavior</h2>
+            <h2 className="font-display text-sm tracking-wide text-accent">
+              Overlay behavior{" "}
+              {/* 2026-12-26 copy cleanup: the drag/EE.log details moved off the
+                  paragraph and into this hover hint. */}
+              <InfoHint
+                testId="overlay-behavior-info"
+                label="About the relic overlay"
+                text="Drag the panel to move it — the position is remembered. Uses the same EE.log game detection as auto-refresh."
+              />
+            </h2>
             <p className="mt-2 text-sm text-muted">
               Shows a small fully transparent, always-on-top list of the relics <em>you own</em>{" "}
-              that can still drop something you need, while the in-game relic picker is open. Drag
-              the panel to move it — the position is remembered. Uses the same EE.log game detection
-              as auto-refresh. If detection lags, press{" "}
+              that can still drop something you need, while the in-game relic picker is open. If
+              detection lags, press{" "}
               <strong>{describeHotkey(settings?.overlayHotkey ?? DEFAULT_OVERLAY_HOTKEY)}</strong>{" "}
               to show or hide the panel instantly.
             </p>
@@ -509,6 +518,15 @@ export default function SettingsView(): React.ReactElement {
             />
             <div className="mt-3 flex items-center gap-2">
               <span className="text-sm text-primary">Run in background</span>
+              {/* 2026-12-26 copy cleanup: lifecycle explanation moved into the
+                  ⓘ hover hint. */}
+              <InfoHint
+                testId="overlay-background-info"
+                label="About run in background"
+                text={
+                  'When off (default), closing the app window closes the overlay and exits the app. When on, the overlay keeps watching for the relic picker even after the window is closed — end "Cephalon Menrva" in the task manager to stop it.'
+                }
+              />
               <ToggleSwitch
                 testId="overlay-background-toggle"
                 label="Run in background"
@@ -517,17 +535,23 @@ export default function SettingsView(): React.ReactElement {
                 onChange={(next) => void patchSettings({ backgroundOverlay: next })}
               />
             </div>
-            <p className="mt-1 text-xs text-muted">
-              When off (default), closing the app window closes the overlay and exits the app. When
-              on, the overlay keeps watching for the relic picker even after the window is closed —
-              end "Cephalon Menrva" in the task manager to stop it.
-            </p>
           </div>
           {/* 2026-12-26: the one relic-helper card split into two groupings —
               behavior (above) vs. what the overlay lists (below). */}
           <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
             <h2 className="font-display text-sm tracking-wide text-accent">Overlay contents</h2>
-            <p className="mt-2 text-sm text-muted">Which relics the overlay lists:</p>
+            <p className="mt-2 text-sm text-muted">
+              Which relics the overlay lists:{" "}
+              {/* 2026-12-26 copy cleanup: the pinned-filters explanation moved
+                  from a trailing paragraph into this hover hint. */}
+              <InfoHint
+                testId="overlay-contents-info"
+                label="About the pinned filters"
+                text={
+                  '"Pinned" means items pinned as working-on in the dashboard; the overlay then lists only relics that can still drop their parts (or lists those first).'
+                }
+              />
+            </p>
             <div
               className="mt-2 flex flex-wrap gap-2"
               role="radiogroup"
@@ -552,10 +576,6 @@ export default function SettingsView(): React.ReactElement {
                 </button>
               ))}
             </div>
-            <p className="mt-2 text-xs text-muted">
-              "Pinned" means items pinned as working-on in the dashboard; the overlay then lists
-              only relics that can still drop their parts (or lists those first).
-            </p>
           </div>
         </div>
       )}

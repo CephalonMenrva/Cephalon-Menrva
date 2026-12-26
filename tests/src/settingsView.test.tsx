@@ -617,4 +617,29 @@ describe("SettingsView tabs (2026-12-26 redesign)", () => {
     openTab("general");
     expect(screen.getByTestId("update-status")).toBeTruthy();
   });
+
+  it("overlay hints hide the long copy behind info icons", async () => {
+    render(<SettingsView />);
+    openTab("overlay");
+    await screen.findByTestId("overlay-toggle");
+    // 2026-12-26 copy cleanup: none of the moved detail renders until hover.
+    expect(document.body.textContent).not.toContain("Drag the panel");
+    expect(document.body.textContent).not.toContain("task manager");
+    expect(document.body.textContent).not.toContain("pinned as working-on");
+    // The behavior blurb itself stays: two sentences, hotkey inline.
+    expect(document.body.textContent).toContain("always-on-top list");
+
+    fireEvent.mouseEnter(screen.getByTestId("overlay-behavior-info"));
+    expect(screen.getByTestId("overlay-behavior-info-tooltip").textContent).toContain("EE.log");
+
+    fireEvent.mouseEnter(screen.getByTestId("overlay-background-info"));
+    expect(screen.getByTestId("overlay-background-info-tooltip").textContent).toContain(
+      "task manager",
+    );
+
+    fireEvent.mouseEnter(screen.getByTestId("overlay-contents-info"));
+    expect(screen.getByTestId("overlay-contents-info-tooltip").textContent).toContain(
+      "pinned as working-on",
+    );
+  });
 });
