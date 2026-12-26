@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type {
   AppSettings,
   DatabaseStatus,
@@ -41,6 +41,21 @@ const OVERLAY_FILTER_UI: { value: RelicOverlayFilter; label: string }[] = [
   { value: "pinned-first", label: "Pinned items first" },
 ];
 
+// 2026-12-26 (redesign): the nine-card scroll split into five tabs under the
+// heading. General is the default and carries Updates + Bundled data, so the
+// packaged e2e's "cog -> update-status / data-status" checks keep working
+// without a click. The ToS consent gate lives entirely inside the Inventory
+// tab (both cards that can open it are there) — no cross-tab consent state.
+const SETTINGS_TABS = ["general", "inventory", "overlay", "items", "support"] as const;
+type SettingsTab = (typeof SETTINGS_TABS)[number];
+const TAB_LABELS: Record<SettingsTab, string> = {
+  general: "General",
+  inventory: "Inventory",
+  overlay: "Overlay",
+  items: "Items",
+  support: "Support",
+};
+
 export default function SettingsView(): React.ReactElement {
   const [theme, setTheme] = useState<ThemeName>(() => getStoredTheme());
   const [inventory, setInventory] = useState<InventoryStatus | undefined>(undefined);
@@ -60,6 +75,23 @@ export default function SettingsView(): React.ReactElement {
   const [iconProgress, setIconProgress] = useState<IconPrefetchProgress | null>(null);
   const [iconsBusy, setIconsBusy] = useState(false);
   const [update, setUpdate] = useState<UpdateStatus | null>(null);
+  const [tab, setTab] = useState<SettingsTab>("general");
+  const tabRefs = useRef<Partial<Record<SettingsTab, HTMLButtonElement | null>>>({});
+
+  // Roving focus for the tablist: arrows move (and wrap), Home/End jump.
+  const onTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, current: SettingsTab): void => {
+    const idx = SETTINGS_TABS.indexOf(current);
+    let next: SettingsTab | null = null;
+    if (e.key === "ArrowRight") next = SETTINGS_TABS[(idx + 1) % SETTINGS_TABS.length];
+    else if (e.key === "ArrowLeft")
+      next = SETTINGS_TABS[(idx + SETTINGS_TABS.length - 1) % SETTINGS_TABS.length];
+    else if (e.key === "Home") next = SETTINGS_TABS[0];
+    else if (e.key === "End") next = SETTINGS_TABS[SETTINGS_TABS.length - 1];
+    if (next === null) return;
+    e.preventDefault();
+    setTab(next);
+    tabRefs.current[next]?.focus();
+  };
 
   useEffect(() => {
     if (!window.api) return;
@@ -196,400 +228,450 @@ export default function SettingsView(): React.ReactElement {
   return (
     <section>
       <h1 className="font-display text-2xl text-primary">Settings</h1>
-
-      <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
-        <h2 className="font-display text-sm tracking-wide text-accent">Appearance — theme</h2>
-        <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label="Theme">
-          {THEME_UI.map((t) => (
-            <button
-              key={t.name}
-              role="radio"
-              aria-checked={theme === t.name}
-              data-testid={`theme-${t.name}`}
-              onClick={() => pickTheme(t.name)}
-              className={`rounded-lg border px-3 py-2 text-sm ${
-                theme === t.name
-                  ? "border-accent text-accent"
-                  : "border-bg-raised text-muted hover:text-primary"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
-        <h2 className="font-display text-sm tracking-wide text-accent">Inventory</h2>
-        <p className="mt-2 text-sm text-muted" data-testid="inventory-status">
-          {inventoryStatusLine(inventory)}
-        </p>
-        <div className="mt-2 flex flex-wrap gap-2">
+      <div
+        className="mt-4 flex flex-wrap gap-2"
+        role="tablist"
+        aria-label="Settings sections"
+        data-testid="settings-tabs"
+      >
+        {SETTINGS_TABS.map((t) => (
           <button
-            type="button"
-            data-testid="inventory-import"
-            disabled={importing || !window.api}
-            onClick={async () => {
-              if (!window.api) return;
-              setImporting(true);
-              const result = await window.api.importInventory();
-              setInventory(result);
-              setImporting(false);
+            key={t}
+            ref={(el) => {
+              tabRefs.current[t] = el;
             }}
-            className="rounded-lg border border-accent px-3 py-2 text-sm text-accent hover:bg-bg-raised disabled:opacity-50"
-          >
-            Import inventory file…
-          </button>
-          <button
+            id={`settings-tab-${t}`}
             type="button"
-            data-testid="inventory-export"
-            disabled={exporting || !window.api}
-            onClick={async () => {
-              if (!window.api) return;
-              setExporting(true);
-              setExportResult(await window.api.exportInventory());
-              setExporting(false);
-            }}
-            className="rounded-lg border border-bg-raised px-3 py-2 text-sm text-primary hover:bg-bg-raised disabled:opacity-50"
+            role="tab"
+            aria-selected={tab === t}
+            aria-controls={`settings-panel-${t}`}
+            data-testid={`settings-tab-${t}`}
+            onClick={() => setTab(t)}
+            onKeyDown={(e) => onTabKeyDown(e, t)}
+            className={`rounded-lg border px-3 py-2 text-sm ${
+              tab === t
+                ? "border-accent text-accent"
+                : "border-bg-raised text-muted hover:text-primary"
+            }`}
           >
-            Export snapshot…
+            {TAB_LABELS[t]}
           </button>
-          <button
-            type="button"
-            data-testid="inventory-refresh"
-            disabled={refreshing || !window.api}
-            onClick={() => void doRefresh("inventory")}
-            className="rounded-lg border border-accent px-3 py-2 text-sm text-accent hover:bg-bg-raised disabled:opacity-50"
-          >
-            Refresh from game
-          </button>
-          <button
-            type="button"
-            data-testid="inventory-clear"
-            disabled={clearing || !window.api || inventory?.kind === "none"}
-            onClick={() => void doClearInventory()}
-            className="rounded-lg border border-bg-raised px-3 py-2 text-sm text-primary hover:bg-bg-raised disabled:opacity-50"
-          >
-            {clearing ? "Clearing…" : "Clear cache"}
-          </button>
-        </div>
-        <p className="mt-2 text-xs text-muted">
-          Accepts a saved inventory.json (senpai format), an AlecaFrame lastData.dat file, or a
-          snapshot exported from this app. “Refresh from game” reads the auth string from a running
-          Warframe process. “Clear cache” deletes the stored snapshot so you can start from a blank
-          slate (settings and consent are kept).
-        </p>
-        {exportResult && (
-          <p className="mt-2 text-xs text-muted" data-testid="export-result">
-            {exportResultLine(exportResult)}
-          </p>
-        )}
-
-        {showConsent === "inventory" && consentGate}
+        ))}
       </div>
-
-      <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
-        <h2 className="font-display text-sm tracking-wide text-accent">Auto-refresh</h2>
-        <div
-          className="mt-2 flex flex-wrap gap-2"
-          role="radiogroup"
-          aria-label="Auto-refresh interval"
-          data-testid="refresh-interval"
-        >
-          {REFRESH_UI.map((opt) => (
-            <button
-              key={String(opt.value)}
-              role="radio"
-              aria-checked={settings?.refreshMinutes === opt.value}
-              data-testid={`refresh-${opt.value}`}
-              disabled={!window.api}
-              onClick={() => void pickInterval(opt.value)}
-              className={`rounded-lg border px-3 py-2 text-sm ${
-                settings?.refreshMinutes === opt.value
-                  ? "border-accent text-accent"
-                  : "border-bg-raised text-muted hover:text-primary"
-              } disabled:opacity-50`}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-        {settings && settings.refreshMinutes !== "off" && (
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            {settings.scanConsent ? (
+      {tab === "general" && (
+        <div role="tabpanel" id="settings-panel-general" aria-labelledby="settings-tab-general">
+          <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
+            <h2 className="font-display text-sm tracking-wide text-accent">Appearance — theme</h2>
+            <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label="Theme">
+              {THEME_UI.map((t) => (
+                <button
+                  key={t.name}
+                  role="radio"
+                  aria-checked={theme === t.name}
+                  data-testid={`theme-${t.name}`}
+                  onClick={() => pickTheme(t.name)}
+                  className={`rounded-lg border px-3 py-2 text-sm ${
+                    theme === t.name
+                      ? "border-accent text-accent"
+                      : "border-bg-raised text-muted hover:text-primary"
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
+            <h2 className="font-display text-sm tracking-wide text-accent">Updates</h2>
+            <p className="mt-2 text-sm text-muted" data-testid="update-status">
+              {updateStatusLine(update)}
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
               <button
                 type="button"
-                data-testid="sync-now"
-                disabled={refreshing || !window.api}
-                onClick={() => void doRefresh("auto")}
+                data-testid="update-check"
+                disabled={update?.kind === "checking" || !window.api}
+                onClick={() => void window.api?.checkForUpdates().then(setUpdate)}
                 className="rounded-lg border border-accent px-3 py-2 text-sm text-accent hover:bg-bg-raised disabled:opacity-50"
               >
-                {refreshing ? "Syncing…" : "Sync now"}
+                Check for updates
               </button>
-            ) : (
-              <button
-                type="button"
-                data-testid="grant-consent"
-                onClick={() => setShowConsent("auto")}
-                className="rounded-lg border border-accent px-3 py-2 text-sm text-accent hover:bg-bg-raised"
-              >
-                Grant consent
-              </button>
-            )}
+              {update?.kind === "available" && (
+                <button
+                  type="button"
+                  data-testid="update-download"
+                  onClick={() => void window.api?.downloadUpdate().then(setUpdate)}
+                  className="rounded-lg border border-accent bg-accent px-3 py-2 text-sm text-bg-base"
+                >
+                  Download update
+                </button>
+              )}
+              {update?.kind === "downloaded" && (
+                <button
+                  type="button"
+                  data-testid="update-install"
+                  onClick={() => window.api?.installUpdate()}
+                  className="rounded-lg border border-accent bg-accent px-3 py-2 text-sm text-bg-base"
+                >
+                  Restart to update
+                </button>
+              )}
+            </div>
           </div>
-        )}
-        <p className="mt-2 text-xs text-muted">
-          Requires consent and a running game. Minimum interval is 5 minutes.
-        </p>
-        {settings && settings.refreshMinutes !== "off" && !settings.scanConsent && (
-          <p className="mt-2 text-xs text-warning" data-testid="auto-refresh-paused">
-            Auto-refresh is paused: without memory scan consent the schedule never runs. Grant
-            consent to activate it.
-          </p>
-        )}
-        {settings && (
-          <p className="mt-2 text-xs text-muted" data-testid="consent-state">
-            Memory scan consent: {settings.scanConsent ? "granted" : "not granted"}
-            {settings.scanConsent && (
-              <button
-                type="button"
-                data-testid="consent-revoke"
-                onClick={() => void patchSettings({ scanConsent: false })}
-                className="ml-2 underline hover:text-primary"
-              >
-                Revoke
-              </button>
-            )}
-          </p>
-        )}
-        {showConsent === "auto" && consentGate}
-      </div>
-      <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
-        <h2 className="font-display text-sm tracking-wide text-accent">Relic helper overlay</h2>
-        <p className="mt-2 text-sm text-muted">
-          Shows a small fully transparent, always-on-top list of the relics <em>you own</em> that
-          can still drop something you need, while the in-game relic picker is open. Drag the panel
-          to move it — the position is remembered. Uses the same EE.log game detection as
-          auto-refresh. If detection lags, press{" "}
-          <strong>{describeHotkey(settings?.overlayHotkey ?? DEFAULT_OVERLAY_HOTKEY)}</strong> to
-          show or hide the panel instantly.
-        </p>
-        <div className="mt-2 flex items-center gap-2">
-          <span className="text-sm text-primary">Relic overlay</span>
-          <ToggleSwitch
-            testId="overlay-toggle"
-            label="Relic overlay"
-            checked={settings?.relicOverlay ?? false}
-            disabled={!window.api || !settings}
-            onChange={(next) => void patchSettings({ relicOverlay: next })}
-          />
-        </div>
-        <HotkeyPicker
-          value={settings?.overlayHotkey ?? DEFAULT_OVERLAY_HOTKEY}
-          disabled={!window.api || !settings}
-          onSet={setOverlayHotkey}
-        />
-        <div className="mt-3 flex items-center gap-2">
-          <span className="text-sm text-primary">Run in background</span>
-          <ToggleSwitch
-            testId="overlay-background-toggle"
-            label="Run in background"
-            checked={settings?.backgroundOverlay ?? false}
-            disabled={!window.api || !settings}
-            onChange={(next) => void patchSettings({ backgroundOverlay: next })}
-          />
-        </div>
-        <p className="mt-1 text-xs text-muted">
-          When off (default), closing the app window closes the overlay and exits the app. When on,
-          the overlay keeps watching for the relic picker even after the window is closed — end
-          "Cephalon Menrva" in the task manager to stop it.
-        </p>
-        <div
-          className="mt-3 flex flex-wrap gap-2"
-          role="radiogroup"
-          aria-label="Overlay relic list"
-          data-testid="overlay-filter"
-        >
-          {OVERLAY_FILTER_UI.map((opt) => (
-            <button
-              key={opt.value}
-              role="radio"
-              aria-checked={settings?.relicOverlayFilter === opt.value}
-              data-testid={`overlay-filter-${opt.value}`}
-              disabled={!window.api || !settings}
-              onClick={() => void patchSettings({ relicOverlayFilter: opt.value })}
-              className={`rounded-lg border px-3 py-2 text-sm ${
-                settings?.relicOverlayFilter === opt.value
-                  ? "border-accent text-accent"
-                  : "border-bg-raised text-muted hover:text-primary"
-              } disabled:opacity-50`}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-        <p className="mt-2 text-xs text-muted">
-          "Pinned" means items pinned as working-on in the dashboard; the overlay then lists only
-          relics that can still drop their parts (or lists those first).
-        </p>
-      </div>
-      <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
-        <h2 className="font-display text-sm tracking-wide text-accent">Item status rings</h2>
-        <p className="mt-2 text-sm text-muted">
-          Draws a colored ring around every Warframe/Weapon card. What the colors mean:
-        </p>
-        <div className="mt-2 space-y-1.5">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="w-24 shrink-0 text-xs text-muted">Normal</span>
-            <RingLegend colorBlind={false} testId="ring-legend-normal" />
-          </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="w-24 shrink-0 text-xs text-muted">Color-blind</span>
-            <RingLegend colorBlind testId="ring-legend-colorblind" />
-          </div>
-        </div>
-        <div className="mt-3 flex items-center gap-2">
-          <span className="text-sm text-primary">Show rings</span>
-          <ToggleSwitch
-            testId="rings-toggle"
-            label="Show status rings"
-            checked={settings?.gridRings ?? false}
-            disabled={!window.api || !settings}
-            onChange={(next) => void patchSettings({ gridRings: next })}
-          />
-        </div>
-        <div className="mt-2 flex items-center gap-2">
-          <span className="text-sm text-primary">Color-blind palette</span>
-          <ToggleSwitch
-            testId="colorblind-toggle"
-            label="Color-blind ring palette"
-            checked={settings?.colorBlindRings ?? false}
-            disabled={!window.api || !settings || !(settings?.gridRings ?? true)}
-            onChange={(next) => void patchSettings({ colorBlindRings: next })}
-          />
-        </div>
-      </div>
-      <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
-        <h2 className="font-display text-sm tracking-wide text-accent">Item icons</h2>
-        <p className="mt-2 text-sm text-muted">
-          Item tiles show Warframe art from browse.wf (DE game assets). Icons download on demand and
-          are cached on this PC; “Download all” fetches the full set once so browsing works offline
-          afterwards.
-        </p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          <button
-            type="button"
-            data-testid="icons-download"
-            disabled={iconsBusy || !window.api}
-            onClick={() => void doDownloadIcons()}
-            className="rounded-lg border border-accent px-3 py-2 text-sm text-accent hover:bg-bg-raised disabled:opacity-50"
-          >
-            {iconProgress !== null && !iconProgress.done ? "Downloading…" : "Download all icons"}
-          </button>
-          <button
-            type="button"
-            data-testid="icons-clear"
-            disabled={iconsBusy || !window.api}
-            onClick={() => void doClearIcons()}
-            className="rounded-lg border border-bg-raised px-3 py-2 text-sm text-primary hover:bg-bg-raised disabled:opacity-50"
-          >
-            Clear cache
-          </button>
-        </div>
-        {iconProgress && (
-          <p className="mt-2 text-xs text-muted" data-testid="icon-progress">
-            {iconProgressDoneLine(iconProgress)}
-          </p>
-        )}
-      </div>
-      <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
-        <h2 className="font-display text-sm tracking-wide text-accent">Updates</h2>
-        <p className="mt-2 text-sm text-muted" data-testid="update-status">
-          {updateStatusLine(update)}
-        </p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          <button
-            type="button"
-            data-testid="update-check"
-            disabled={update?.kind === "checking" || !window.api}
-            onClick={() => void window.api?.checkForUpdates().then(setUpdate)}
-            className="rounded-lg border border-accent px-3 py-2 text-sm text-accent hover:bg-bg-raised disabled:opacity-50"
-          >
-            Check for updates
-          </button>
-          {update?.kind === "available" && (
-            <button
-              type="button"
-              data-testid="update-download"
-              onClick={() => void window.api?.downloadUpdate().then(setUpdate)}
-              className="rounded-lg border border-accent bg-accent px-3 py-2 text-sm text-bg-base"
-            >
-              Download update
-            </button>
-          )}
-          {update?.kind === "downloaded" && (
-            <button
-              type="button"
-              data-testid="update-install"
-              onClick={() => window.api?.installUpdate()}
-              className="rounded-lg border border-accent bg-accent px-3 py-2 text-sm text-bg-base"
-            >
-              Restart to update
-            </button>
-          )}
-        </div>
-      </div>
-      <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
-        <h2 className="font-display text-sm tracking-wide text-accent">Bundled data</h2>
-        {/* featuresToAdd.md #4: one line per bundled source instead of a
+          <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
+            <h2 className="font-display text-sm tracking-wide text-accent">Bundled data</h2>
+            {/* featuresToAdd.md #4: one line per bundled source instead of a
             single merged sentence; #7 adds the build dates the bundles
             record (drop-rows.json carries no stamp of its own). */}
-        <div className="mt-2 text-xs text-muted" data-testid="data-status">
-          {dataStatusLines(db, appVersion).map((line) => (
-            <p key={line}>{line}</p>
-          ))}
+            <div className="mt-2 text-xs text-muted" data-testid="data-status">
+              {dataStatusLines(db, appVersion).map((line) => (
+                <p key={line}>{line}</p>
+              ))}
+            </div>
+          </div>
         </div>
-      </div>
-      <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
-        <h2 className="font-display text-sm tracking-wide text-accent">Troubleshooting logs</h2>
-        <p className="mt-2 text-sm text-muted">
-          Cephalon Menrva records game detection, inventory refreshes and overlay events to a local
-          log file. Open it to see what the app is doing right now, or export a copy to attach to a
-          bug report.
-        </p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          <button
-            type="button"
-            data-testid="inventory-show-log"
-            disabled={!window.api}
-            onClick={() => void window.api?.showLog()}
-            title="Reveal the log file in your file manager"
-            className="rounded-lg border border-bg-raised px-3 py-2 text-sm text-primary hover:bg-bg-raised disabled:opacity-50"
-          >
-            Show troubleshooting log
-          </button>
-          <button
-            type="button"
-            data-testid="inventory-export-log"
-            disabled={exportingLog || !window.api}
-            onClick={async () => {
-              if (!window.api) return;
-              setExportingLog(true);
-              setLogExportResult(await window.api.exportLog());
-              setExportingLog(false);
-            }}
-            title="Save a copy of the log to a file you choose — attach it to bug reports"
-            className="rounded-lg border border-bg-raised px-3 py-2 text-sm text-primary hover:bg-bg-raised disabled:opacity-50"
-          >
-            {exportingLog ? "Exporting…" : "Export log…"}
-          </button>
+      )}
+      {tab === "inventory" && (
+        <div role="tabpanel" id="settings-panel-inventory" aria-labelledby="settings-tab-inventory">
+          <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
+            <h2 className="font-display text-sm tracking-wide text-accent">Inventory</h2>
+            <p className="mt-2 text-sm text-muted" data-testid="inventory-status">
+              {inventoryStatusLine(inventory)}
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button
+                type="button"
+                data-testid="inventory-import"
+                disabled={importing || !window.api}
+                onClick={async () => {
+                  if (!window.api) return;
+                  setImporting(true);
+                  const result = await window.api.importInventory();
+                  setInventory(result);
+                  setImporting(false);
+                }}
+                className="rounded-lg border border-accent px-3 py-2 text-sm text-accent hover:bg-bg-raised disabled:opacity-50"
+              >
+                Import inventory file…
+              </button>
+              <button
+                type="button"
+                data-testid="inventory-export"
+                disabled={exporting || !window.api}
+                onClick={async () => {
+                  if (!window.api) return;
+                  setExporting(true);
+                  setExportResult(await window.api.exportInventory());
+                  setExporting(false);
+                }}
+                className="rounded-lg border border-bg-raised px-3 py-2 text-sm text-primary hover:bg-bg-raised disabled:opacity-50"
+              >
+                Export snapshot…
+              </button>
+              <button
+                type="button"
+                data-testid="inventory-refresh"
+                disabled={refreshing || !window.api}
+                onClick={() => void doRefresh("inventory")}
+                className="rounded-lg border border-accent px-3 py-2 text-sm text-accent hover:bg-bg-raised disabled:opacity-50"
+              >
+                Refresh from game
+              </button>
+              <button
+                type="button"
+                data-testid="inventory-clear"
+                disabled={clearing || !window.api || inventory?.kind === "none"}
+                onClick={() => void doClearInventory()}
+                className="rounded-lg border border-bg-raised px-3 py-2 text-sm text-primary hover:bg-bg-raised disabled:opacity-50"
+              >
+                {clearing ? "Clearing…" : "Clear cache"}
+              </button>
+            </div>
+            <p className="mt-2 text-xs text-muted">
+              Accepts a saved inventory.json (senpai format), an AlecaFrame lastData.dat file, or a
+              snapshot exported from this app. “Refresh from game” reads the auth string from a
+              running Warframe process. “Clear cache” deletes the stored snapshot so you can start
+              from a blank slate (settings and consent are kept).
+            </p>
+            {exportResult && (
+              <p className="mt-2 text-xs text-muted" data-testid="export-result">
+                {exportResultLine(exportResult)}
+              </p>
+            )}
+
+            {showConsent === "inventory" && consentGate}
+          </div>
+
+          <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
+            <h2 className="font-display text-sm tracking-wide text-accent">Auto-refresh</h2>
+            <div
+              className="mt-2 flex flex-wrap gap-2"
+              role="radiogroup"
+              aria-label="Auto-refresh interval"
+              data-testid="refresh-interval"
+            >
+              {REFRESH_UI.map((opt) => (
+                <button
+                  key={String(opt.value)}
+                  role="radio"
+                  aria-checked={settings?.refreshMinutes === opt.value}
+                  data-testid={`refresh-${opt.value}`}
+                  disabled={!window.api}
+                  onClick={() => void pickInterval(opt.value)}
+                  className={`rounded-lg border px-3 py-2 text-sm ${
+                    settings?.refreshMinutes === opt.value
+                      ? "border-accent text-accent"
+                      : "border-bg-raised text-muted hover:text-primary"
+                  } disabled:opacity-50`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            {settings && settings.refreshMinutes !== "off" && (
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                {settings.scanConsent ? (
+                  <button
+                    type="button"
+                    data-testid="sync-now"
+                    disabled={refreshing || !window.api}
+                    onClick={() => void doRefresh("auto")}
+                    className="rounded-lg border border-accent px-3 py-2 text-sm text-accent hover:bg-bg-raised disabled:opacity-50"
+                  >
+                    {refreshing ? "Syncing…" : "Sync now"}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    data-testid="grant-consent"
+                    onClick={() => setShowConsent("auto")}
+                    className="rounded-lg border border-accent px-3 py-2 text-sm text-accent hover:bg-bg-raised"
+                  >
+                    Grant consent
+                  </button>
+                )}
+              </div>
+            )}
+            <p className="mt-2 text-xs text-muted">
+              Requires consent and a running game. Minimum interval is 5 minutes.
+            </p>
+            {settings && settings.refreshMinutes !== "off" && !settings.scanConsent && (
+              <p className="mt-2 text-xs text-warning" data-testid="auto-refresh-paused">
+                Auto-refresh is paused: without memory scan consent the schedule never runs. Grant
+                consent to activate it.
+              </p>
+            )}
+            {settings && (
+              <p className="mt-2 text-xs text-muted" data-testid="consent-state">
+                Memory scan consent: {settings.scanConsent ? "granted" : "not granted"}
+                {settings.scanConsent && (
+                  <button
+                    type="button"
+                    data-testid="consent-revoke"
+                    onClick={() => void patchSettings({ scanConsent: false })}
+                    className="ml-2 underline hover:text-primary"
+                  >
+                    Revoke
+                  </button>
+                )}
+              </p>
+            )}
+            {showConsent === "auto" && consentGate}
+          </div>
         </div>
-        {logExportResult && (
-          <p className="mt-2 text-xs text-muted" data-testid="log-export-result">
-            {logExportResultLine(logExportResult)}
-          </p>
-        )}
-      </div>
+      )}
+      {tab === "overlay" && (
+        <div role="tabpanel" id="settings-panel-overlay" aria-labelledby="settings-tab-overlay">
+          <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
+            <h2 className="font-display text-sm tracking-wide text-accent">Relic helper overlay</h2>
+            <p className="mt-2 text-sm text-muted">
+              Shows a small fully transparent, always-on-top list of the relics <em>you own</em>{" "}
+              that can still drop something you need, while the in-game relic picker is open. Drag
+              the panel to move it — the position is remembered. Uses the same EE.log game detection
+              as auto-refresh. If detection lags, press{" "}
+              <strong>{describeHotkey(settings?.overlayHotkey ?? DEFAULT_OVERLAY_HOTKEY)}</strong>{" "}
+              to show or hide the panel instantly.
+            </p>
+            <div className="mt-2 flex items-center gap-2">
+              <span className="text-sm text-primary">Relic overlay</span>
+              <ToggleSwitch
+                testId="overlay-toggle"
+                label="Relic overlay"
+                checked={settings?.relicOverlay ?? false}
+                disabled={!window.api || !settings}
+                onChange={(next) => void patchSettings({ relicOverlay: next })}
+              />
+            </div>
+            <HotkeyPicker
+              value={settings?.overlayHotkey ?? DEFAULT_OVERLAY_HOTKEY}
+              disabled={!window.api || !settings}
+              onSet={setOverlayHotkey}
+            />
+            <div className="mt-3 flex items-center gap-2">
+              <span className="text-sm text-primary">Run in background</span>
+              <ToggleSwitch
+                testId="overlay-background-toggle"
+                label="Run in background"
+                checked={settings?.backgroundOverlay ?? false}
+                disabled={!window.api || !settings}
+                onChange={(next) => void patchSettings({ backgroundOverlay: next })}
+              />
+            </div>
+            <p className="mt-1 text-xs text-muted">
+              When off (default), closing the app window closes the overlay and exits the app. When
+              on, the overlay keeps watching for the relic picker even after the window is closed —
+              end "Cephalon Menrva" in the task manager to stop it.
+            </p>
+            <div
+              className="mt-3 flex flex-wrap gap-2"
+              role="radiogroup"
+              aria-label="Overlay relic list"
+              data-testid="overlay-filter"
+            >
+              {OVERLAY_FILTER_UI.map((opt) => (
+                <button
+                  key={opt.value}
+                  role="radio"
+                  aria-checked={settings?.relicOverlayFilter === opt.value}
+                  data-testid={`overlay-filter-${opt.value}`}
+                  disabled={!window.api || !settings}
+                  onClick={() => void patchSettings({ relicOverlayFilter: opt.value })}
+                  className={`rounded-lg border px-3 py-2 text-sm ${
+                    settings?.relicOverlayFilter === opt.value
+                      ? "border-accent text-accent"
+                      : "border-bg-raised text-muted hover:text-primary"
+                  } disabled:opacity-50`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            <p className="mt-2 text-xs text-muted">
+              "Pinned" means items pinned as working-on in the dashboard; the overlay then lists
+              only relics that can still drop their parts (or lists those first).
+            </p>
+          </div>
+        </div>
+      )}
+      {tab === "items" && (
+        <div role="tabpanel" id="settings-panel-items" aria-labelledby="settings-tab-items">
+          <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
+            <h2 className="font-display text-sm tracking-wide text-accent">Item status rings</h2>
+            <p className="mt-2 text-sm text-muted">
+              Draws a colored ring around every Warframe/Weapon card. What the colors mean:
+            </p>
+            <div className="mt-2 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="w-24 shrink-0 text-xs text-muted">Normal</span>
+                <RingLegend colorBlind={false} testId="ring-legend-normal" />
+              </div>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="w-24 shrink-0 text-xs text-muted">Color-blind</span>
+                <RingLegend colorBlind testId="ring-legend-colorblind" />
+              </div>
+            </div>
+            <div className="mt-3 flex items-center gap-2">
+              <span className="text-sm text-primary">Show rings</span>
+              <ToggleSwitch
+                testId="rings-toggle"
+                label="Show status rings"
+                checked={settings?.gridRings ?? false}
+                disabled={!window.api || !settings}
+                onChange={(next) => void patchSettings({ gridRings: next })}
+              />
+            </div>
+            <div className="mt-2 flex items-center gap-2">
+              <span className="text-sm text-primary">Color-blind palette</span>
+              <ToggleSwitch
+                testId="colorblind-toggle"
+                label="Color-blind ring palette"
+                checked={settings?.colorBlindRings ?? false}
+                disabled={!window.api || !settings || !(settings?.gridRings ?? true)}
+                onChange={(next) => void patchSettings({ colorBlindRings: next })}
+              />
+            </div>
+          </div>
+          <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
+            <h2 className="font-display text-sm tracking-wide text-accent">Item icons</h2>
+            <p className="mt-2 text-sm text-muted">
+              Item tiles show Warframe art from browse.wf (DE game assets). Icons download on demand
+              and are cached on this PC; “Download all” fetches the full set once so browsing works
+              offline afterwards.
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button
+                type="button"
+                data-testid="icons-download"
+                disabled={iconsBusy || !window.api}
+                onClick={() => void doDownloadIcons()}
+                className="rounded-lg border border-accent px-3 py-2 text-sm text-accent hover:bg-bg-raised disabled:opacity-50"
+              >
+                {iconProgress !== null && !iconProgress.done
+                  ? "Downloading…"
+                  : "Download all icons"}
+              </button>
+              <button
+                type="button"
+                data-testid="icons-clear"
+                disabled={iconsBusy || !window.api}
+                onClick={() => void doClearIcons()}
+                className="rounded-lg border border-bg-raised px-3 py-2 text-sm text-primary hover:bg-bg-raised disabled:opacity-50"
+              >
+                Clear cache
+              </button>
+            </div>
+            {iconProgress && (
+              <p className="mt-2 text-xs text-muted" data-testid="icon-progress">
+                {iconProgressDoneLine(iconProgress)}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+      {tab === "support" && (
+        <div role="tabpanel" id="settings-panel-support" aria-labelledby="settings-tab-support">
+          <div className="mt-4 max-w-xl rounded-lg border border-bg-raised bg-bg-surface p-4">
+            <h2 className="font-display text-sm tracking-wide text-accent">Troubleshooting logs</h2>
+            <p className="mt-2 text-sm text-muted">
+              Cephalon Menrva records game detection, inventory refreshes and overlay events to a
+              local log file. Open it to see what the app is doing right now, or export a copy to
+              attach to a bug report.
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button
+                type="button"
+                data-testid="inventory-show-log"
+                disabled={!window.api}
+                onClick={() => void window.api?.showLog()}
+                title="Reveal the log file in your file manager"
+                className="rounded-lg border border-bg-raised px-3 py-2 text-sm text-primary hover:bg-bg-raised disabled:opacity-50"
+              >
+                Show troubleshooting log
+              </button>
+              <button
+                type="button"
+                data-testid="inventory-export-log"
+                disabled={exportingLog || !window.api}
+                onClick={async () => {
+                  if (!window.api) return;
+                  setExportingLog(true);
+                  setLogExportResult(await window.api.exportLog());
+                  setExportingLog(false);
+                }}
+                title="Save a copy of the log to a file you choose — attach it to bug reports"
+                className="rounded-lg border border-bg-raised px-3 py-2 text-sm text-primary hover:bg-bg-raised disabled:opacity-50"
+              >
+                {exportingLog ? "Exporting…" : "Export log…"}
+              </button>
+            </div>
+            {logExportResult && (
+              <p className="mt-2 text-xs text-muted" data-testid="log-export-result">
+                {logExportResultLine(logExportResult)}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
       {/* About moved out of Settings into its own dialog (ⓘ beside the
           settings cog) — see src/app/AboutDialog.tsx. */}
     </section>

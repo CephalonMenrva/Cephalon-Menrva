@@ -114,10 +114,18 @@ beforeEach(() => {
   installApi();
 });
 
+// 2026-12-26 redesign: Settings is five tabs; General is the default, so any
+// test that touches another tab's cards has to click into the tab first.
+type TabName = "general" | "inventory" | "overlay" | "items" | "support";
+function openTab(name: TabName): void {
+  fireEvent.click(screen.getByTestId(`settings-tab-${name}`));
+}
+
 describe("SettingsView inventory controls (M3.3)", () => {
   it("refresh without consent opens the consent gate, never scans", async () => {
     refreshQueue.push({ kind: "needs-consent" });
     render(<SettingsView />);
+    openTab("inventory");
     fireEvent.click(screen.getByTestId("inventory-refresh"));
     expect(await screen.findByTestId("consent-gate")).toBeTruthy();
     expect(calls).toHaveLength(0);
@@ -131,6 +139,7 @@ describe("SettingsView inventory controls (M3.3)", () => {
       { kind: "imported", items: 42, path: "memory-scan", at: "2026-12-03T00:00:00Z" },
     );
     render(<SettingsView />);
+    openTab("inventory");
     fireEvent.click(screen.getByTestId("inventory-refresh"));
     fireEvent.click(await screen.findByTestId("consent-accept"));
     await waitFor(() => expect(calls).toContain('set:{"scanConsent":true}'));
@@ -140,6 +149,7 @@ describe("SettingsView inventory controls (M3.3)", () => {
   it("refresh result (error) is shown in the status line", async () => {
     refreshQueue.push({ kind: "error", message: "no auth string found in game memory" });
     render(<SettingsView />);
+    openTab("inventory");
     fireEvent.click(screen.getByTestId("inventory-refresh"));
     await waitFor(() =>
       expect(screen.getByTestId("inventory-status").textContent).toContain(
@@ -151,6 +161,7 @@ describe("SettingsView inventory controls (M3.3)", () => {
   it("game-closed renders the benign copy, not a failure", async () => {
     refreshQueue.push({ kind: "game-closed" });
     render(<SettingsView />);
+    openTab("inventory");
     fireEvent.click(screen.getByTestId("inventory-refresh"));
     await waitFor(() =>
       expect(screen.getByTestId("inventory-status").textContent).toContain(
@@ -162,6 +173,7 @@ describe("SettingsView inventory controls (M3.3)", () => {
 
   it("the troubleshooting-log link asks the main process to reveal the file", async () => {
     render(<SettingsView />);
+    openTab("support");
     fireEvent.click(screen.getByTestId("inventory-show-log"));
     await waitFor(() => expect(calls).toContain("show-log"));
   });
@@ -169,6 +181,7 @@ describe("SettingsView inventory controls (M3.3)", () => {
   it("the export-log button saves a copy and reports where it landed", async () => {
     logExportQueue.push({ kind: "exported", path: "C:/Users/me/Desktop/menrva-log.txt" });
     render(<SettingsView />);
+    openTab("support");
     fireEvent.click(screen.getByTestId("inventory-export-log"));
     await waitFor(() =>
       expect(screen.getByTestId("log-export-result").textContent).toContain(
@@ -181,6 +194,7 @@ describe("SettingsView inventory controls (M3.3)", () => {
   it("a failed or canceled log export is reported, not swallowed", async () => {
     logExportQueue.push({ kind: "error", message: "disk full" });
     render(<SettingsView />);
+    openTab("support");
     fireEvent.click(screen.getByTestId("inventory-export-log"));
     await waitFor(() =>
       expect(screen.getByTestId("log-export-result").textContent).toContain(
@@ -197,6 +211,7 @@ describe("SettingsView inventory controls (M3.3)", () => {
       at: "2026-12-05T00:00:00Z",
     };
     render(<SettingsView />);
+    openTab("inventory");
     fireEvent.click(await screen.findByTestId("inventory-clear"));
     await waitFor(() => expect(calls).toContain("inventory-clear"));
     expect((await screen.findByTestId("inventory-status")).textContent).toContain(
@@ -206,6 +221,7 @@ describe("SettingsView inventory controls (M3.3)", () => {
 
   it("clear cache is disabled while no inventory is loaded", async () => {
     render(<SettingsView />);
+    openTab("inventory");
     await waitFor(() =>
       expect(screen.getByTestId("inventory-status").textContent).toContain("No inventory"),
     );
@@ -215,6 +231,7 @@ describe("SettingsView inventory controls (M3.3)", () => {
   it("interval picker persists the choice; revoke drops consent", async () => {
     settings = { ...settings, scanConsent: true }; // read live
     render(<SettingsView />);
+    openTab("inventory");
     await waitFor(() =>
       expect(screen.getByTestId("consent-state").textContent).toContain("granted"),
     );
@@ -226,6 +243,7 @@ describe("SettingsView inventory controls (M3.3)", () => {
 
   it("relic overlay toggle flips the setting", async () => {
     render(<SettingsView />);
+    openTab("overlay");
     const toggle = await screen.findByTestId("overlay-toggle");
     expect(toggle.getAttribute("aria-checked")).toBe("true");
     fireEvent.click(toggle);
@@ -235,6 +253,7 @@ describe("SettingsView inventory controls (M3.3)", () => {
 
   it("overlay filter radio persists the choice", async () => {
     render(<SettingsView />);
+    openTab("overlay");
     const all = await screen.findByTestId("overlay-filter-all");
     expect(all.getAttribute("aria-checked")).toBe("true");
     fireEvent.click(screen.getByTestId("overlay-filter-pinned-first"));
@@ -247,6 +266,7 @@ describe("SettingsView inventory controls (M3.3)", () => {
   it("the hotkey picker records a custom combo and re-syncs settings", async () => {
     settings.overlayHotkey = "CommandOrControl+Alt+Space";
     render(<SettingsView />);
+    openTab("overlay");
     const custom = await screen.findByTestId("overlay-hotkey-custom");
     fireEvent.click(custom); // start recording
     await screen.findByText("Press keys… (Esc cancels)");
@@ -259,6 +279,7 @@ describe("SettingsView inventory controls (M3.3)", () => {
 
   it("the background toggle flips backgroundOverlay (default off)", async () => {
     render(<SettingsView />);
+    openTab("overlay");
     const toggle = await screen.findByTestId("overlay-background-toggle");
     expect(toggle.getAttribute("aria-checked")).toBe("false");
     expect(toggle.textContent).toContain("Off");
@@ -271,6 +292,7 @@ describe("SettingsView inventory controls (M3.3)", () => {
 
   it("status rings toggle flips the setting", async () => {
     render(<SettingsView />);
+    openTab("items");
     const toggle = await screen.findByTestId("rings-toggle");
     expect(toggle.getAttribute("aria-checked")).toBe("true");
     fireEvent.click(toggle);
@@ -280,6 +302,7 @@ describe("SettingsView inventory controls (M3.3)", () => {
 
   it("color-blind palette toggle flips the setting", async () => {
     render(<SettingsView />);
+    openTab("items");
     const toggle = await screen.findByTestId("colorblind-toggle");
     expect(toggle.getAttribute("aria-checked")).toBe("false");
     expect(toggle.hasAttribute("disabled")).toBe(false); // rings on by default
@@ -291,6 +314,7 @@ describe("SettingsView inventory controls (M3.3)", () => {
   it("color-blind toggle is disabled while rings are off", async () => {
     settings = { ...settings, gridRings: false };
     render(<SettingsView />);
+    openTab("items");
     const rings = await screen.findByTestId("rings-toggle");
     expect(screen.getByTestId("colorblind-toggle").hasAttribute("disabled")).toBe(true);
     fireEvent.click(rings);
@@ -301,6 +325,7 @@ describe("SettingsView inventory controls (M3.3)", () => {
 
   it("the rings card explains both palettes with swatch legends", async () => {
     render(<SettingsView />);
+    openTab("items");
     const normal = await screen.findByTestId("ring-legend-normal");
     expect(normal.innerHTML).toContain("ring-success");
     expect(normal.innerHTML).toContain("ring-danger");
@@ -313,6 +338,7 @@ describe("SettingsView inventory controls (M3.3)", () => {
 describe("SettingsView auto-refresh consent flow (2026-12-05 bug)", () => {
   it("picking an interval without consent opens the gate right there", async () => {
     render(<SettingsView />);
+    openTab("inventory");
     await screen.findByTestId("consent-state"); // settings resolved before we click
     fireEvent.click(screen.getByTestId("refresh-5"));
     await waitFor(() => expect(calls).toContain('set:{"refreshMinutes":5}'));
@@ -321,6 +347,7 @@ describe("SettingsView auto-refresh consent flow (2026-12-05 bug)", () => {
 
   it("paused schedule shows a warning + grant button; granting syncs immediately", async () => {
     render(<SettingsView />);
+    openTab("inventory");
     expect(await screen.findByTestId("auto-refresh-paused")).toBeTruthy();
     refreshQueue.push({
       kind: "imported",
@@ -339,6 +366,7 @@ describe("SettingsView auto-refresh consent flow (2026-12-05 bug)", () => {
   it("sync now runs a manual refresh while the schedule is active", async () => {
     settings = { ...settings, scanConsent: true };
     render(<SettingsView />);
+    openTab("inventory");
     refreshQueue.push({
       kind: "imported",
       items: 3,
@@ -354,6 +382,7 @@ describe("SettingsView auto-refresh consent flow (2026-12-05 bug)", () => {
   it("no schedule affordances while the interval is off", async () => {
     settings = { ...settings, scanConsent: true, refreshMinutes: "off" };
     render(<SettingsView />);
+    openTab("inventory");
     await screen.findByTestId("consent-state");
     expect(screen.queryByTestId("sync-now")).toBeNull();
     expect(screen.queryByTestId("grant-consent")).toBeNull();
@@ -365,6 +394,7 @@ describe("SettingsView export + data (M5.1)", () => {
   it("export button shows the result line", async () => {
     exportQueue.push({ kind: "exported", path: "C:/out/snap.json", items: 8 });
     render(<SettingsView />);
+    openTab("inventory");
     fireEvent.click(await screen.findByTestId("inventory-export"));
     expect((await screen.findByTestId("export-result")).textContent).toContain(
       "Exported 8 items to C:/out/snap.json",
@@ -374,6 +404,7 @@ describe("SettingsView export + data (M5.1)", () => {
   it("export canceled and error results are surfaced", async () => {
     exportQueue.push({ kind: "canceled" }, { kind: "error", message: "disk full" });
     render(<SettingsView />);
+    openTab("inventory");
     fireEvent.click(await screen.findByTestId("inventory-export"));
     expect((await screen.findByTestId("export-result")).textContent).toContain("Export canceled.");
     fireEvent.click(screen.getByTestId("inventory-export"));
@@ -427,12 +458,14 @@ describe("SettingsView export + data (M5.1)", () => {
 
   it("download icons button calls the prefetch API", async () => {
     render(<SettingsView />);
+    openTab("items");
     fireEvent.click(screen.getByTestId("icons-download"));
     await waitFor(() => expect(calls).toContain("icons-prefetch"));
   });
 
   it("clear cache button wipes the icon cache", async () => {
     render(<SettingsView />);
+    openTab("items");
     fireEvent.click(screen.getByTestId("icons-clear"));
     await waitFor(() => expect(calls).toContain("icons-clear"));
   });
@@ -446,6 +479,7 @@ describe("SettingsView export + data (M5.1)", () => {
       return () => {};
     };
     render(<SettingsView />);
+    openTab("items");
     await act(async () => {
       push!({ done: false, processed: 12, total: 704, failed: 0 });
     });
@@ -502,5 +536,81 @@ describe("SettingsView export + data (M5.1)", () => {
     expect((await screen.findByTestId("update-status")).textContent).toContain("latest version");
     pushUpdate({ kind: "error", message: "no latest.yml" });
     expect((await screen.findByTestId("update-status")).textContent).toContain("no latest.yml");
+  });
+});
+
+describe("SettingsView tabs (2026-12-26 redesign)", () => {
+  it("opens on General; each tab reveals only its own cards", async () => {
+    render(<SettingsView />);
+    // General is the default: theme, updates and bundled data render with
+    // no click (the packaged e2e relies on exactly this).
+    await screen.findByTestId("update-status");
+    expect(screen.getByTestId("data-status")).toBeTruthy();
+    expect(screen.getByTestId("theme-orokin-gold")).toBeTruthy();
+    expect(screen.queryByTestId("inventory-refresh")).toBeNull();
+    expect(screen.queryByTestId("overlay-toggle")).toBeNull();
+    expect(screen.queryByTestId("rings-toggle")).toBeNull();
+    expect(screen.queryByTestId("inventory-show-log")).toBeNull();
+
+    openTab("inventory");
+    expect(await screen.findByTestId("inventory-refresh")).toBeTruthy();
+    expect(screen.queryByTestId("update-status")).toBeNull();
+
+    openTab("overlay");
+    expect(await screen.findByTestId("overlay-toggle")).toBeTruthy();
+    expect(screen.queryByTestId("inventory-refresh")).toBeNull();
+
+    openTab("items");
+    expect(await screen.findByTestId("rings-toggle")).toBeTruthy();
+    expect(screen.queryByTestId("overlay-toggle")).toBeNull();
+
+    openTab("support");
+    expect(await screen.findByTestId("inventory-show-log")).toBeTruthy();
+    expect(screen.queryByTestId("rings-toggle")).toBeNull();
+  });
+
+  it("tablist exposes the selected tab and panel wiring", () => {
+    render(<SettingsView />);
+    expect(screen.getByTestId("settings-tabs").getAttribute("role")).toBe("tablist");
+    const general = screen.getByTestId("settings-tab-general");
+    expect(general.getAttribute("aria-selected")).toBe("true");
+    expect(general.getAttribute("aria-controls")).toBe("settings-panel-general");
+    expect(document.getElementById("settings-panel-general")).toBeTruthy();
+    expect(screen.getByTestId("settings-tab-inventory").getAttribute("aria-selected")).toBe("false");
+    openTab("items");
+    expect(screen.getByTestId("settings-tab-items").getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByTestId("settings-tab-general").getAttribute("aria-selected")).toBe("false");
+    expect(document.getElementById("settings-panel-items")).toBeTruthy();
+    expect(document.getElementById("settings-panel-general")).toBeNull();
+  });
+
+  it("arrow keys move the selection with focus, and wrap around", () => {
+    render(<SettingsView />);
+    const general = screen.getByTestId("settings-tab-general");
+    fireEvent.keyDown(general, { key: "ArrowRight" });
+    expect(screen.getByTestId("settings-tab-inventory").getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(screen.getByTestId("settings-tab-inventory"));
+    fireEvent.keyDown(screen.getByTestId("settings-tab-inventory"), { key: "ArrowRight" });
+    expect(screen.getByTestId("settings-tab-overlay").getAttribute("aria-selected")).toBe("true");
+    fireEvent.keyDown(screen.getByTestId("settings-tab-overlay"), { key: "ArrowLeft" });
+    expect(screen.getByTestId("settings-tab-inventory").getAttribute("aria-selected")).toBe("true");
+    // Wrapping left past General lands on Support; Home/End jump to the ends.
+    fireEvent.keyDown(screen.getByTestId("settings-tab-general"), { key: "ArrowLeft" });
+    expect(screen.getByTestId("settings-tab-support").getAttribute("aria-selected")).toBe("true");
+    fireEvent.keyDown(screen.getByTestId("settings-tab-support"), { key: "Home" });
+    expect(screen.getByTestId("settings-tab-general").getAttribute("aria-selected")).toBe("true");
+    fireEvent.keyDown(screen.getByTestId("settings-tab-general"), { key: "End" });
+    expect(screen.getByTestId("settings-tab-support").getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("clicking a tab keeps the settings state (switch flips still work)", async () => {
+    render(<SettingsView />);
+    openTab("items");
+    const toggle = await screen.findByTestId("rings-toggle");
+    fireEvent.click(toggle);
+    await waitFor(() => expect(calls).toContain('set:{"gridRings":false}'));
+    // Back on General the app-level cards are untouched by the tab hopping.
+    openTab("general");
+    expect(screen.getByTestId("update-status")).toBeTruthy();
   });
 });

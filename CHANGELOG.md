@@ -22,6 +22,12 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Settings is now five tabs**: the long single scroll split into
+  **General** (theme, updates, bundled data), **Inventory** (inventory +
+  auto-refresh), **Overlay** (relic helper overlay, hotkey, background
+  mode), **Items** (status rings + icon cache) and **Support**
+  (troubleshooting logs). The cog always opens on General; tabs are proper
+  ARIA tabs with arrow-key navigation.
 - **Settings on/off buttons are real toggle switches**: the Relic overlay,
   Run in background, Show rings and Color-blind palette controls became
   sliding switch controls (role="switch" + visible On/Off state) instead of
